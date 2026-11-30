@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <svg x="0" y="0" width="512" height="512" viewBox="25.25 -11.25 526.49 526.49">
+  <g fill="none" stroke="#0C8F62" stroke-linejoin="round" stroke-linecap="butt">
+    <g transform="rotate(48 350 350)">
+      <rect x="282.00" y="240.00" width="136.00" height="220.00" rx="68.00" stroke-width="48"/>
+    </g>
+    <rect x="132.00" y="62.00" width="196.00" height="336.00" rx="98.00" stroke-width="56"/>
+  </g>
+  <defs>
+    <clipPath id="cl-front">
+      <circle cx="413.91" cy="407.55" r="115.00"/>
+    </clipPath>
+  </defs>
+  <g fill="none" stroke="#0C8F62" stroke-linejoin="round" clip-path="url(#cl-front)">
+    <g transform="rotate(48 350 350)">
+      <rect x="282.00" y="240.00" width="136.00" height="220.00" rx="68.00" stroke-width="48"/>
+    </g>
+  </g>
+  <circle cx="413.91" cy="407.55" r="24.0" fill="#0784C3"/>
+  </svg>
+</svg>

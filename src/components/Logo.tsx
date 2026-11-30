@@ -1,27 +1,43 @@
 import { useId } from "react"
 
-const MARK = "M427.5 1244L0 816.5v513.8h394c4.6-30.8 16-60.3 33.5-86.3zM394 1414.6H0c9.1 133.8 61.5 261.1 149.3 362.6l278.2-281.3c-17.7-24-29.2-51.9-33.5-81.3zm621.4-506.7c-100.4-89.4-228.2-142-362.5-149.4v393.6c30.2 4.9 58.9 16.1 84.3 33.1l278.2-277.3zm-213.2 583.9l278.2 278.2c86.2-100.1 137.5-225.6 146.2-357.5h-396c-4.7 27.9-14.3 54.7-28.4 79.3zm28.5-161.4h394c-9.1-133.8-61.5-261.1-149.3-362.6L797.1 1247c17.5 24.8 29 53.4 33.6 83.4zm-622 505.2c100.5 89.4 228.3 142 362.6 149.3v-394.5c-30.2-4.9-58.9-16.1-84.3-33.1l-278.3 278.3zm444.2-245.3v394c134.3-9 261.8-62.2 362.6-151.4l-276.3-276.3c-26.2 16.9-55.5 28.3-86.3 33.7zM0 689.1c105.6 105.6 436.7 439.7 492.5 494.5 23.8-14.7 49.9-25.4 77.2-31.5V508.8L1 0C0 0 0 670.3 0 689.1z"
-
+/**
+ * BitSharesScan chain-lens mark: a vertical chain link interlocked with a
+ * slanted loop that also reads as a magnifier; the blue disc is the probe.
+ * Colors follow the site theme; the probe stays the link accent #0784C3.
+ */
 export function Logo({ className = "h-9 w-9" }: { className?: string }) {
-  const maskId = `bts-${useId().replace(/:/g, "")}`
+  const clipId = `chain-lens-${useId().replace(/:/g, "")}`
   return (
-    <svg viewBox="-520 -160 2300 2300" className={className} aria-hidden="true">
-      <defs>
-        <mask id={maskId}>
-          <rect x="-520" y="-160" width="2300" height="2300" fill="black" />
-          <path d={MARK} fill="white" />
-        </mask>
-      </defs>
-      <path
-        d={MARK}
+    <svg viewBox="25.25 -11.25 526.49 526.49" className={className} aria-hidden="true" fill="none">
+      <g
+        className="text-[#0c8f62] dim:text-[#3ef0a8] black:text-[#00ba7c]"
         fill="none"
         stroke="currentColor"
-        strokeWidth="84"
         strokeLinejoin="round"
-        strokeLinecap="round"
-        mask={`url(#${maskId})`}
+        strokeLinecap="butt"
+      >
+        <g transform="rotate(48 350 350)">
+          <rect x="282" y="240" width="136" height="220" rx="68" strokeWidth="48" />
+        </g>
+        <rect x="132" y="62" width="196" height="336" rx="98" strokeWidth="56" />
+      </g>
+      <defs>
+        <clipPath id={clipId}>
+          <circle cx="413.91" cy="407.55" r="115" />
+        </clipPath>
+      </defs>
+      <g
         className="text-[#0c8f62] dim:text-[#3ef0a8] black:text-[#00ba7c]"
-      />
+        fill="none"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        clipPath={`url(#${clipId})`}
+      >
+        <g transform="rotate(48 350 350)">
+          <rect x="282" y="240" width="136" height="220" rx="68" strokeWidth="48" />
+        </g>
+      </g>
+      <circle cx="413.91" cy="407.55" r="24" fill="#0784C3" />
     </svg>
   )
 }
