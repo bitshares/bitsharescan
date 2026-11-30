@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
+import { AccountLink, accountCellClass, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchAccountsOverview, type AccountRank } from "../lib/activity.ts"
 import { accountLabel } from "../lib/directory.ts"
 import { compactNumber, formatInt, formatRaw } from "../lib/format.ts"
@@ -103,7 +103,7 @@ export default function Accounts() {
                     {holders.map((row, index) => (
                       <tr key={row.owner} className="hover:bg-row">
                         <td className="px-4 py-3 font-mono tabular-nums text-muted">{index + 1}</td>
-                        <td className="px-4 py-3"><AccountLink id={row.owner} /></td>
+                        <td className={`${accountCellClass} px-4 py-3`}><AccountLink id={row.owner} /></td>
                         <td className="px-4 py-3 text-end font-mono tabular-nums">{formatRaw(row.balance, 5)} {coreSymbol()}</td>
                         <td className="px-4 py-3 text-end font-mono tabular-nums text-muted">{`${(row.share * 100).toFixed(2)}%`}</td>
                       </tr>
@@ -154,14 +154,14 @@ function RankTable({ title, hint, rows, countLabel, empty }: { title: string; hi
     <Panel title={title} extra={hint ? <span className="text-xs text-muted">{hint}</span> : null}>
       {ordered.length ? (
         <div className="overflow-x-auto">
-          <table className="w-full text-start text-sm">
+          <table className="w-full table-fixed text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
-                <th className="px-4 py-2.5 font-medium">#</th>
-                <th className="px-4 py-2.5 font-medium">
+                <th className="w-10 px-4 py-2.5 font-medium">#</th>
+                <th className="min-w-0 px-4 py-2.5 font-medium">
                   <button type="button" className="hover:text-link" onClick={() => toggle("name")}>{t("Account")}</button>
                 </th>
-                <th className="px-4 py-2.5 text-end font-medium">
+                <th className="w-[6.5rem] px-4 py-2.5 text-end font-medium">
                   <button type="button" className="hover:text-link" onClick={() => toggle("count")}>{countLabel}</button>
                 </th>
               </tr>
@@ -170,7 +170,7 @@ function RankTable({ title, hint, rows, countLabel, empty }: { title: string; hi
               {ordered.map((row, index) => (
                 <tr key={row.id} className="hover:bg-row">
                   <td className="px-4 py-3 font-mono tabular-nums text-muted">{index + 1}</td>
-                  <td className="px-4 py-3"><AccountLink id={row.id} /></td>
+                  <td className="min-w-0 max-w-0 overflow-hidden px-4 py-3"><AccountLink id={row.id} className="max-w-full" /></td>
                   <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.count)}</td>
                 </tr>
               ))}

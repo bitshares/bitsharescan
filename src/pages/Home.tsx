@@ -357,7 +357,7 @@ export default function Home() {
                     </span>
                     <span className="mt-1.5 flex min-w-0 items-center gap-2 overflow-hidden text-[13px] leading-5">
                       <TypeBadge type={tx.type} virtual={tx.virtual} />
-                      <AccountLink id={tx.feePayer} className="shrink-0" />
+                      <AccountLink id={tx.feePayer} />
                       <span className="truncate text-ink"><OpSummary op={tx} /></span>
                     </span>
                   </span>

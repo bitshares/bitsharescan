@@ -37,11 +37,16 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
   )
 }
 
+/** Truncate long account names with an ellipsis; the full name is in the title tooltip. */
+export const accountNameClass = "inline-block min-w-0 max-w-[12rem] truncate align-bottom"
+export const accountCellClass = "min-w-0 max-w-[12rem]"
+
 export function AccountLink({ id, className }: { id?: string | null; className?: string }) {
   if (!id) return <span className="text-muted">—</span>
+  const label = accountLabel(id)
   return (
-    <Link to={accountPath(id)} className={cn(linkClass, className)}>
-      {accountLabel(id)}
+    <Link to={accountPath(id)} title={label} className={cn(linkClass, accountNameClass, className)}>
+      {label}
     </Link>
   )
 }
@@ -178,18 +183,21 @@ export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   const { t } = useI18n()
   return (
     <nav className="mb-3 flex flex-wrap items-center gap-1 text-sm text-muted" aria-label={t("Breadcrumb")}>
-      {items.map((item, index) => (
-        <span key={`${item.label}-${index}`} className="inline-flex items-center gap-1">
-          {index > 0 ? <span className="text-line">/</span> : null}
-          {item.to ? (
-            <Link to={item.to} className="hover:text-link">
-              {t(item.label)}
-            </Link>
-          ) : (
-            <span className="text-ink">{t(item.label)}</span>
-          )}
-        </span>
-      ))}
+      {items.map((item, index) => {
+        const label = t(item.label)
+        return (
+          <span key={`${item.label}-${index}`} className="inline-flex min-w-0 max-w-full items-center gap-1">
+            {index > 0 ? <span className="text-line">/</span> : null}
+            {item.to ? (
+              <Link to={item.to} title={label} className="truncate hover:text-link">
+                {label}
+              </Link>
+            ) : (
+              <span title={label} className="truncate text-ink">{label}</span>
+            )}
+          </span>
+        )
+      })}
     </nav>
   )
 }
@@ -323,7 +331,7 @@ export function SummaryBits({ bits, usdHint }: { bits: SummaryBit[]; usdHint?: s
           return ltrWrap(index, <AssetLink id={bit.id} />)
         }
         if (bit.kind === "account-name") {
-          return ltrWrap(index, <Link to={`/account/${encodeURIComponent(bit.name)}`} className={linkClass}>{bit.name}</Link>)
+          return ltrWrap(index, <AccountLink id={bit.name} />)
         }
         if (bit.kind === "asset-symbol") {
           return ltrWrap(index, <Link to={`/asset/${encodeURIComponent(bit.symbol)}`} className={linkClass}>{bit.symbol}</Link>)
@@ -392,7 +400,7 @@ export function OpTable({ rows }: { rows: OpView[] }) {
               <td className="whitespace-nowrap px-4 py-3 text-muted">
                 <TimeAgo time={op.time} />
               </td>
-              <td className="whitespace-nowrap px-4 py-3">
+              <td className={cn(accountCellClass, "px-4 py-3")}>
                 <AccountLink id={op.feePayer} />
               </td>
               <td className="min-w-[16rem] max-w-md px-4 py-3 text-ink"><OpSummary op={op} /></td>

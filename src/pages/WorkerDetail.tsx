@@ -96,7 +96,7 @@ function VoterList({ title, voters, loading, error }: { title: string; voters?: 
           <p className="px-4 pt-3 text-xs text-muted">{t("{n} accounts", { n: voters.total.toLocaleString(localeTag()) })}</p>
           <ul className="divide-y divide-line">
             {voters.rows.map((voter) => (
-              <li key={voter.id} className="px-4 py-2 text-sm"><Link className={linkClass} to={`/account/${voter.name}`}>{voter.name}</Link></li>
+              <li key={voter.id} className="min-w-0 px-4 py-2 text-sm"><AccountLink id={voter.name || voter.id} /></li>
             ))}
           </ul>
         </>

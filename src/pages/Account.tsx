@@ -18,7 +18,7 @@ import {
   type FullAccount,
   type LimitOrder,
 } from "../lib/chain.ts"
-import { accountLabel, assetTitle, peekAsset } from "../lib/directory.ts"
+import { assetTitle, peekAsset } from "../lib/directory.ts"
 import type { AssetInfo } from "../lib/directory.ts"
 import { asBig, compactUsd, formatInt, formatRaw, membershipOf, toFloat } from "../lib/format.ts"
 import { fetchAccountOps } from "../lib/history.ts"
@@ -130,8 +130,8 @@ export default function AccountPage() {
           <header className="mb-4 flex flex-wrap items-center gap-4">
             <Identicon name={full.account.name} />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h1 className="truncate text-2xl font-semibold leading-none text-ink">{full.account.name}</h1>
+              <div className="flex min-w-0 max-w-full items-center gap-1.5">
+                <h1 className="min-w-0 truncate text-2xl font-semibold leading-none text-ink" title={full.account.name}>{full.account.name}</h1>
                 <CopyButton value={full.account.name} />
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${member.className}`}>{member.label}</span>
               </div>
@@ -206,10 +206,14 @@ export default function AccountPage() {
             </InfoCard>
             <InfoCard title={t("More Info")}>
               <InfoRow label={t("Registrar")}>
-                {full.registrar_name ? <Link className={linkClass} to={`/account/${full.registrar_name}`}>{full.registrar_name}</Link> : <AccountLink id={full.account.registrar} />}
+                <AccountLink id={full.registrar_name || full.account.registrar} />
               </InfoRow>
-              <InfoRow label={t("Referrer")}>{full.referrer_name ?? accountLabel(full.account.referrer)}</InfoRow>
-              <InfoRow label={t("Lifetime referrer")}>{full.lifetime_referrer_name ?? accountLabel(full.account.lifetime_referrer)}</InfoRow>
+              <InfoRow label={t("Referrer")}>
+                <AccountLink id={full.referrer_name || full.account.referrer} />
+              </InfoRow>
+              <InfoRow label={t("Lifetime referrer")}>
+                <AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />
+              </InfoRow>
               <InfoRow label={t("Memo key")}>
                 <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
               </InfoRow>

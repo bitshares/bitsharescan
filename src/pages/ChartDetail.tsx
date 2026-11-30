@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
-import { Crumbs, ErrorBox, LoadingBlock } from "../components/widgets.tsx"
+import { AccountLink, Crumbs, ErrorBox, LoadingBlock } from "../components/widgets.tsx"
 import { RANGES, chartById, loadChart, type LineSeries, type Point, type RangeId, type RankRow } from "../lib/charts.ts"
 import { formatDecimal, formatInt, formatTime } from "../lib/format.ts"
 import { useFormatTime, useTimeMode } from "../components/Now.tsx"
@@ -254,7 +254,7 @@ function RankView({ chartId, view, rows, grid, digits, unit }: { chartId: string
 }
 
 function rowLink(chartId: string, row: RankRow, t: (text: string) => string) {
-  if (chartId === "top-accounts" || chartId === "registrars") return <Link to={`/account/${row.label}`} className="text-link">{row.label}</Link>
+  if (chartId === "top-accounts" || chartId === "registrars") return <AccountLink id={row.label} />
   if (chartId === "top-assets") return <Link to={`/asset/${row.label}`} className="text-link">{row.label}</Link>
   return t(row.label)
 }

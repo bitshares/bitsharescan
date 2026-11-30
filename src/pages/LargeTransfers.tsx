@@ -1,6 +1,6 @@
 import { useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
-import { AccountLink, AmountView, Crumbs, ErrorBox, LoadingBlock, Pager, Panel, TxLink } from "../components/widgets.tsx"
+import { AccountLink, AmountView, accountCellClass, Crumbs, ErrorBox, LoadingBlock, Pager, Panel, TxLink } from "../components/widgets.tsx"
 import { FormatTime } from "../components/Now.tsx"
 import { fetchLargeTransfers, filterLargeTransfers, summarizeTransfers } from "../lib/activity.ts"
 import { compactUsd, formatDecimal, formatInt, formatRaw } from "../lib/format.ts"
@@ -116,8 +116,8 @@ export default function LargeTransfers() {
                   <tr key={row.key} className="hover:bg-row">
                     <td className="px-4 py-3">{row.trxId ? <TxLink id={row.trxId} /> : row.opId ? <Link className={linkClass} to={`/op/${row.opId}`}>{t("Operation")}</Link> : "—"}</td>
                     <td className="px-4 py-3 text-xs text-muted whitespace-nowrap"><FormatTime time={row.time} /></td>
-                    <td className="px-4 py-3"><AccountLink id={row.from} /></td>
-                    <td className="px-4 py-3"><AccountLink id={row.to} /></td>
+                    <td className={`${accountCellClass} px-4 py-3`}><AccountLink id={row.from} /></td>
+                    <td className={`${accountCellClass} px-4 py-3`}><AccountLink id={row.to} /></td>
                     <td className="px-4 py-3 text-end font-mono tabular-nums"><AmountView value={{ amount: row.amount, asset_id: row.assetId }} /></td>
                     <td className="px-4 py-3 text-end font-mono tabular-nums text-muted">{row.usd != null ? compactUsd(row.usd) : "—"}</td>
                     <td className="px-4 py-3">{row.blockNum ? <Link className={linkClass} to={`/block/${row.blockNum}`}>{formatInt(row.blockNum)}</Link> : "—"}</td>

@@ -61,9 +61,9 @@ export default function SearchPage() {
         <Panel title={t("Accounts")} className="mb-4">
           <ul className="divide-y divide-line">
             {data.accounts.map(([name, id]) => (
-              <li key={id} className="flex items-center justify-between px-4 py-3 text-sm">
-                <Link to={`/account/${name}`} className={linkClass}>{name}</Link>
-                <span className="font-mono text-xs text-muted">{id}</span>
+              <li key={id} className="flex min-w-0 items-center justify-between gap-3 px-4 py-3 text-sm">
+                <AccountLink id={name} />
+                <span className="shrink-0 font-mono text-xs text-muted">{id}</span>
               </li>
             ))}
           </ul>
