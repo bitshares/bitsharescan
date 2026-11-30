@@ -1,12 +1,12 @@
 {
-  "generated_at": "2026-11-27T11:44:36Z",
+  "generated_at": "2026-11-30T00:20:37Z",
   "chain_id": "39f5e2ede1f8bc1a3a54a7914414e3779e33193f1f5693510e73cb7a87617447",
   "seeds": [
     "bts-testnet-seed1.abit-more.com:1779",
     "testnet-seed.xbts.io:1778"
   ],
   "summary": {
-    "discovered": 10,
+    "discovered": 11,
     "reachable": 2,
     "countries": 6
   },
@@ -20,7 +20,7 @@
       "platform": "linux",
       "bitness": "64",
       "head_block": null,
-      "last_seen": "2026-11-27T11:44:36Z",
+      "last_seen": "2026-11-30T00:20:37Z",
       "first_via": "seed:bts-testnet-seed1.abit-more.com:1779",
       "error": "",
       "country": "Canada",
@@ -29,8 +29,8 @@
       "asn": "AS16509 Amazon.com, Inc."
     },
     {
-      "ip": "51.38.56.13",
-      "port": 58020,
+      "ip": "54.37.157.123",
+      "port": 27174,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -46,8 +46,8 @@
       "asn": "AS16276 OVH SAS"
     },
     {
-      "ip": "54.37.157.123",
-      "port": 27174,
+      "ip": "51.38.56.13",
+      "port": 58020,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -71,7 +71,7 @@
       "platform": "linux",
       "bitness": "64",
       "head_block": null,
-      "last_seen": "2026-11-27T11:44:36Z",
+      "last_seen": "2026-11-30T00:20:37Z",
       "first_via": "previous",
       "error": "",
       "country": "Japan",
@@ -80,8 +80,8 @@
       "asn": "AS132203 Tencent Building, Kejizhongyi Avenue"
     },
     {
-      "ip": "51.38.56.13",
-      "port": 33361,
+      "ip": "54.37.157.123",
+      "port": 11727,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -97,8 +97,8 @@
       "asn": "AS16276 OVH SAS"
     },
     {
-      "ip": "54.37.157.123",
-      "port": 11727,
+      "ip": "51.38.56.13",
+      "port": 33361,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -132,7 +132,7 @@
     },
     {
       "ip": "47.120.16.124",
-      "port": 34652,
+      "port": 1776,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -175,6 +175,23 @@
       "head_block": null,
       "last_seen": null,
       "first_via": "15.156.130.30",
+      "error": "TimeoutError: timed out",
+      "country": "United States",
+      "country_code": "US",
+      "city": "Ashburn",
+      "asn": "AS14618 Amazon.com, Inc."
+    },
+    {
+      "ip": "44.200.83.13",
+      "port": 44550,
+      "reachable": false,
+      "user_agent": "",
+      "fc_git_revision": "",
+      "platform": "",
+      "bitness": "",
+      "head_block": null,
+      "last_seen": null,
+      "first_via": "43.167.238.79",
       "error": "TimeoutError: timed out",
       "country": "United States",
       "country_code": "US",
