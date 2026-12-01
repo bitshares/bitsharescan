@@ -1,0 +1,173 @@
+import { fetchCommittee, fetchWitnesses } from "./chain.ts"
+import { currentNetwork, type NetworkId } from "./network.ts"
+
+/**
+ * Curated name tags for well-known BitShares accounts.
+ *
+ * System accounts are reserved at genesis in bitshares-core
+ * (`libraries/chain/db_genesis.cpp` and `libraries/protocol/include/graphene/protocol/config.hpp`):
+ * committee-account 1.2.0, witness-account 1.2.1, relaxed-committee-account 1.2.2,
+ * null-account 1.2.3, temp-account 1.2.4, proxy-to-self 1.2.5.
+ *
+ * Exchange and gateway labels are omitted unless a public official source
+ * can be checked; do not invent them.
+ *
+ * Active witnesses and committee members are loaded from the connected node
+ * and tagged "Witness" / "Committee".
+ */
+
+export type TagKind = "system" | "witness" | "committee" | "exchange" | "gateway"
+
+export type AccountTag = {
+  kind: TagKind
+  /** English UI key, passed through t(). */
+  label: string
+}
+
+type StaticEntry = { name: string; id: string; tags: AccountTag[] }
+
+const SYSTEM: AccountTag = { kind: "system", label: "System" }
+
+const STATIC_ENTRIES: StaticEntry[] = [
+  { name: "committee-account", id: "1.2.0", tags: [SYSTEM] },
+  { name: "witness-account", id: "1.2.1", tags: [SYSTEM] },
+  { name: "relaxed-committee-account", id: "1.2.2", tags: [SYSTEM] },
+  { name: "null-account", id: "1.2.3", tags: [SYSTEM] },
+  { name: "temp-account", id: "1.2.4", tags: [SYSTEM] },
+  { name: "proxy-to-self", id: "1.2.5", tags: [SYSTEM] },
+]
+
+const staticByKey = new Map<string, AccountTag[]>()
+for (const entry of STATIC_ENTRIES) {
+  staticByKey.set(entry.name, entry.tags)
+  staticByKey.set(entry.id, entry.tags)
+}
+
+export function knownAccountsMatching(prefix: string): Array<{ name: string; id: string }> {
+  const q = prefix.trim().toLowerCase()
+  if (!q) return []
+  return STATIC_ENTRIES.filter((entry) => entry.name.startsWith(q) || entry.id === q || entry.id.startsWith(q))
+    .map((entry) => ({ name: entry.name, id: entry.id }))
+}
+
+const ROLE_KEY = "bitscan.role-tags"
+const ROLE_TTL_MS = 10 * 60 * 1000
+
+type RoleSnapshot = {
+  network: NetworkId
+  at: number
+  /** key (name or 1.2.x id) -> tag kinds present */
+  roles: Record<string, TagKind[]>
+}
+
+let roles: RoleSnapshot | null = loadCachedRoles()
+let inflight: Promise<void> | null = null
+const listeners = new Set<() => void>()
+
+function loadCachedRoles(): RoleSnapshot | null {
+  try {
+    const raw = sessionStorage.getItem(ROLE_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as RoleSnapshot
+    if (!parsed || typeof parsed !== "object" || !parsed.roles) return null
+    if (parsed.network !== currentNetwork()) return null
+    if (Date.now() - parsed.at > ROLE_TTL_MS) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+function saveCachedRoles(snapshot: RoleSnapshot) {
+  try {
+    sessionStorage.setItem(ROLE_KEY, JSON.stringify(snapshot))
+  } catch {
+    /* private mode */
+  }
+}
+
+function emit() {
+  for (const fn of listeners) fn()
+}
+
+export function subscribeAccountTags(fn: () => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+function roleTagsFor(key: string): AccountTag[] {
+  if (!roles) return []
+  const kinds = roles.roles[key]
+  if (!kinds?.length) return []
+  const out: AccountTag[] = []
+  if (kinds.includes("witness")) out.push({ kind: "witness", label: "Witness" })
+  if (kinds.includes("committee")) out.push({ kind: "committee", label: "Committee" })
+  return out
+}
+
+export function tagsForAccount(...keys: Array<string | null | undefined>): AccountTag[] {
+  const seen = new Set<string>()
+  const out: AccountTag[] = []
+  for (const key of keys) {
+    if (!key) continue
+    for (const tag of staticByKey.get(key) ?? []) {
+      if (seen.has(tag.kind)) continue
+      seen.add(tag.kind)
+      out.push(tag)
+    }
+    for (const tag of roleTagsFor(key)) {
+      if (seen.has(tag.kind)) continue
+      seen.add(tag.kind)
+      out.push(tag)
+    }
+  }
+  return out
+}
+
+export function ensureAccountRoleTags(): Promise<void> {
+  const network = currentNetwork()
+  if (roles && roles.network === network && Date.now() - roles.at < ROLE_TTL_MS) {
+    return Promise.resolve()
+  }
+  if (inflight) return inflight
+  inflight = (async () => {
+    try {
+      const [witnesses, committee] = await Promise.all([fetchWitnesses(), fetchCommittee()])
+      if (currentNetwork() !== network) return
+      const map: Record<string, TagKind[]> = {}
+      const add = (key: string, kind: TagKind) => {
+        if (!key) return
+        const list = map[key] ?? (map[key] = [])
+        if (!list.includes(kind)) list.push(kind)
+      }
+      for (const row of witnesses.rows) {
+        if (!row.active) continue
+        add(row.account, "witness")
+        add(row.name, "witness")
+      }
+      for (const row of committee.rows) {
+        if (!row.active) continue
+        add(row.account, "committee")
+        add(row.name, "committee")
+      }
+      roles = { network, at: Date.now(), roles: map }
+      saveCachedRoles(roles)
+      emit()
+    } catch {
+      /* leave whatever we already have */
+    } finally {
+      inflight = null
+    }
+  })()
+  return inflight
+}
+
+export const TAG_CLASS: Record<TagKind, string> = {
+  system: "bg-chip text-muted",
+  witness: "bg-chip text-link",
+  committee: "bg-emerald-50 text-emerald-800 dim:bg-emerald-950/50 dim:text-emerald-300 black:bg-emerald-950/40 black:text-emerald-300",
+  exchange: "bg-amber-50 text-amber-900 dim:bg-amber-950/50 dim:text-amber-200 black:bg-amber-950/40 black:text-amber-200",
+  gateway: "bg-amber-50 text-amber-900 dim:bg-amber-950/50 dim:text-amber-200 black:bg-amber-950/40 black:text-amber-200",
+}

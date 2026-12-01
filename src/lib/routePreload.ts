@@ -31,6 +31,7 @@ const load = {
   ObjectPage: () => import("../pages/ObjectPage.tsx"),
   OpDetail: () => import("../pages/OpDetail.tsx"),
   SearchPage: () => import("../pages/SearchPage.tsx"),
+  Watchlist: () => import("../pages/Watchlist.tsx"),
   TicketDetail: () => import("../pages/TicketDetail.tsx"),
   Transactions: () => import("../pages/Transactions.tsx"),
   TxDetail: () => import("../pages/TxDetail.tsx"),
@@ -70,6 +71,7 @@ export const NotFound = lazyPage(load.NotFound)
 export const ObjectPage = lazyPage(load.ObjectPage)
 export const OpDetail = lazyPage(load.OpDetail)
 export const SearchPage = lazyPage(load.SearchPage)
+export const Watchlist = lazyPage(load.Watchlist)
 export const TicketDetail = lazyPage(load.TicketDetail)
 export const Transactions = lazyPage(load.Transactions)
 export const TxDetail = lazyPage(load.TxDetail)
@@ -102,6 +104,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/network": load.Network,
   "/export": load.ExportData,
   "/search": load.SearchPage,
+  "/watchlist": load.Watchlist,
 }
 
 const DYNAMIC_ROUTES: Array<[RegExp, Loader]> = [

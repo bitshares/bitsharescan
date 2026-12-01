@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog"
-import { ChevronDown, Globe, Menu, Settings, X } from "lucide-react"
+import { ChevronDown, Globe, Menu, Settings, Star, X } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import { loadConfig, saveConfig, type AppConfig } from "../lib/config.ts"
@@ -15,6 +15,7 @@ import { Logo } from "./Logo.tsx"
 import { NowProvider, useTimeMode } from "./Now.tsx"
 import { localOffsetLabel, localTimeZoneName, setTimeMode } from "../lib/timePref.ts"
 import { NoticeBanner } from "./NoticeBanner.tsx"
+import { ensureAccountRoleTags } from "../lib/labels.ts"
 import { SearchBar } from "./SearchBar.tsx"
 import { Button } from "./ui/button.tsx"
 import { DialogContent } from "./ui/dialog.tsx"
@@ -31,6 +32,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
       { label: "Node tracker", to: "/nodetracker" },
+      { label: "Watchlist", to: "/watchlist" },
     ],
   },
   { label: "Assets", to: "/assets" },
@@ -358,6 +360,7 @@ export function Layout({ children }: { children: ReactNode }) {
   useEffect(() => subscribeTheme(setThemeChoice), [])
 
   useEffect(() => getNode().subscribe(setStatus), [])
+  useEffect(() => { void ensureAccountRoleTags() }, [network.id])
   useEffect(() => {
     setOpen(false)
     setSettingsOpen(false)
@@ -468,6 +471,16 @@ export function Layout({ children }: { children: ReactNode }) {
                   ),
                 )}
               </nav>
+              <NavLink
+                to="/watchlist"
+                className="inline-flex rounded-md p-2 text-muted hover:bg-canvas hover:text-ink"
+                aria-label={t("Watchlist")}
+                title={t("Watchlist")}
+                onMouseEnter={() => preloadRoute("/watchlist")}
+                onFocus={() => preloadRoute("/watchlist")}
+              >
+                <Star className="h-5 w-5" />
+              </NavLink>
               <div ref={settingsRef} className="relative">
                 <button
                   type="button"
@@ -579,6 +592,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/large-transfers">{t("24h Large Transfers")}</FooterLink>
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
               <FooterLink to="/charts">{t("Charts")}</FooterLink>
+              <FooterLink to="/watchlist">{t("Watchlist")}</FooterLink>
               <FooterLink to="/assets">{t("Assets")}</FooterLink>
               <FooterLink to="/markets">{t("Markets")}</FooterLink>
               <FooterLink to="/market/BTS">{t("BTS markets")}</FooterLink>

@@ -15,6 +15,7 @@ import {
   StatusBadge,
   TypeBadge,
 } from "../components/widgets.tsx"
+import { PrivateNoteEditor, PrivateNoteHint, WatchStar } from "../components/WatchControls.tsx"
 import { blockFeeText, feeTotalsForOps, fetchDynamic } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
 import { formatInt, formatUsdParen, shortHash, toFloat } from "../lib/format.ts"
@@ -70,7 +71,10 @@ export default function TxDetail() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold text-ink">{t("Transaction")}</h1>
         {first ? <StatusBadge irreversible={irreversible} confirming={!irreversible} virtual={first.virtual && !first.trxId} /> : null}
+        <WatchStar kind="tx" id={trxId} label={trxId} />
       </div>
+      <PrivateNoteHint kind="tx" id={trxId} />
+      <PrivateNoteEditor kind="tx" id={trxId} />
       {query.loading ? <LoadingBlock lines={8} /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {data && first ? (

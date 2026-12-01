@@ -6,6 +6,9 @@ import { AccountPositions } from "../components/AccountPositions.tsx"
 import { AccountWhitelist } from "../components/AccountWhitelist.tsx"
 import { AccountRelations } from "../components/AccountRelations.tsx"
 import { AccountHeatmap } from "../components/AccountHeatmap.tsx"
+import { AccountQr } from "../components/AccountQr.tsx"
+import { AccountTags } from "../components/AccountTags.tsx"
+import { PrivateNoteEditor, PrivateNoteHint, WatchStar } from "../components/WatchControls.tsx"
 import { AccountLink, CopyButton, Crumbs, Empty, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
 import {
@@ -130,17 +133,22 @@ export default function AccountPage() {
           <header className="mb-4 flex flex-wrap items-center gap-4">
             <Identicon name={full.account.name} />
             <div className="min-w-0">
-              <div className="flex min-w-0 max-w-full items-center gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                 <h1 className="min-w-0 truncate text-2xl font-semibold leading-none text-ink" title={full.account.name}>{full.account.name}</h1>
                 <CopyButton value={full.account.name} />
+                <AccountQr name={full.account.name} id={full.account.id} />
+                <WatchStar kind="account" id={full.account.name} label={full.account.name} />
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${member.className}`}>{member.label}</span>
+                <AccountTags id={full.account.id} name={full.account.name} />
               </div>
               <p className="mt-1 flex items-center gap-1 font-mono text-sm leading-none text-muted">
                 {full.account.id}
                 <CopyButton value={full.account.id} />
               </p>
+              <PrivateNoteHint kind="account" id={full.account.name} />
             </div>
           </header>
+          <PrivateNoteEditor kind="account" id={full.account.name} />
           <div className="mb-4 grid items-start gap-3 lg:grid-cols-3">
             <InfoCard title={t("Overview")}>
               <InfoRow label={t("{sym} balance", { sym: coreSymbol() })}>

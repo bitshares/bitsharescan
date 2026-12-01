@@ -77,6 +77,7 @@ function AppShell() {
             <Route path="ticket/:id" element={<pages.TicketDetail />} />
             <Route path="object/:id" element={<pages.ObjectPage />} />
             <Route path="search" element={<pages.SearchPage />} />
+            <Route path="watchlist" element={<pages.Watchlist />} />
             <Route path="*" element={<pages.NotFound />} />
           </Routes>
         </Suspense>

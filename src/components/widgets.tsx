@@ -13,6 +13,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { localeTag } from "../lib/locale.ts"
 import { networkHasEs } from "../lib/network.ts"
 import { cn, linkClass, routeForObject } from "../lib/utils.ts"
+import { AccountTags } from "./AccountTags.tsx"
 import { HoverLabel, TimeAgo, TimeHead, useTimeMode } from "./Now.tsx"
 
 export function CopyButton({ value, label }: { value: string; label?: string }) {
@@ -41,13 +42,16 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
 export const accountNameClass = "inline-block min-w-0 max-w-[12rem] truncate align-bottom"
 export const accountCellClass = "min-w-0 max-w-[12rem]"
 
-export function AccountLink({ id, className }: { id?: string | null; className?: string }) {
+export function AccountLink({ id, className, showTags = true }: { id?: string | null; className?: string; showTags?: boolean }) {
   if (!id) return <span className="text-muted">—</span>
   const label = accountLabel(id)
   return (
-    <Link to={accountPath(id)} title={label} className={cn(linkClass, accountNameClass, className)}>
-      {label}
-    </Link>
+    <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+      <Link to={accountPath(id)} title={label} className={cn(linkClass, accountNameClass, className)}>
+        {label}
+      </Link>
+      {showTags ? <AccountTags id={id} name={label} compact /> : null}
+    </span>
   )
 }
 
