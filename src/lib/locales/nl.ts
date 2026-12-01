@@ -1161,4 +1161,7 @@ export const nl: Record<string, string> = {
   "Amount transferred": "Overgemaakt bedrag",
   "The amount moved by this transfer.": "Het bedrag dat deze overdracht verplaatst.",
   "A summary of what this transaction does.": "Een samenvatting van wat deze transactie doet.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Gegevens kunnen vertraagd zijn; blokgegevens zijn mogelijk niet actueel",
+  "Dismiss notice": "Melding sluiten",
 }

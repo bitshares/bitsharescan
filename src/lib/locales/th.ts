@@ -1161,4 +1161,7 @@ export const th: Record<string, string> = {
   "Amount transferred": "จำนวนที่โอน",
   "The amount moved by this transfer.": "จำนวนที่ถูกเคลื่อนย้ายในการโอนนี้",
   "A summary of what this transaction does.": "สรุปว่าธุรกรรมนี้ทำอะไร",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 ข้อมูลอาจล่าช้า ข้อมูลบล็อกอาจไม่ใช่ล่าสุด",
+  "Dismiss notice": "ปิดประกาศ",
 }

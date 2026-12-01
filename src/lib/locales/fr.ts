@@ -1161,4 +1161,7 @@ export const fr: Record<string, string> = {
   "Amount transferred": "Montant transféré",
   "The amount moved by this transfer.": "Le montant déplacé par ce transfert.",
   "A summary of what this transaction does.": "Un résumé de ce que fait cette transaction.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Les données peuvent être en retard, les données de blocs peuvent ne pas être à jour",
+  "Dismiss notice": "Fermer l'annonce",
 }

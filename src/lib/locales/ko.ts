@@ -1161,4 +1161,7 @@ export const ko: Record<string, string> = {
   "Amount transferred": "송금 금액",
   "The amount moved by this transfer.": "이 송금으로 이전된 수량입니다.",
   "A summary of what this transaction does.": "이 거래가 하는 일에 대한 요약입니다.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 데이터가 지연될 수 있습니다. 블록 데이터가 최신이 아닐 수 있습니다",
+  "Dismiss notice": "공지 닫기",
 }

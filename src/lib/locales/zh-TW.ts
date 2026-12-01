@@ -1161,4 +1161,7 @@ export const zhTW: Record<string, string> = {
   "Amount transferred": "轉帳金額",
   "The amount moved by this transfer.": "本次轉帳的金額。",
   "A summary of what this transaction does.": "本交易內容的概要。",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 資料可能延遲，區塊資料可能不是最新",
+  "Dismiss notice": "關閉公告",
 }

@@ -1161,4 +1161,7 @@ export const hi: Record<string, string> = {
   "Amount transferred": "स्थानांतरित राशि",
   "The amount moved by this transfer.": "इस स्थानांतरण में ले जाई गई मात्रा।",
   "A summary of what this transaction does.": "यह लेनदेन क्या करता है, उसका सार।",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 डेटा में देरी हो सकती है, ब्लॉक डेटा नवीनतम नहीं हो सकता",
+  "Dismiss notice": "सूचना बंद करें",
 }

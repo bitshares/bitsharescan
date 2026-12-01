@@ -1161,4 +1161,7 @@ export const id: Record<string, string> = {
   "Amount transferred": "Jumlah transfer",
   "The amount moved by this transfer.": "Jumlah yang dipindahkan dalam transfer ini.",
   "A summary of what this transaction does.": "Ringkasan apa yang dilakukan transaksi ini.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Data mungkin tertunda, data blok mungkin bukan yang terbaru",
+  "Dismiss notice": "Tutup pengumuman",
 }

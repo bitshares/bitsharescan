@@ -1,0 +1,11 @@
+{
+  "enabled": false,
+  "id": "maintenance",
+  "level": "info",
+  "text": {
+    "en": "📢 Maintenance in progress, block data may not be up to date",
+    "zh": "📢 维护中，区块数据可能不是最新",
+    "zh-TW": "📢 維護中，區塊資料可能不是最新"
+  },
+  "link": ""
+}

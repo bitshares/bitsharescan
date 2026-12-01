@@ -14,6 +14,7 @@ import { cn } from "../lib/utils.ts"
 import { Logo } from "./Logo.tsx"
 import { NowProvider, useTimeMode } from "./Now.tsx"
 import { localOffsetLabel, localTimeZoneName, setTimeMode } from "../lib/timePref.ts"
+import { NoticeBanner } from "./NoticeBanner.tsx"
 import { SearchBar } from "./SearchBar.tsx"
 import { Button } from "./ui/button.tsx"
 import { DialogContent } from "./ui/dialog.tsx"
@@ -404,6 +405,7 @@ export function Layout({ children }: { children: ReactNode }) {
         >
           <span />
         </div>
+        <NoticeBanner />
         <div className="border-b border-line bg-canvas black:bg-black">
           <div className="shell flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs text-muted">
             <span className="inline-flex items-center gap-2">

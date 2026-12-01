@@ -1161,4 +1161,7 @@ export const ja: Record<string, string> = {
   "Amount transferred": "送金額",
   "The amount moved by this transfer.": "この送金で移動した数量。",
   "A summary of what this transaction does.": "このトランザクションの内容の概要。",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 データが遅延している可能性があります。ブロックデータは最新でない場合があります",
+  "Dismiss notice": "お知らせを閉じる",
 }

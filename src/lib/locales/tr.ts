@@ -1161,4 +1161,7 @@ export const tr: Record<string, string> = {
   "Amount transferred": "Aktarılan tutar",
   "The amount moved by this transfer.": "Bu transferle taşınan miktar.",
   "A summary of what this transaction does.": "Bu işlemin ne yaptığının özeti.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Veriler gecikmiş olabilir, blok verileri güncel olmayabilir",
+  "Dismiss notice": "Duyuruyu kapat",
 }

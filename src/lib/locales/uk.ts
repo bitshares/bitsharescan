@@ -1161,4 +1161,7 @@ export const uk: Record<string, string> = {
   "Amount transferred": "Сума переказу",
   "The amount moved by this transfer.": "Кількість, яку переміщує цей переказ.",
   "A summary of what this transaction does.": "Короткий опис того, що робить ця транзакція.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Дані можуть затримуватися, відомості про блоки можуть бути не найновішими",
+  "Dismiss notice": "Закрити повідомлення",
 }

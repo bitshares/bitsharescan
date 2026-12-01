@@ -1161,4 +1161,7 @@ export const vi: Record<string, string> = {
   "Amount transferred": "Số tiền chuyển",
   "The amount moved by this transfer.": "Số lượng được chuyển trong giao dịch này.",
   "A summary of what this transaction does.": "Tóm tắt nội dung của giao dịch này.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Dữ liệu có thể bị trễ, dữ liệu khối có thể chưa phải là mới nhất",
+  "Dismiss notice": "Đóng thông báo",
 }

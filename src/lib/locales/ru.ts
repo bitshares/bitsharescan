@@ -1161,4 +1161,7 @@ export const ru: Record<string, string> = {
   "Amount transferred": "Сумма перевода",
   "The amount moved by this transfer.": "Количество, переведённое этой операцией.",
   "A summary of what this transaction does.": "Краткое описание того, что делает эта транзакция.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Данные могут запаздывать, сведения о блоках могут быть не самыми свежими",
+  "Dismiss notice": "Закрыть уведомление",
 }

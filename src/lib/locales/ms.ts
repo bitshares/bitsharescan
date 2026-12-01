@@ -1161,4 +1161,7 @@ export const ms: Record<string, string> = {
   "Amount transferred": "Jumlah dipindahkan",
   "The amount moved by this transfer.": "Jumlah yang dipindahkan oleh pindahan ini.",
   "A summary of what this transaction does.": "Ringkasan apa yang dilakukan oleh transaksi ini.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 Data mungkin tertunda, data blok mungkin bukan yang terbaharu",
+  "Dismiss notice": "Tutup pengumuman",
 }

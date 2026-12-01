@@ -1161,4 +1161,7 @@ export const fa: Record<string, string> = {
   "Amount transferred": "مبلغ انتقال",
   "The amount moved by this transfer.": "مقداری که در این انتقال جابه‌جا شده است.",
   "A summary of what this transaction does.": "خلاصه‌ای از کاری که این تراکنش انجام می‌دهد.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 داده ممکن است تأخیر داشته باشد و اطلاعات بلوک ممکن است به‌روز نباشد",
+  "Dismiss notice": "بستن اطلاعیه",
 }

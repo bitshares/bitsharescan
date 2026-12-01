@@ -1161,4 +1161,7 @@ export const ar: Record<string, string> = {
   "Amount transferred": "المبلغ المحوَّل",
   "The amount moved by this transfer.": "الكمية التي نُقلت في هذا التحويل.",
   "A summary of what this transaction does.": "ملخص لما تفعله هذه المعاملة.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 قد تتأخر البيانات، وقد لا تكون بيانات الكتل محدّثة",
+  "Dismiss notice": "إغلاق الإعلان",
 }

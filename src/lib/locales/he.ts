@@ -1161,4 +1161,7 @@ export const he: Record<string, string> = {
   "Amount transferred": "סכום שהועבר",
   "The amount moved by this transfer.": "הכמות שהועברה בהעברה זו.",
   "A summary of what this transaction does.": "סיכום של מה שהעסקה הזו עושה.",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 ייתכן שהנתונים מאוחרים, ונתוני הבלוקים אינם מעודכנים",
+  "Dismiss notice": "סגור את ההודעה",
 }

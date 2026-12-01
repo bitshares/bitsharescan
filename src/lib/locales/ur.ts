@@ -1161,4 +1161,7 @@ export const ur: Record<string, string> = {
   "Amount transferred": "منتقلہ رقم",
   "The amount moved by this transfer.": "اس منتقلی میں منتقل کی گئی مقدار۔",
   "A summary of what this transaction does.": "اس لین دین کا خلاصہ کہ یہ کیا کرتا ہے۔",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 ڈیٹا میں تاخیر ہو سکتی ہے، بلاک ڈیٹا تازہ ترین نہیں ہو سکتا",
+  "Dismiss notice": "اعلان بند کریں",
 }

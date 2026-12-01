@@ -1161,4 +1161,7 @@ export const bn: Record<string, string> = {
   "Amount transferred": "স্থানান্তরিত পরিমাণ",
   "The amount moved by this transfer.": "এই স্থানান্তরে সরানো পরিমাণ।",
   "A summary of what this transaction does.": "এই লেনদেন কী করে তার সারসংক্ষেপ।",
+
+  "📢 Data may be delayed, block data may not be up to date": "📢 ডেটা বিলম্বিত হতে পারে, ব্লক ডেটা সর্বশেষ না-ও হতে পারে",
+  "Dismiss notice": "ঘোষণা বন্ধ করুন",
 }

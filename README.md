@@ -118,6 +118,35 @@ curl -X PUT "https://deed.page/v1/sites?slug=<你的站点名>" \
 
 令牌只放在环境变量或本机配置里，**不要**提交到仓库。
 
+### 维护与公告条
+
+站点最顶部、状态栏上方可以显示一条全宽公告，样式接近 Etherscan：蓝 / 黄 / 红背景、居中白字、右侧关闭按钮。关闭状态按公告 `id` 记在浏览器 `localStorage`（键名 `bitscan.notice.dismissed`）里，换新 `id` 会再次出现。
+
+默认关闭。配置在 `public/notice.json`（构建后是 `dist/notice.json`）。页面运行时会拉取这份 JSON（约每分钟一次），因此打开或关闭公告不必重新打包 JavaScript：改这一份文件后再发布静态文件即可。
+
+deed.page 只能整包上传，但不必重新执行 `npm run build`：改好 `dist/notice.json` 后重新打包 tar 再发布即可。
+
+```json
+{
+  "enabled": true,
+  "id": "maint-2026-12-01",
+  "level": "info",
+  "text": {
+    "en": "📢 Maintenance in progress, block data may not be up to date",
+    "zh": "📢 维护中，区块数据可能不是最新"
+  },
+  "link": ""
+}
+```
+
+- `enabled`：设为 `true` 即显示；默认 `false`。
+- `id`：公告标识。换一个新 id，已经关闭过旧公告的用户也会再看到。
+- `level`：`info`（蓝）、`warning`（黄）、`danger`（红）。
+- `text`：按当前界面语言选取，缺省回退到 `en`。
+- `link`：可选，填写后整条文字成为外链。
+
+另外，若已连接节点的 head block 时间落后约 60 秒以上，会自动显示一条黄色「数据可能延迟」提示。手动维护公告优先于这条自动提示。节点赶上之后，若用户曾关闭过自动提示，下次再落后时会再显示。
+
 ### 数据来源
 
 | 用途 | 地址 |
@@ -294,6 +323,35 @@ curl -X PUT "https://deed.page/v1/sites?slug=<your-site>" \
 ```
 
 Keep the token in an environment variable or local config. **Never** commit it.
+
+### Maintenance and announcement bar
+
+A full-width bar can appear at the very top of every page, above the status bar, in the style of Etherscan: a blue, amber, or red background, centred white text, and a close button on the right. Dismissal is stored in `localStorage` under `bitscan.notice.dismissed`, keyed by notice `id`, so a new notice shows again.
+
+It is off by default. The config is `public/notice.json` (copied to `dist/notice.json` at build time). The site fetches this file at runtime (about once a minute), so you can turn the bar on or off without rebuilding the JavaScript: edit that one file and republish the static files.
+
+deed.page only accepts a full-site tarball, but you do not need to run `npm run build` again: edit `dist/notice.json`, re-tar, and publish.
+
+```json
+{
+  "enabled": true,
+  "id": "maint-2026-12-01",
+  "level": "info",
+  "text": {
+    "en": "📢 Maintenance in progress, block data may not be up to date",
+    "zh": "📢 维护中，区块数据可能不是最新"
+  },
+  "link": ""
+}
+```
+
+- `enabled`: set to `true` to show the bar; default `false`.
+- `id`: notice identifier. Change it to show the bar again to people who dismissed a previous notice.
+- `level`: `info` (blue), `warning` (amber), or `danger` (red).
+- `text`: chosen for the current UI language, falling back to `en`.
+- `link`: optional; when set, the text becomes an external link.
+
+There is also an automatic mode: if the connected API node's head-block time lags by more than about 60 seconds, a yellow "data may be delayed" bar appears. A configured maintenance notice takes priority over this auto bar. After the node catches up, a previously dismissed auto bar will show again if the node later falls behind.
 
 ### Data sources
 
