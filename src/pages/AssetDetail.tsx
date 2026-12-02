@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
-import { PrivateNoteEditor, PrivateNoteHint, WatchStar } from "../components/WatchControls.tsx"
+import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { fetchAssetPage, globallySettled, individuallySettled, priceText, settled } from "../lib/assetPage.ts"
 import type { AssetPageData, CallRow } from "../lib/assetPage.ts"
 import { assetSymbol, flagNames, peekAsset, resolveAccounts, supplyShare } from "../lib/directory.ts"
@@ -73,6 +73,7 @@ export default function AssetDetail() {
               <h1 className="text-2xl font-semibold">{asset.symbol}</h1>
               <CopyButton value={asset.symbol} />
               <WatchStar kind="asset" id={asset.symbol} label={asset.symbol} />
+              <NoteButton kind="asset" id={asset.symbol} />
               <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-medium text-link">{t(kind)}</span>
               {globallySettled(data.bitasset) ? <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-danger">{t("Global settlement")}</span> : null}
               {individuallySettled(data.bitasset) ? <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">{t("Individual settlement")}</span> : null}
@@ -80,9 +81,8 @@ export default function AssetDetail() {
             </div>
             <AssetBlurb key={asset.id} text={data.description.main} />
             <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-muted">{asset.id}<CopyButton value={asset.id} /></p>
-            <PrivateNoteHint kind="asset" id={asset.symbol} />
           </header>
-          <PrivateNoteEditor kind="asset" id={asset.symbol} />
+          <PrivateNote kind="asset" id={asset.symbol} />
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label={t("Price")} value={Number.isFinite(priceUsd) && priceUsd > 0 ? `$${formatDecimal(priceUsd)}` : "—"} hint={data.settledPrice ? t("Global settlement price") : data.usdSource || t("No market with volume")} title={data.usdSource} />
             <Stat label={t("Market cap")} value={cap == null ? "—" : compactUsd(cap)} hint={supplyFloat == null ? "" : t("{n} {sym} supply", { n: compactNumber(supplyFloat), sym: asset.symbol })} />

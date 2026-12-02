@@ -1,4 +1,4 @@
-import { Star } from "lucide-react"
+import { Pencil, Star, StickyNote } from "lucide-react"
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 import { useI18n } from "../lib/i18n.tsx"
@@ -38,34 +38,94 @@ export function WatchStar({ kind, id, label }: { kind: WatchKind; id: string; la
   )
 }
 
-export function PrivateNoteHint({ kind, id }: { kind: WatchKind; id: string }) {
+// Which notes have their editor open. Lives outside React so the header button and the card below it stay in sync.
+const editing = new Set<string>()
+const editListeners = new Set<() => void>()
+let editEpoch = 0
+function setEditing(key: string, on: boolean) {
+  if (editing.has(key) === on) return
+  if (on) editing.add(key)
+  else editing.delete(key)
+  editEpoch += 1
+  for (const fn of editListeners) fn()
+}
+function useEditing(key: string) {
+  useSyncExternalStore(
+    (fn) => {
+      editListeners.add(fn)
+      return () => editListeners.delete(fn)
+    },
+    () => editEpoch,
+    () => editEpoch,
+  )
+  return editing.has(key)
+}
+
+/** Small icon button for a page header row: opens the note editor (add) or edits the saved note. */
+export function NoteButton({ kind, id }: { kind: WatchKind; id: string }) {
   const { t } = useI18n()
   useWatchSnapshot()
-  const note = getNote(kind, id)
-  if (!note?.text.trim()) return null
+  const key = `${kind}:${id}`
+  const open = useEditing(key)
+  const has = Boolean(getNote(kind, id)?.text.trim())
+  const label = has ? t("Edit note") : t("Add note")
   return (
-    <div className="mt-2 max-w-xl rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink">
-      <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{t("Private note")}</div>
-      <p className="mt-0.5 whitespace-pre-wrap break-words">{note.text}</p>
-      <p className="mt-1 text-[11px] text-muted">{t("Stored only in this browser.")}</p>
+    <button
+      type="button"
+      className={cn(
+        "inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs hover:bg-canvas",
+        has || open ? "text-link" : "text-muted hover:text-link",
+      )}
+      aria-pressed={open}
+      aria-label={label}
+      title={label}
+      onClick={() => setEditing(key, !open)}
+    >
+      <StickyNote className="h-4 w-4" fill={has ? "currentColor" : "none"} fillOpacity={has ? 0.18 : 0} />
+      <span className="hidden sm:inline">{has ? t("Note") : t("Add note")}</span>
+    </button>
+  )
+}
+
+/** Below the page header: one compact read-only card once a note is saved (with Edit), or the editor while editing. Nothing when empty. */
+export function PrivateNote({ kind, id }: { kind: WatchKind; id: string }) {
+  const { t } = useI18n()
+  useWatchSnapshot()
+  const key = `${kind}:${id}`
+  const open = useEditing(key)
+  const saved = getNote(kind, id)?.text ?? ""
+  useEffect(() => () => setEditing(key, false), [key])
+  if (open) return <PrivateNoteEditor kind={kind} id={id} onDone={() => setEditing(key, false)} />
+  if (!saved.trim()) return null
+  return (
+    <div className="mb-4 flex max-w-xl items-start gap-3 rounded-lg border border-line bg-canvas px-3 py-2 text-sm text-ink" data-private-note="">
+      <div className="min-w-0 flex-1">
+        <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{t("Private note")}</div>
+        <p className="mt-0.5 line-clamp-4 whitespace-pre-wrap break-words">{saved}</p>
+      </div>
+      <button
+        type="button"
+        onClick={() => setEditing(key, true)}
+        className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-link hover:bg-card"
+      >
+        <Pencil className="h-3 w-3" /> {t("Edit note")}
+      </button>
     </div>
   )
 }
 
-export function PrivateNoteEditor({ kind, id }: { kind: WatchKind; id: string }) {
+function PrivateNoteEditor({ kind, id, onDone }: { kind: WatchKind; id: string; onDone: () => void }) {
   const { t } = useI18n()
   useWatchSnapshot()
   const saved = getNote(kind, id)?.text ?? ""
   const [draft, setDraft] = useState(saved)
-  const [savedAt, setSavedAt] = useState(false)
   useEffect(() => {
     setDraft(getNote(kind, id)?.text ?? "")
-    setSavedAt(false)
   }, [kind, id])
   const dirty = draft !== saved
 
   return (
-    <div className="mt-3 max-w-xl rounded-lg border border-line bg-card p-3">
+    <div className="mb-4 max-w-xl rounded-lg border border-line bg-card p-3" data-private-note-editor="">
       <label className="block text-sm font-medium text-ink" htmlFor={`note-${kind}-${id}`}>
         {t("Private note")}
       </label>
@@ -75,10 +135,8 @@ export function PrivateNoteEditor({ kind, id }: { kind: WatchKind; id: string })
         value={draft}
         maxLength={2000}
         rows={3}
-        onChange={(event) => {
-          setDraft(event.target.value)
-          setSavedAt(false)
-        }}
+        autoFocus
+        onChange={(event) => setDraft(event.target.value)}
         placeholder={t("Add a private note")}
         className="w-full resize-y rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink outline-none placeholder:text-muted focus:border-link focus:ring-2 focus:ring-link/20"
       />
@@ -88,26 +146,27 @@ export function PrivateNoteEditor({ kind, id }: { kind: WatchKind; id: string })
           disabled={!dirty}
           onClick={() => {
             setNote(kind, id, draft)
-            setSavedAt(true)
+            onDone()
           }}
           className="rounded-md bg-link px-3 py-1.5 text-xs font-medium text-white hover:bg-link-dark disabled:opacity-50"
         >
           {t("Save note")}
+        </button>
+        <button type="button" onClick={onDone} className="rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-ink">
+          {t("Cancel")}
         </button>
         {saved.trim() ? (
           <button
             type="button"
             onClick={() => {
               setNote(kind, id, "")
-              setDraft("")
-              setSavedAt(false)
+              onDone()
             }}
-            className="rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-ink"
+            className="rounded-md px-3 py-1.5 text-xs font-medium text-muted hover:bg-canvas hover:text-danger"
           >
             {t("Delete note")}
           </button>
         ) : null}
-        {savedAt && !dirty ? <span className="text-xs text-success">{t("Saved")}</span> : null}
         <Link to="/watchlist" className="ms-auto text-xs text-link hover:underline">
           {t("Watchlist")}
         </Link>

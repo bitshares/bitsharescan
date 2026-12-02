@@ -1,7 +1,7 @@
 import { peekAsset, resolveAssets } from "./directory.ts"
 import { currentNetwork, networkHasEs } from "./network.ts"
 import type { Amount } from "./directory.ts"
-import { allOpIndexes, esSearch, esSearchDeep, esTotal, MAX_RESULT_WINDOW, monthIndex, monthIndexes, objectIndex } from "./es.ts"
+import { allOpIndexes, esSearch, esSearchDeep, esTotal, isIndexUnavailable, MAX_RESULT_WINDOW, monthIndex, monthIndexes, objectIndex } from "./es.ts"
 import type { EsResponse } from "./es.ts"
 import { parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
@@ -203,6 +203,27 @@ async function accountOpsBySequence(
   ])
   if (data.hits) data.hits.total = count.hits?.total
   return data
+}
+
+/** Transactions whose id starts with `prefix`, newest month first. Looks only at the last two monthly indexes to stay fast. */
+export async function searchTxIdPrefix(prefix: string, limit = 5): Promise<string[]> {
+  const id = prefix.toLowerCase().replace(/^0x/, "")
+  if (!/^[0-9a-f]{4,39}$/.test(id)) return []
+  const now = new Date()
+  const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
+  try {
+    const data = await esSearch<{ block_data?: { trx_id?: string } }>(monthIndexes(start, now), {
+      size: limit,
+      _source: ["block_data.trx_id"],
+      query: { prefix: { "block_data.trx_id": id } },
+      collapse: { field: "block_data.trx_id.keyword" },
+    })
+    const ids = (data.hits?.hits ?? []).map((hit) => hit._source?.block_data?.trx_id ?? "").filter(Boolean)
+    return [...new Set(ids)]
+  } catch (error) {
+    if (isIndexUnavailable(error)) return []
+    throw error
+  }
 }
 
 export async function fetchTransactionOps(trxId: string): Promise<OpView[]> {

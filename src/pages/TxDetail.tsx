@@ -15,7 +15,7 @@ import {
   StatusBadge,
   TypeBadge,
 } from "../components/widgets.tsx"
-import { PrivateNoteEditor, PrivateNoteHint, WatchStar } from "../components/WatchControls.tsx"
+import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { blockFeeText, feeTotalsForOps, fetchDynamic } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
 import { formatInt, formatUsdParen, shortHash, toFloat } from "../lib/format.ts"
@@ -34,7 +34,8 @@ export default function TxDetail() {
   const { id = "" } = useParams()
   const trxId = decodeURIComponent(id).replace(/^0x/i, "").toLowerCase()
   const { t } = useI18n()
-  useTitle(`${t("Transaction")} ${trxId.slice(0, 10)}`)
+  const shortId = shortHash(trxId, 8, 4)
+  useTitle(`${t("Transaction")} ${shortId}`)
   const query = useQuery(async () => {
     const ops = await fetchTransactionOps(trxId)
     if (!ops.length) throw new Error(t("No transaction with that id was found in the operation index."))
@@ -67,14 +68,16 @@ export default function TxDetail() {
 
   return (
     <div>
-      <Crumbs items={[{ label: "Home", to: "/" }, { label: "Transactions", to: "/txs" }, { label: "Transaction" }]} />
+      <Crumbs items={[{ label: "Home", to: "/" }, { label: "Transactions", to: "/txs" }, { label: shortId }]} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-ink">{t("Transaction")}</h1>
+        <h1 className="text-2xl font-semibold text-ink" title={trxId}>
+          {t("Transaction")} <span className="font-mono text-xl font-medium text-muted">{shortId}</span>
+        </h1>
         {first ? <StatusBadge irreversible={irreversible} confirming={!irreversible} virtual={first.virtual && !first.trxId} /> : null}
         <WatchStar kind="tx" id={trxId} label={trxId} />
+        <NoteButton kind="tx" id={trxId} />
       </div>
-      <PrivateNoteHint kind="tx" id={trxId} />
-      <PrivateNoteEditor kind="tx" id={trxId} />
+      <PrivateNote kind="tx" id={trxId} />
       {query.loading ? <LoadingBlock lines={8} /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {data && first ? (

@@ -1193,4 +1193,8 @@ export const es: Record<string, string> = {
   "Note only": "Note only",
   "Edit note": "Edit note",
   "Cancel": "Cancel",
+  "Add note": "Add note",
+  "Note": "Note",
+  "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
+  "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
 }

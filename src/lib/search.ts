@@ -1,4 +1,5 @@
 import { lookupAccountPrefix, lookupAssetPrefix, lookupKey } from "./chain.ts"
+import { searchTxIdPrefix } from "./history.ts"
 import { knownAccountsMatching } from "./labels.ts"
 import { accountLabel, peekAsset, resolveAccounts } from "./directory.ts"
 import { addressPrefix } from "./network.ts"
@@ -60,12 +61,20 @@ export type SuggestItem = {
   sub?: string
   to: string
   params?: Record<string, string | number>
+  /** Exact symbol/name/id match: sorted to the top. */
+  exact?: boolean
 }
 
 export type SuggestGroup = {
   kind: SuggestKind
   title: string
   items: SuggestItem[]
+}
+
+export type SuggestResult = {
+  groups: SuggestGroup[]
+  /** Shown when there is nothing to pick, e.g. how to search a transaction by id. */
+  message?: string
 }
 
 const GROUP_TITLE: Record<SuggestKind, string> = {
@@ -76,8 +85,27 @@ const GROUP_TITLE: Record<SuggestKind, string> = {
   object: "Object ID",
 }
 
+/** Default group order when nothing matches exactly. */
+const GROUP_ORDER: SuggestKind[] = ["block", "tx", "object", "account", "asset"]
+/** Among groups that hold an exact hit, the core asset / symbol goes before an account of the same name. */
+const EXACT_ORDER: SuggestKind[] = ["block", "tx", "object", "asset", "account"]
+
+/** BitShares transaction ids are the first 20 bytes (ripemd160-sized) of the tx digest: 40 hex characters. */
+export const TX_ID_LENGTH = 40
+export const TX_PREFIX_MIN = 8
+export const MSG_TX_NO_MATCH = "No recent transaction starts with this. Paste the full 40-character transaction ID."
+export const MSG_TX_NEED_FULL = "Type at least 8 hex characters, or paste the full 40-character transaction ID."
+
 export function isTxId(value: string) {
   return /^(0x)?[0-9a-fA-F]{40}$/.test(value) || /^(0x)?[0-9a-fA-F]{64}$/.test(value)
+}
+
+/** 8+ hex characters that are not a full id and not a plain number (that is a block height). */
+export function txPrefixOf(value: string): string | null {
+  const hex = value.replace(/^0x/i, "")
+  if (!/^[0-9a-fA-F]+$/.test(hex) || /^\d+$/.test(hex)) return null
+  if (hex.length < TX_PREFIX_MIN || hex.length >= TX_ID_LENGTH) return null
+  return hex.toLowerCase()
 }
 
 function wants(filter: SearchFilter, kind: SuggestKind) {
@@ -87,30 +115,33 @@ function wants(filter: SearchFilter, kind: SuggestKind) {
 }
 
 /** Grouped typeahead suggestions for the search box. Prefix lookups are capped to keep the list short. */
-export async function suggestSearch(raw: string, filter: SearchFilter = "all"): Promise<SuggestGroup[]> {
+export async function suggestSearch(raw: string, filter: SearchFilter = "all"): Promise<SuggestResult> {
   const q = raw.trim()
-  if (!q) return []
-  const groups: SuggestGroup[] = []
+  if (!q) return { groups: [] }
+  const found = new Map<SuggestKind, SuggestItem[]>()
   const push = (kind: SuggestKind, items: SuggestItem[]) => {
     if (!items.length || !wants(filter, kind)) return
-    groups.push({ kind, title: GROUP_TITLE[kind], items })
+    found.set(kind, items)
   }
+  let message: string | undefined
 
   if (/^\d+$/.test(q)) {
     const num = Number(q)
     if (Number.isSafeInteger(num) && num >= 0) {
-      push("block", [{ kind: "block", label: "Block {n}", params: { n: num }, sub: `#${num}`, to: `/block/${num}` }])
+      push("block", [{ kind: "block", label: "Block {n}", params: { n: num }, sub: `#${num}`, to: `/block/${num}`, exact: true }])
     }
   }
   if (isTxId(q)) {
     const id = q.replace(/^0x/i, "").toLowerCase()
-    push("tx", [{ kind: "tx", label: id, to: `/tx/${id}` }])
+    push("tx", [{ kind: "tx", label: id, to: `/tx/${id}`, exact: true }])
   }
   if (/^\d+\.\d+\.\d+$/.test(q)) {
-    push("object", [{ kind: "object", label: q, to: routeForObject(q) }])
+    push("object", [{ kind: "object", label: q, to: routeForObject(q), exact: true }])
   }
 
   const lookups: Array<Promise<void>> = []
+  const lower = q.toLowerCase()
+  const upper = q.toUpperCase()
   const skipPrefix = isTxId(q) && filter === "all"
   if (!skipPrefix && (filter === "all" || filter === "account" || filter === "key")) {
     lookups.push((async () => {
@@ -123,34 +154,72 @@ export async function suggestSearch(raw: string, filter: SearchFilter = "all"): 
         return
       }
       if (/^\d+\.\d+\.\d+$/.test(q)) return
-      const [rows] = await Promise.all([lookupAccountPrefix(q, 12)])
+      const rows = await lookupAccountPrefix(q, 12)
       const seen = new Set<string>()
       const items: SuggestItem[] = []
       for (const row of knownAccountsMatching(q)) {
         if (seen.has(row.name)) continue
         seen.add(row.name)
-        items.push({ kind: "account", label: row.name, sub: row.id, to: `/account/${row.name}` })
+        items.push({ kind: "account", label: row.name, sub: row.id, to: `/account/${row.name}`, exact: row.name === lower })
       }
       for (const [name, id] of rows) {
-        if (!name.toLowerCase().startsWith(q.toLowerCase()) || seen.has(name)) continue
+        if (!name.toLowerCase().startsWith(lower) || seen.has(name)) continue
         seen.add(name)
-        items.push({ kind: "account", label: name, sub: id, to: `/account/${name}` })
+        items.push({ kind: "account", label: name, sub: id, to: `/account/${name}`, exact: name.toLowerCase() === lower })
       }
-      push("account", items.slice(0, 8))
+      push("account", items.sort(byExact).slice(0, 8))
     })())
   }
   if (!skipPrefix && (filter === "all" || filter === "asset") && !/^\d+$/.test(q) && !isTxId(q) && !/^\d+\.\d+\.\d+$/.test(q)) {
     lookups.push((async () => {
-      const rows = await lookupAssetPrefix(q, 8)
-      const items = rows.slice(0, 8).map((asset) => ({
-        kind: "asset" as const,
-        label: peekAsset(asset.id)?.symbol ?? asset.symbol,
-        sub: asset.id,
-        to: `/asset/${encodeURIComponent(peekAsset(asset.id)?.symbol ?? asset.symbol)}`,
-      }))
-      push("asset", items)
+      const [rows, exactRows] = await Promise.all([
+        lookupAssetPrefix(q, 8),
+        db<Array<{ id: string; symbol: string } | null>>("lookup_asset_symbols", [[upper]]).catch(() => []),
+      ])
+      const seen = new Set<string>()
+      const items: SuggestItem[] = []
+      for (const asset of [...(exactRows ?? []), ...rows]) {
+        if (!asset || seen.has(asset.id)) continue
+        seen.add(asset.id)
+        const symbol = peekAsset(asset.id)?.symbol ?? asset.symbol
+        items.push({
+          kind: "asset",
+          label: symbol,
+          sub: asset.id,
+          to: `/asset/${encodeURIComponent(symbol)}`,
+          exact: symbol.toUpperCase() === upper,
+        })
+      }
+      push("asset", items.sort(byExact).slice(0, 8))
+    })())
+  }
+  const txPrefix = filter === "all" || filter === "tx" ? txPrefixOf(q) : null
+  if (txPrefix) {
+    lookups.push((async () => {
+      const ids = await searchTxIdPrefix(txPrefix).catch(() => [])
+      push("tx", ids.map((id) => ({ kind: "tx" as const, label: id, to: `/tx/${id}` })))
     })())
   }
   if (lookups.length) await Promise.all(lookups)
-  return groups
+
+  const groups: SuggestGroup[] = []
+  const hasExact = (kind: SuggestKind) => Boolean(found.get(kind)?.some((item) => item.exact))
+  const exactKinds = EXACT_ORDER.filter(hasExact)
+  const restKinds = GROUP_ORDER.filter((kind) => !exactKinds.includes(kind))
+  for (const kind of [...exactKinds, ...restKinds]) {
+    const items = found.get(kind)
+    if (items?.length) groups.push({ kind, title: GROUP_TITLE[kind], items })
+  }
+
+  if (!groups.length && (filter === "all" || filter === "tx")) {
+    const hex = q.replace(/^0x/i, "")
+    const hexy = /^[0-9a-fA-F]+$/.test(hex) && !/^\d+$/.test(hex)
+    if (hexy && hex.length >= TX_PREFIX_MIN) message = MSG_TX_NO_MATCH
+    else if (filter === "tx" && q) message = MSG_TX_NEED_FULL
+  }
+  return { groups, message }
+}
+
+function byExact(a: SuggestItem, b: SuggestItem) {
+  return Number(Boolean(b.exact)) - Number(Boolean(a.exact))
 }

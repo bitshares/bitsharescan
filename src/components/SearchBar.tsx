@@ -1,8 +1,8 @@
 import { ChevronDown, Search } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { useI18n } from "../lib/i18n.tsx"
-import { quickRoute, suggestSearch, type SearchFilter, type SuggestGroup, type SuggestItem } from "../lib/search.ts"
+import { MSG_TX_NEED_FULL, quickRoute, suggestSearch, type SearchFilter, type SuggestGroup, type SuggestItem } from "../lib/search.ts"
 import { cleanError, cn, routeForObject } from "../lib/utils.ts"
 
 export type { SearchFilter }
@@ -22,6 +22,7 @@ const DEBOUNCE_MS = 250
 export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" | "lg"; autoFocus?: boolean; id?: string }) {
   const { t } = useI18n()
   const navigate = useNavigate()
+  const location = useLocation()
   const listId = useId()
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState<SearchFilter>("all")
@@ -31,6 +32,7 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
   const [groups, setGroups] = useState<SuggestGroup[]>([])
   const [suggestOpen, setSuggestOpen] = useState(false)
   const [loadingSuggest, setLoadingSuggest] = useState(false)
+  const [suggestMessage, setSuggestMessage] = useState<string | null>(null)
   const [active, setActive] = useState(-1)
   const menuRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLDivElement>(null)
@@ -56,25 +58,34 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
     }
   }, [filterOpen])
 
+  // A route change (link, address bar, back button) closes any open dropdown.
+  useEffect(() => {
+    setSuggestOpen(false)
+    setFilterOpen(false)
+  }, [location.key, location.pathname])
+
   useEffect(() => {
     const q = query.trim()
+    // Whatever is in flight now belongs to an older query: invalidate it and drop its results right away.
+    const req = ++requestRef.current
+    setGroups([])
+    setSuggestMessage(null)
+    setActive(-1)
     if (!q) {
-      setGroups([])
       setSuggestOpen(false)
       setLoadingSuggest(false)
-      setActive(-1)
       return
     }
+    setLoadingSuggest(true)
     const handle = window.setTimeout(() => {
-      const req = ++requestRef.current
-      setLoadingSuggest(true)
       setSuggestOpen(true)
       void suggestSearch(q, filter).then(
         (next) => {
           if (req !== requestRef.current) return
-          setGroups(next)
+          setGroups(next.groups)
+          setSuggestMessage(next.message ?? null)
           setLoadingSuggest(false)
-          setActive(next.some((group) => group.items.length) ? 0 : -1)
+          setActive(next.groups.some((group) => group.items.length) ? 0 : -1)
         },
         () => {
           if (req !== requestRef.current) return
@@ -130,7 +141,7 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
         return
       }
       if (path === "invalid-tx") {
-        setError(t("Enter a transaction id"))
+        setError(t(MSG_TX_NEED_FULL))
         return
       }
       if (path === "invalid-object") {
@@ -253,12 +264,12 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
             ref={listRef}
             role="listbox"
             aria-label={t("Search suggestions")}
-            className="absolute inset-x-0 top-full z-50 mt-1 max-h-[min(24rem,70vh)] overflow-y-auto rounded-lg border border-line bg-card py-1 shadow-lg"
+            className="absolute start-0 top-full z-50 mt-1 max-h-[min(24rem,70vh)] w-max min-w-full max-w-[min(44rem,calc(100vw-1.5rem))] overflow-y-auto rounded-lg border border-line bg-card py-1 shadow-lg"
           >
             {loadingSuggest && !groups.length ? (
               <p className="px-3 py-2 text-xs text-muted">{t("Searching")}</p>
             ) : !groups.length ? (
-              <p className="px-3 py-2 text-xs text-muted">{t("No suggestions")}</p>
+              <p className="px-3 py-2 text-xs text-muted">{suggestMessage ? t(suggestMessage) : t("No suggestions")}</p>
             ) : (
               groups.map((group) => {
                 let offset = 0
@@ -288,7 +299,7 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
                             selected ? "bg-tint text-link" : "text-ink hover:bg-line/40",
                           )}
                         >
-                          <span className="min-w-0 truncate font-medium">{t(item.label, item.params)}</span>
+                          <span className="min-w-0 truncate font-medium" title={item.label}>{t(item.label, item.params)}</span>
                           {item.sub ? <span className="shrink-0 font-mono text-xs text-muted">{item.sub}</span> : null}
                         </button>
                       )

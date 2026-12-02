@@ -286,9 +286,10 @@ code,
   }
 }
 
-/* Room under the footer so the host's fixed badge never covers the last links. */
+/* Room under the footer so the host's fixed "Published with" and "Report abuse" badges (two small pills stacked in the
+   bottom-right corner, about 60px tall) never cover the last links or the footer's bottom bar. */
 .site-footer {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
 }
 
 /* Keep hashes, object IDs, amounts, and code in logical Latin order under RTL. */
@@ -377,4 +378,9 @@ code,
   --act-credit: #38bdf8;
   --act-liquidity: #4ade80;
   --act-other: #a8a29e;
+}
+
+/* Keep keyboard focus and anchor jumps clear of the host's fixed corner badges. */
+html {
+  scroll-padding-bottom: 72px;
 }

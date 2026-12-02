@@ -346,7 +346,7 @@ export default function Home() {
           ) : (
             <ul className="divide-y divide-line">
               {txs.map((tx) => (
-                <li key={tx.key} className="flex h-[74px] items-center gap-4 px-4 hover:bg-row">
+                <li key={tx.key} className="flex min-h-[74px] items-center gap-4 px-4 py-2 hover:bg-row">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-tint text-link">
                     <ArrowLeftRight className="h-5 w-5" />
                   </span>
@@ -355,10 +355,11 @@ export default function Home() {
                       <TxLink id={tx.trxId} />
                       <TimeAgo compact className="shrink-0 text-xs leading-5 text-muted" time={tx.time} />
                     </span>
-                    <span className="mt-1.5 flex min-w-0 items-center gap-2 overflow-hidden text-[13px] leading-5">
+                    {/* Names never shrink below their own width (the link caps long ones with an ellipsis); the summary wraps to up to two lines instead of clipping. */}
+                    <span className="mt-1.5 flex min-w-0 flex-wrap items-start gap-x-2 gap-y-0.5 text-[13px] leading-5">
                       <TypeBadge type={tx.type} virtual={tx.virtual} />
-                      <AccountLink id={tx.feePayer} />
-                      <span className="truncate text-ink"><OpSummary op={tx} /></span>
+                      <span className="max-w-full shrink-0"><AccountLink id={tx.feePayer} /></span>
+                      <span className="line-clamp-2 min-w-0 basis-44 flex-1 break-words text-ink"><OpSummary op={tx} /></span>
                     </span>
                   </span>
                 </li>

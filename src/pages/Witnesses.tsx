@@ -53,6 +53,7 @@ export default function Witnesses() {
                     <div className="text-xs text-muted">
                       <Link to={`/object/${row.id}`} className={linkClass}>{row.id}</Link>
                       {row.active ? <span className="ms-2 rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium text-success">{t("Serving")}</span> : null}
+                      {safeHost(row.url) ? <a className="ms-2 text-link" href={row.url} target="_blank" rel="noreferrer noopener" title={row.url}>{safeHost(row.url)}</a> : null}
                     </div>
                   </td>
                   <td className="px-4 py-3">{formatStake(row.votes)} {coreSymbol()}</td>
@@ -62,7 +63,6 @@ export default function Witnesses() {
                   </td>
                   <td className="px-4 py-3">
                     <span className="font-mono text-xs" title={row.signingKey}>{shortHash(row.signingKey, 8, 6)}</span>
-                    {row.url ? <a className="ms-2 text-xs text-link" href={row.url} target="_blank" rel="noreferrer">url</a> : null}
                   </td>
                 </tr>
               ))}
@@ -72,4 +72,15 @@ export default function Witnesses() {
       </Panel>
     </div>
   )
+}
+
+/** Host part of a witness-declared web address, or "" when it is not an http(s) link. */
+function safeHost(url: string | undefined | null): string {
+  if (!url) return ""
+  try {
+    const parsed = new URL(url)
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.host.replace(/^www\./, "") : ""
+  } catch {
+    return ""
+  }
 }

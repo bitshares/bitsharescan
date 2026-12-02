@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
-import { Crumbs, Empty, Panel } from "../components/widgets.tsx"
+import { CopyButton, Crumbs, Empty, Panel } from "../components/widgets.tsx"
+import { shortHash } from "../lib/format.ts"
 import { useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
@@ -161,23 +162,32 @@ export default function WatchlistPage() {
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{kindLabel(row.kind)}</div>
-                      <Link to={watchPath(row)} className={`${linkClass} break-all`}>
-                        {row.label}
-                      </Link>
-                      {row.label !== row.id ? <div className="font-mono text-xs text-muted">{row.id}</div> : null}
+                      {row.kind === "tx" ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Link to={watchPath(row)} className={`${linkClass} font-mono text-[13px]`} title={row.id}>
+                            {shortHash(row.id, 10, 6)}
+                          </Link>
+                          <CopyButton value={row.id} />
+                        </span>
+                      ) : (
+                        <Link to={watchPath(row)} className={`${linkClass} break-all`}>
+                          {row.label}
+                        </Link>
+                      )}
+                      {row.kind !== "tx" && row.label !== row.id ? <div className="font-mono text-xs text-muted">{row.id}</div> : null}
                       {!row.watched ? <div className="mt-1 text-[11px] text-muted">{t("Note only")}</div> : null}
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      <button type="button" className="rounded-md px-2 py-1 text-xs text-link hover:bg-canvas" onClick={() => (open ? setEditing(null) : startEdit(row))}>
+                    <div className="-ms-2 flex basis-full flex-wrap gap-1.5 sm:ms-0 sm:basis-auto sm:gap-2">
+                      <button type="button" className="rounded-md px-2.5 py-1.5 text-xs text-link hover:bg-canvas" onClick={() => (open ? setEditing(null) : startEdit(row))}>
                         {t("Edit note")}
                       </button>
                       {row.watched ? (
-                        <button type="button" className="rounded-md px-2 py-1 text-xs text-muted hover:bg-canvas hover:text-ink" onClick={() => removeWatch(row.kind, row.id)}>
+                        <button type="button" className="rounded-md px-2.5 py-1.5 text-xs text-muted hover:bg-canvas hover:text-ink" onClick={() => removeWatch(row.kind, row.id)}>
                           {t("Remove from watchlist")}
                         </button>
                       ) : null}
                       {row.note ? (
-                        <button type="button" className="rounded-md px-2 py-1 text-xs text-muted hover:bg-canvas hover:text-ink" onClick={() => removeNote(row.kind, row.id)}>
+                        <button type="button" className="rounded-md px-2.5 py-1.5 text-xs text-muted hover:bg-canvas hover:text-ink" onClick={() => removeNote(row.kind, row.id)}>
                           {t("Delete note")}
                         </button>
                       ) : null}

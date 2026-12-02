@@ -8,7 +8,7 @@ import { AccountRelations } from "../components/AccountRelations.tsx"
 import { AccountHeatmap } from "../components/AccountHeatmap.tsx"
 import { AccountQr } from "../components/AccountQr.tsx"
 import { AccountTags } from "../components/AccountTags.tsx"
-import { PrivateNoteEditor, PrivateNoteHint, WatchStar } from "../components/WatchControls.tsx"
+import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { AccountLink, CopyButton, Crumbs, Empty, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
 import {
@@ -138,6 +138,7 @@ export default function AccountPage() {
                 <CopyButton value={full.account.name} />
                 <AccountQr name={full.account.name} id={full.account.id} />
                 <WatchStar kind="account" id={full.account.name} label={full.account.name} />
+                <NoteButton kind="account" id={full.account.name} />
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${member.className}`}>{member.label}</span>
                 <AccountTags id={full.account.id} name={full.account.name} />
               </div>
@@ -145,10 +146,9 @@ export default function AccountPage() {
                 {full.account.id}
                 <CopyButton value={full.account.id} />
               </p>
-              <PrivateNoteHint kind="account" id={full.account.name} />
             </div>
           </header>
-          <PrivateNoteEditor kind="account" id={full.account.name} />
+          <PrivateNote kind="account" id={full.account.name} />
           <div className="mb-4 grid items-start gap-3 lg:grid-cols-3">
             <InfoCard title={t("Overview")}>
               <InfoRow label={t("{sym} balance", { sym: coreSymbol() })}>

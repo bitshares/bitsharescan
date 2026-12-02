@@ -1193,4 +1193,8 @@ export const zhTW: Record<string, string> = {
   "Note only": "僅備註",
   "Edit note": "編輯備註",
   "Cancel": "取消",
+  "Add note": "新增備註",
+  "Note": "備註",
+  "No recent transaction starts with this. Paste the full 40-character transaction ID.": "最近的交易中沒有以此開頭的。請貼上完整的 40 位交易 ID。",
+  "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "請輸入至少 8 位十六進位字元，或貼上完整的 40 位交易 ID。",
 }

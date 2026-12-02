@@ -371,28 +371,28 @@ export function OpTable({ rows }: { rows: OpView[] }) {
   }
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-start text-sm">
+      <table className="w-full min-w-[820px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
-            <th className="px-4 py-2.5 font-medium">{t("Txn")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Type")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Block")}</th>
-            <th className="px-4 py-2.5 font-medium"><TimeHead /></th>
-            <th className="px-4 py-2.5 font-medium">{t("From")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Summary")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Fee")}</th>
+            <th className="px-3 py-2.5 font-medium">{t("Txn")}</th>
+            <th className="px-3 py-2.5 font-medium">{t("Type")}</th>
+            <th className="px-3 py-2.5 font-medium">{t("Block")}</th>
+            <th className="px-3 py-2.5 font-medium"><TimeHead /></th>
+            <th className="px-3 py-2.5 font-medium">{t("From")}</th>
+            <th className="px-3 py-2.5 font-medium">{t("Summary")}</th>
+            <th className="px-3 py-2.5 font-medium">{t("Fee")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {rows.map((op) => (
             <tr key={op.key} className="align-top hover:bg-row">
-              <td className="px-4 py-3">
+              <td className="px-3 py-3">
                 {op.trxId ? <TxLink id={op.trxId} /> : op.opId ? <IdLink id={op.opId} /> : <span className="text-muted">—</span>}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-3 py-3">
                 <TypeBadge type={op.type} virtual={op.virtual} />
               </td>
-              <td className="px-4 py-3">
+              <td className="px-3 py-3">
                 {op.blockNum ? (
                   <Link to={`/block/${op.blockNum}`} className={linkClass}>
                     {formatInt(op.blockNum)}
@@ -401,14 +401,14 @@ export function OpTable({ rows }: { rows: OpView[] }) {
                   "—"
                 )}
               </td>
-              <td className="whitespace-nowrap px-4 py-3 text-muted">
+              <td className="whitespace-nowrap px-3 py-3 text-muted">
                 <TimeAgo time={op.time} />
               </td>
-              <td className={cn(accountCellClass, "px-4 py-3")}>
+              <td className={cn(accountCellClass, "px-3 py-3")}>
                 <AccountLink id={op.feePayer} />
               </td>
-              <td className="min-w-[16rem] max-w-md px-4 py-3 text-ink"><OpSummary op={op} /></td>
-              <td className="whitespace-nowrap px-4 py-3">
+              <td className="min-w-[14rem] max-w-[22rem] break-words px-3 py-3 text-ink"><OpSummary op={op} /></td>
+              <td className="min-w-[8.5rem] whitespace-nowrap px-3 py-3">
                 <AmountView value={op.fee} />
               </td>
             </tr>

@@ -1,4 +1,4 @@
-import { Suspense, useDeferredValue, useEffect, useMemo } from "react"
+import { Suspense, useEffect, useLayoutEffect, useMemo } from "react"
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom"
 import { Layout } from "./components/Layout.tsx"
 import { LoadingBlock } from "./components/widgets.tsx"
@@ -12,7 +12,7 @@ import Home from "./pages/Home.tsx"
 export default function App() {
   return (
     <I18nProvider>
-      {/* Urgent location updates let useDeferredValue keep the old page visible and drive the progress bar. */}
+      {/* Location updates are urgent: a route change swaps to the new page (or its skeleton) at once. */}
       <HashRouter useTransitions={false}>
         <Suspense fallback={<LoadingBlock lines={8} />}>
           <AppShell />
@@ -24,22 +24,17 @@ export default function App() {
 
 function AppShell() {
   const location = useLocation()
-  const deferredLocation = useDeferredValue(location)
-  const isNavigating =
-    location.key !== deferredLocation.key ||
-    location.pathname !== deferredLocation.pathname ||
-    location.search !== deferredLocation.search ||
-    location.hash !== deferredLocation.hash
-  const navigation = useMemo(() => ({ isNavigating }), [isNavigating])
+  const navigation = useMemo(() => ({ isNavigating: false }), [])
 
   useEffect(() => installLinkPrefetch(), [])
 
   return (
     <NavigationContext.Provider value={navigation}>
-      <ScrollToTop pathname={deferredLocation.pathname} />
+      <ScrollToTop pathname={location.pathname} />
       <Layout>
         <Suspense fallback={<LoadingBlock lines={8} />}>
-          <Routes location={deferredLocation}>
+          {/* Keyed by path so a param change (account A -> B) remounts the page and drops the old page's state. */}
+          <Routes key={location.pathname} location={location}>
             <Route index element={<Home />} />
             <Route path="charts" element={<pages.Charts />} />
             <Route path="charts/:id" element={<pages.ChartDetail />} />
@@ -87,8 +82,13 @@ function AppShell() {
 }
 
 function ScrollToTop({ pathname }: { pathname: string }) {
-  useEffect(() => {
+  // Before paint, and without the smooth-scroll animation the stylesheet sets on <html>.
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const prev = root.style.scrollBehavior
+    root.style.scrollBehavior = "auto"
     window.scrollTo(0, 0)
+    root.style.scrollBehavior = prev
   }, [pathname])
   return null
 }
