@@ -111,20 +111,36 @@ function withSlot<T>(run: () => Promise<T>): Promise<T> {
   })
 }
 
-function rangeWindow(range: RangeId) {
+function utcDay() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function lastFullUtcDay() {
   const end = new Date()
-  if (range === "all") return { start: new Date(currentNetwork() === "testnet" ? "2016-01-01T00:00:00Z" : "2015-10-13T00:00:00Z"), end, index: `${opIndexPrefix()}-*` }
-  const days = range === "1m" ? 30 : range === "6m" ? 182 : 365
   // Whole UTC days only: today is still in progress, so a partial bucket would show as a false drop
   // (and as the period's lowest value). The window ends at the last second of yesterday, UTC.
   const today = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+  return { today, lastFull: new Date(today - 1000) }
+}
+
+function rangeWindow(range: RangeId) {
+  const { today, lastFull } = lastFullUtcDay()
+  if (range === "all") {
+    return {
+      start: new Date(currentNetwork() === "testnet" ? "2016-01-01T00:00:00Z" : "2015-10-13T00:00:00Z"),
+      end: lastFull,
+      index: `${opIndexPrefix()}-*`,
+    }
+  }
+  const days = range === "1m" ? 30 : range === "6m" ? 182 : 365
   const start = new Date(today - days * 86400000)
-  const lastFull = new Date(today - 1000)
   return { start, end: lastFull, index: monthIndexes(start, lastFull) }
 }
 
 function cacheKey(id: string, range: RangeId) {
-  return `bitscan.chart.v5.${currentNetwork()}.${id}.${range}`
+  // v6: All ranges use real daily buckets. The UTC date is part of the key so a tab
+  // left open overnight does not keep serving yesterday's window.
+  return `bitscan.chart.v6.${currentNetwork()}.${id}.${range}.${utcDay()}`
 }
 
 function readCache(id: string, range: RangeId) {
@@ -178,19 +194,36 @@ async function oneHistogram(index: string, start: Date, end: Date, interval: "da
   return ((data.aggregations as { per_day?: { buckets?: DayBucket[] } } | undefined)?.per_day?.buckets ?? []) as DayBucket[]
 }
 
+async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: number) => Promise<R>): Promise<R[]> {
+  const out: R[] = new Array(items.length)
+  let next = 0
+  async function worker() {
+    while (next < items.length) {
+      const index = next
+      next += 1
+      out[index] = await fn(items[index] as T, index)
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, () => worker()))
+  return out
+}
+
 async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>) {
   const window = rangeWindow(range)
   if (range !== "all") return oneHistogram(window.index, window.start, window.end, "day", filters, aggs)
-  const merged: DayBucket[] = []
   const firstYear = currentNetwork() === "testnet" ? 2016 : 2015
-  for (let year = firstYear; year <= window.end.getUTCFullYear(); year += 1) {
+  const years: number[] = []
+  for (let year = firstYear; year <= window.end.getUTCFullYear(); year += 1) years.push(year)
+  // Year-sized daily histograms keep each request small. A few years run at a time so the
+  // full-history range stays around a few seconds instead of a long serial walk.
+  const perYear = await mapPool(years, 3, async (year) => {
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59))
     let buckets: DayBucket[] | null = null
     let lastError: unknown
     for (let attempt = 0; attempt < 2 && !buckets; attempt += 1) {
       try {
-        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, "month", filters, aggs)
+        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, "day", filters, aggs)
       } catch (error) {
         const message = error instanceof Error ? error.message : ""
         if (/index_not_found|no such index/i.test(message)) {
@@ -201,9 +234,9 @@ async function histogram(range: RangeId, filters: unknown[], aggs: Record<string
       }
     }
     if (!buckets) throw new Error(lastError instanceof Error ? "The full history query failed. Try again." : "The full history query failed. Try again.")
-    merged.push(...buckets.filter((bucket) => bucket.key_as_string))
-  }
-  return merged
+    return buckets.filter((bucket) => bucket.key_as_string)
+  })
+  return perYear.flat()
 }
 
 function pointsFrom(buckets: DayBucket[], pick: (bucket: DayBucket) => number): Point[] {
@@ -212,38 +245,33 @@ function pointsFrom(buckets: DayBucket[], pick: (bucket: DayBucket) => number): 
     .map((bucket) => ({ date: (bucket.key_as_string ?? "").slice(0, 10), value: pick(bucket) }))
 }
 
-function daysInBucket(date: string): number {
-  const [year, month] = date.slice(0, 7).split("-").map(Number)
-  const full = new Date(Date.UTC(year, month, 0)).getUTCDate()
-  const start = Date.UTC(year, month - 1, 1)
-  const now = Date.now()
-  if (now >= Date.UTC(year, month, 1)) return full
-  return Math.max(1, Math.floor((now - start) / 86400000) + 1)
-}
-
 function trimLeadingZeros(points: Point[]): Point[] {
   const start = points.findIndex((point) => point.value > 0)
   return start <= 0 ? points : points.slice(start)
 }
 
-function finish(range: RangeId, points: Point[], divide: boolean, monthlyUnique = false, series?: LineSeries[]): ChartData {
-  const monthly = range === "all"
-  const scale = (rows: Point[]) => trimLeadingZeros(monthly && divide ? rows.map((row) => ({ ...row, value: row.value / daysInBucket(row.date) })) : rows)
-  return { points: scale(points), series: series?.map((row) => ({ ...row, points: scale(row.points) })), bucket: monthly ? "month" : "day", monthlyUnique: monthly && monthlyUnique }
+function finish(points: Point[], series?: LineSeries[]): ChartData {
+  return {
+    points: trimLeadingZeros(points),
+    series: series?.map((row) => ({ ...row, points: trimLeadingZeros(row.points) })),
+    bucket: "day",
+    monthlyUnique: false,
+  }
 }
 
 const card = { precision_threshold: 40000 }
 const chainBuckets = new Map<string, Promise<DayBucket[]>>()
 
 function loadChainBuckets(range: RangeId) {
-  const cached = chainBuckets.get(range)
+  const key = `${range}.${utcDay()}`
+  const cached = chainBuckets.get(key)
   if (cached) return cached
   const job = histogram(range, [], {
     ops: { cardinality: { field: "operation_id_num", ...card } },
     blocks: { cardinality: { field: "block_data.block_num", ...card } },
   })
-  chainBuckets.set(range, job)
-  job.catch(() => chainBuckets.delete(range))
+  chainBuckets.set(key, job)
+  job.catch(() => chainBuckets.delete(key))
   return job
 }
 
@@ -471,15 +499,15 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
   if (chartById(id)?.view && chartById(id)?.view !== "line") return loadRank(id, range)
   if (id === "daily-ops" || id === "blocks-per-day" || id === "ops-per-block") {
     const buckets = await loadChainBuckets(range)
-    if (id === "blocks-per-day") return finish(range, pointsFrom(buckets, (bucket) => bucket.blocks?.value ?? 0), true)
+    if (id === "blocks-per-day") return finish(pointsFrom(buckets, (bucket) => bucket.blocks?.value ?? 0))
     if (id === "ops-per-block") {
-      return finish(range, pointsFrom(buckets, (bucket) => {
+      return finish(pointsFrom(buckets, (bucket) => {
         const blocks = bucket.blocks?.value ?? 0
         const ops = bucket.ops?.value ?? 0
         return blocks ? ops / blocks : 0
-      }), false)
+      }))
     }
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "ops-by-type") {
     const filters: Record<string, { term: { operation_type: number } }> = {}
@@ -492,31 +520,31 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       label: row.label,
       points: buckets.map((bucket) => ({ date: (bucket.key_as_string ?? "").slice(0, 10), value: bucket.kinds?.buckets?.[row.id]?.ops?.value ?? 0 })),
     }))
-    return finish(range, series[0]?.points ?? [], true, false, series)
+    return finish(series[0]?.points ?? [], series)
   }
   if (id === "active-accounts") {
     const buckets = await histogram(range, [], { accts: { cardinality: { field: "account_history.account.keyword", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.accts?.value ?? 0), false, true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.accts?.value ?? 0))
   }
   if (id === "new-accounts") {
     const buckets = await histogram(range, [{ term: { operation_type: 5 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "transfers") {
     const buckets = await histogram(range, [{ term: { operation_type: 0 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "fills") {
     const buckets = await histogram(range, [{ term: { operation_type: 4 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "pool-exchanges") {
     const buckets = await histogram(range, [{ term: { operation_type: 63 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "credit-deals") {
     const buckets = await histogram(range, [{ term: { operation_type: 72 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0), true)
+    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "daily-fees") {
     const buckets = await histogram(
@@ -524,7 +552,7 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       [PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }],
       { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
     )
-    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5), true)
+    return finish(pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   if (id === "transfer-volume") {
     const buckets = await histogram(
@@ -532,7 +560,7 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       [PAYER, { term: { operation_type: 0 } }, { term: { "operation_history.op_object.amount_.asset_id": "1.3.0" } }],
       { metric: { sum: { field: "operation_history.op_object.amount_.amount" } } },
     )
-    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5), true)
+    return finish(pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   throw new Error("Unknown chart")
 }

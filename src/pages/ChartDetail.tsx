@@ -340,6 +340,41 @@ function ChartSummary({ series, digits, bucket }: { series: LineSeries[]; digits
   )
 }
 
+
+/** Build an SVG line that keeps each pixel column's min and max, so long ranges stay sharp without hiding peaks. */
+function linePath(points: Point[], xAt: (index: number) => number, yAt: (value: number) => number, innerW: number): string {
+  const n = points.length
+  if (n === 0) return ""
+  const emitAll = n <= innerW * 2
+  const cmds: string[] = []
+  const emit = (index: number) => {
+    const point = points[index]
+    if (!point) return
+    cmds.push(`${cmds.length ? "L" : "M"}${xAt(index).toFixed(1)},${yAt(point.value).toFixed(1)}`)
+  }
+  if (emitAll) {
+    for (let index = 0; index < n; index += 1) emit(index)
+    return cmds.join(" ")
+  }
+  const cols = Math.max(1, Math.floor(innerW))
+  for (let col = 0; col < cols; col += 1) {
+    const start = Math.round((col * (n - 1)) / cols)
+    const end = Math.round(((col + 1) * (n - 1)) / cols)
+    let minI = start
+    let maxI = start
+    for (let index = start; index <= end; index += 1) {
+      const value = points[index]?.value ?? 0
+      if (value < (points[minI]?.value ?? 0)) minI = index
+      if (value > (points[maxI]?.value ?? 0)) maxI = index
+    }
+    const order = start <= end
+      ? [...new Set([start, minI, maxI, end])].sort((a, b) => a - b)
+      : [start]
+    for (const index of order) emit(index)
+  }
+  return cmds.join(" ")
+}
+
 function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; digits: number; bucket: "day" | "month"; onZoom: (start: number, end: number) => void }) {
   useTimeMode()
   const { t } = useI18n()
@@ -371,8 +406,9 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
   const span = Math.max(max - min, 1e-9)
   const xAt = (index: number) => pad.l + (index / (base.length - 1)) * innerW
   const yAt = (value: number) => pad.t + innerH - ((value - min) / span) * innerH
-  const paths = series.map((row) => row.points.map((point, index) => `${index ? "L" : "M"}${xAt(index).toFixed(1)},${yAt(point.value).toFixed(1)}`).join(" "))
+  const paths = series.map((row) => linePath(row.points, xAt, yAt, innerW))
   const area = `${paths[0]} L${xAt(base.length - 1).toFixed(1)},${(pad.t + innerH).toFixed(1)} L${xAt(0).toFixed(1)},${(pad.t + innerH).toFixed(1)} Z`
+  const strokeWidth = base.length > 500 ? 1.25 : 2
   const yTicks = Array.from({ length: 5 }, (_, index) => min + (span * index) / 4)
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => Math.round(fraction * (base.length - 1)))
 
@@ -407,7 +443,7 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
         ))}
         <path d={area} fill="var(--color-link)" opacity="0.12" />
         {paths.map((path, index) => (
-          <path key={series[index]?.id ?? index} d={path} fill="none" stroke={COLORS[index % COLORS.length]} strokeWidth="2" />
+          <path key={series[index]?.id ?? index} d={path} fill="none" stroke={COLORS[index % COLORS.length]} strokeWidth={strokeWidth} />
         ))}
         {hover != null ? <line x1={xAt(hover)} x2={xAt(hover)} y1={pad.t} y2={pad.t + innerH} stroke="var(--color-muted)" strokeDasharray="3 3" /> : null}
         {xTicks.map((index) => (
