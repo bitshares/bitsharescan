@@ -207,7 +207,20 @@ export function timeAgo(iso: string | null | undefined, now = Date.now()): strin
   if (hr < 48) return rtf.format(sign * hr, "hour")
   const day = Math.floor(hr / 24)
   if (day < 60) return rtf.format(sign * day, "day")
-  return formatScanTime(iso, getTimeMode())
+  const months = calendarMonthsBetween(future ? now : t, future ? t : now)
+  if (months < 24) return rtf.format(sign * Math.max(1, months), "month")
+  return rtf.format(sign * Math.max(1, Math.floor(months / 12)), "year")
+}
+
+/** Whole calendar months from `fromMs` to `toMs` (UTC). */
+export function calendarMonthsBetween(fromMs: number, toMs: number): number {
+  const from = new Date(fromMs)
+  const to = new Date(toMs)
+  let months = (to.getUTCFullYear() - from.getUTCFullYear()) * 12 + (to.getUTCMonth() - from.getUTCMonth())
+  const fromTime = ((from.getUTCDate() * 24 + from.getUTCHours()) * 60 + from.getUTCMinutes()) * 60 + from.getUTCSeconds()
+  const toTime = ((to.getUTCDate() * 24 + to.getUTCHours()) * 60 + to.getUTCMinutes()) * 60 + to.getUTCSeconds()
+  if (toTime < fromTime) months -= 1
+  return Math.max(0, months)
 }
 
 /** time_point_sec::maximum() (2106-02-07T06:28:15) and other far-future values mean "never". */

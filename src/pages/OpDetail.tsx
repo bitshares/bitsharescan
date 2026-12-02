@@ -4,9 +4,23 @@ import { AccountLink, AmountView, Crumbs, ErrorBox, JsonTree, KeyValue, LoadingB
 import { fetchDynamic } from "../lib/chain.ts"
 import { formatInt } from "../lib/format.ts"
 import { fetchOperation } from "../lib/history.ts"
+import { asPositiveAmount } from "../lib/ops.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+
+
+function loanFeeRows(body: Record<string, unknown>) {
+  const fundFee = asPositiveAmount(body.fund_fee)
+  if (fundFee) {
+    return [{ label: "Fund fee", hint: "The interest paid to the same-T fund when repaying this flash loan.", value: <AmountView value={fundFee} /> }]
+  }
+  const creditFee = asPositiveAmount(body.credit_fee)
+  if (creditFee) {
+    return [{ label: "Credit fee", hint: "The interest paid on this credit deal when repaying it.", value: <AmountView value={creditFee} /> }]
+  }
+  return []
+}
 
 export default function OpDetail() {
   const { id = "" } = useParams()
@@ -39,6 +53,7 @@ export default function OpDetail() {
               { label: "Summary", value: <OpSummary op={op} /> },
               { label: "Fee payer", value: <AccountLink id={op.feePayer} /> },
               { label: "Fee", value: <AmountView value={op.fee} /> },
+              ...loanFeeRows(op.body),
               {
                 label: "Block",
                 value: <Link className={linkClass} to={`/block/${op.blockNum}`}>{formatInt(op.blockNum)}</Link>,

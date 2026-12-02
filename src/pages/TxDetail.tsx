@@ -20,7 +20,7 @@ import { blockFeeText, feeTotalsForOps, fetchDynamic } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
 import { formatInt, formatUsdParen, shortHash, toFloat } from "../lib/format.ts"
 import { fetchTransactionOps } from "../lib/history.ts"
-import { asAmount } from "../lib/ops.ts"
+import { asAmount, asPositiveAmount } from "../lib/ops.ts"
 import { peekAsset } from "../lib/directory.ts"
 import { fetchBtsUsd, priceHint, type BtsUsd } from "../lib/usd.ts"
 import { linkClass } from "../lib/utils.ts"
@@ -218,6 +218,7 @@ export default function TxDetail() {
                         />
                       ),
                     },
+                    ...loanFeeRows(op.body),
                   ]}
                 />
                 <details className="border-t border-line px-4 py-3 text-sm">
@@ -233,6 +234,31 @@ export default function TxDetail() {
       ) : null}
     </div>
   )
+}
+
+
+function loanFeeRows(body: Record<string, unknown>) {
+  const fundFee = asPositiveAmount(body.fund_fee)
+  if (fundFee) {
+    return [
+      {
+        label: "Fund fee",
+        hint: "The interest paid to the same-T fund when repaying this flash loan.",
+        value: <AmountView value={fundFee} />,
+      },
+    ]
+  }
+  const creditFee = asPositiveAmount(body.credit_fee)
+  if (creditFee) {
+    return [
+      {
+        label: "Credit fee",
+        hint: "The interest paid on this credit deal when repaying it.",
+        value: <AmountView value={creditFee} />,
+      },
+    ]
+  }
+  return []
 }
 
 function FeeUsd({ amount, usd, hint }: { amount: number; usd: number; hint: string }) {

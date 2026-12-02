@@ -4,6 +4,8 @@ import {
   accountName,
   assetSymbolBit,
   asAmount,
+  creditRepayBits,
+  flashRepayBits,
   genericSummaryBits,
   moneyBits,
   namedAmountBits,
@@ -201,7 +203,7 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
     case 67:
       return phrase("{who} flash-borrowed {amount} from fund {fund}", { who: whoBit(b.borrower), amount: moneyBits(b.borrow_amount), fund: objectBit(b.fund_id, "fund") })
     case 68:
-      return phrase("{who} repaid {amount} to flash fund {fund}", { who: whoBit(b.account), amount: moneyBits(b.repay_amount), fund: objectBit(b.fund_id, "fund") })
+      return flashRepayBits(b, true)
     case 69:
       return phrase("{who} offered {amount} for lending, rate {fee}", {
         who: whoBit(b.owner_account),
@@ -220,7 +222,7 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
         offer: objectBit(b.offer_id, "offer"),
       })
     case 73:
-      return phrase("{who} repaid {amount} on credit deal {deal}", { who: whoBit(b.account), amount: moneyBits(b.repay_amount), deal: objectBit(b.deal_id, "deal") })
+      return creditRepayBits(b, true)
     case 74:
       return phrase("Credit deal {id} expired", { id: objectBit(b.deal_id, "") })
     case 75:

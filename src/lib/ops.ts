@@ -138,6 +138,18 @@ export function asAmount(value: unknown): Amount | null {
   return { amount, asset_id: assetId }
 }
 
+/** Like asAmount, but null when the amount is missing or not greater than zero. */
+export function asPositiveAmount(value: unknown): Amount | null {
+  const amount = asAmount(value)
+  if (!amount) return null
+  try {
+    if (BigInt(String(amount.amount)) <= 0n) return null
+  } catch {
+    return null
+  }
+  return amount
+}
+
 export type SummaryBit =
   | string
   | { kind: "account"; id: string }
@@ -288,6 +300,43 @@ export function objectBit(value: unknown, fallback: string): SummaryBit {
   return typeof value === "string" && value ? value : fallback
 }
 
+
+export function flashRepayBits(body: Record<string, unknown>, withWho: boolean): SummaryBit[] {
+  const fee = asPositiveAmount(body.fund_fee)
+  const vars = {
+    who: whoBit(body.account),
+    amount: moneyBits(body.repay_amount),
+    fund: objectBit(body.fund_id, "fund"),
+    fee: moneyBits(fee),
+  }
+  if (withWho) {
+    return fee
+      ? phrase("{who} repaid {amount} to flash fund {fund} · fund fee {fee}", vars)
+      : phrase("{who} repaid {amount} to flash fund {fund}", vars)
+  }
+  return fee
+    ? phrase("Flash repay {amount} to {fund} · fund fee {fee}", vars)
+    : phrase("Flash repay {amount} to {fund}", vars)
+}
+
+export function creditRepayBits(body: Record<string, unknown>, withWho: boolean): SummaryBit[] {
+  const fee = asPositiveAmount(body.credit_fee)
+  const vars = {
+    who: whoBit(body.account),
+    amount: moneyBits(body.repay_amount),
+    deal: objectBit(body.deal_id, "deal"),
+    fee: moneyBits(fee),
+  }
+  if (withWho) {
+    return fee
+      ? phrase("{who} repaid {amount} on credit deal {deal} · credit fee {fee}", vars)
+      : phrase("{who} repaid {amount} on credit deal {deal}", vars)
+  }
+  return fee
+    ? phrase("Repay {amount} on {deal} · credit fee {fee}", vars)
+    : phrase("Repay {amount} on {deal}", vars)
+}
+
 export function summarizeBits(type: number, body: Record<string, unknown>): SummaryBit[] {
   switch (type) {
     case 0:
@@ -395,7 +444,7 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
     case 67:
       return phrase("Flash borrow {amount} from {fund}", { amount: moneyBits(body.borrow_amount), fund: objectBit(body.fund_id, "fund") })
     case 68:
-      return phrase("Flash repay {amount} to {fund}", { amount: moneyBits(body.repay_amount), fund: objectBit(body.fund_id, "fund") })
+      return flashRepayBits(body, false)
     case 69:
       return phrase("Lend {amount} · rate {fee}", { amount: namedAmountBits(body, "balance", "asset_type"), fee: feeRatePercent(body.fee_rate as number) })
     case 70:
@@ -407,7 +456,7 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
     case 72:
       return phrase("Borrow {amount} against {collateral} from {offer}", { amount: moneyBits(body.borrow_amount), collateral: moneyBits(body.collateral), offer: objectBit(body.offer_id, "offer") })
     case 73:
-      return phrase("Repay {amount} on {deal}", { amount: moneyBits(body.repay_amount), deal: objectBit(body.deal_id, "deal") })
+      return creditRepayBits(body, false)
     case 74:
       return phrase("Credit deal expired {id}", { id: objectBit(body.deal_id, "") })
     case 75:
