@@ -1197,4 +1197,5 @@ export const fr: Record<string, string> = {
   "Note": "Note",
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
+  "Exchange": "Exchange",
 }

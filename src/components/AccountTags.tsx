@@ -44,7 +44,7 @@ export function AccountTags({
             TAG_CLASS[tag.kind],
           )}
         >
-          {t(tag.label)}
+          {tag.detail ? `${t(tag.label)} · ${tag.detail}` : t(tag.label)}
         </span>
       ))}
     </span>

@@ -9,8 +9,8 @@ import { currentNetwork, type NetworkId } from "./network.ts"
  * committee-account 1.2.0, witness-account 1.2.1, relaxed-committee-account 1.2.2,
  * null-account 1.2.3, temp-account 1.2.4, proxy-to-self 1.2.5.
  *
- * Exchange and gateway labels are omitted unless a public official source
- * can be checked; do not invent them.
+ * Exchange labels are a curated local list (account name → venue), resolved
+ * by name. Do not invent entries without a source.
  *
  * Active witnesses and committee members are loaded from the connected node
  * and tagged "Witness" / "Committee".
@@ -22,11 +22,14 @@ export type AccountTag = {
   kind: TagKind
   /** English UI key, passed through t(). */
   label: string
+  /** Venue name shown after the kind, e.g. "Gate" in "Exchange · Gate". */
+  detail?: string
 }
 
 type StaticEntry = { name: string; id: string; tags: AccountTag[] }
 
 const SYSTEM: AccountTag = { kind: "system", label: "System" }
+const exchange = (venue: string): AccountTag => ({ kind: "exchange", label: "Exchange", detail: venue })
 
 const STATIC_ENTRIES: StaticEntry[] = [
   { name: "committee-account", id: "1.2.0", tags: [SYSTEM] },
@@ -35,6 +38,12 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "null-account", id: "1.2.3", tags: [SYSTEM] },
   { name: "temp-account", id: "1.2.4", tags: [SYSTEM] },
   { name: "proxy-to-self", id: "1.2.5", tags: [SYSTEM] },
+  { name: "gate-io-bts66", id: "1.2.881242", tags: [exchange("Gate")] },
+  { name: "gate-bts-off001", id: "1.2.891553", tags: [exchange("Gate")] },
+  { name: "bit2020bts", id: "1.2.1698075", tags: [exchange("ZB")] },
+  { name: "aex-bts-withdrawal-wallet", id: "1.2.454190", tags: [exchange("AEX")] },
+  { name: "polo-wallet-03", id: "1.2.1830666", tags: [exchange("Poloniex")] },
+  { name: "mxccom", id: "1.2.1720172", tags: [exchange("MEXC")] },
 ]
 
 const staticByKey = new Map<string, AccountTag[]>()

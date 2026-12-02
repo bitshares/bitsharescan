@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent 
 import { useLocation, useNavigate } from "react-router-dom"
 import { useI18n } from "../lib/i18n.tsx"
 import { MSG_TX_NEED_FULL, quickRoute, suggestSearch, type SearchFilter, type SuggestGroup, type SuggestItem } from "../lib/search.ts"
+import { AccountTags } from "./AccountTags.tsx"
 import { cleanError, cn, routeForObject } from "../lib/utils.ts"
 
 export type { SearchFilter }
@@ -299,7 +300,10 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
                             selected ? "bg-tint text-link" : "text-ink hover:bg-line/40",
                           )}
                         >
-                          <span className="min-w-0 truncate font-medium" title={item.label}>{t(item.label, item.params)}</span>
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span className="min-w-0 truncate font-medium" title={item.label}>{t(item.label, item.params)}</span>
+                            {item.kind === "account" ? <AccountTags name={item.label} id={item.sub} compact className="shrink-0" /> : null}
+                          </span>
                           {item.sub ? <span className="shrink-0 font-mono text-xs text-muted">{item.sub}</span> : null}
                         </button>
                       )
