@@ -6,7 +6,7 @@ import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchProposal, ProposalNotFound } from "../lib/proposals.ts"
 import { linkClass } from "../lib/utils.ts"
-import { AccountList, ProposalStatus } from "./proposalWidgets.tsx"
+import { AccountList, ApprovalTimeline, AuthorityTrees, ProposalStatus } from "./proposalWidgets.tsx"
 
 export default function ProposalDetail() {
   const { id: raw = "" } = useParams()
@@ -36,7 +36,12 @@ export default function ProposalDetail() {
         <div className="space-y-4">
           <Panel title="Overview">
             <KeyValue
-              rows={[
+              rows={(() => {
+              const available = data.approval?.available
+              const active = available ? [...available.active] : obj.available_active_approvals
+              const owner = available ? [...available.owner] : obj.available_owner_approvals
+              const keys = available ? [...available.keys] : obj.available_key_approvals
+              return [
                 { label: "ID", value: obj.id ?? id },
                 { label: "Status", value: <ProposalStatus row={obj} live={data.live} /> },
                 { label: "On chain now", value: t(data.live ? "Yes" : "No") },
@@ -57,20 +62,30 @@ export default function ProposalDetail() {
                 { label: "Expires", value: <FormatTime time={obj.expiration_time} /> },
                 { label: "Review period", value: obj.review_period_time ? <FormatTime time={obj.review_period_time} /> : "—" },
                 { label: "Required active approvals", value: <AccountList ids={obj.required_active_approvals} /> },
-                { label: "Approved (active)", value: <AccountList ids={obj.available_active_approvals} /> },
+                { label: "Approved (active)", value: <AccountList ids={active} /> },
                 { label: "Required owner approvals", value: <AccountList ids={obj.required_owner_approvals} /> },
-                { label: "Approved (owner)", value: <AccountList ids={obj.available_owner_approvals} /> },
+                { label: "Approved (owner)", value: <AccountList ids={owner} /> },
                 {
                   label: "Key approvals",
-                  value: obj.available_key_approvals?.length ? (
-                    <div className="font-mono text-xs">{obj.available_key_approvals.join(", ")}</div>
+                  value: keys?.length ? (
+                    <div className="font-mono text-xs">{keys.join(", ")}</div>
                   ) : (
                     "—"
                   ),
                 },
                 ...(obj.fail_reason ? [{ label: "Fail reason", value: obj.fail_reason }] : []),
-              ]}
+              ]})()}
             />
+          </Panel>
+          <Panel title="Approvers">
+            <div className="px-4 py-3">
+              <AuthorityTrees summary={data.approval ?? obj.approval} />
+            </div>
+          </Panel>
+          <Panel title="Approval history">
+            <div className="px-4 py-3">
+              <ApprovalTimeline events={(data.approval ?? obj.approval)?.events} proposer={obj.proposer} />
+            </div>
           </Panel>
           <h2 className="text-sm font-semibold text-ink">{t("Operations ({n})", { n: data.ops.length })}</h2>
           {data.ops.map((op, index) => (

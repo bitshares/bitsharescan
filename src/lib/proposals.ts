@@ -1,4 +1,4 @@
-import { resolveAccounts } from "./directory.ts"
+import { attachApprovals, fetchLiveProposals, type ApprovalSummary } from "./approvals.ts"
 import { esSearch, esSearchDeep, esTotal, objectIndex } from "./es.ts"
 import { parseChainTime } from "./format.ts"
 import { parseChainJson } from "./json.ts"
@@ -21,6 +21,8 @@ export type ProposalRow = {
   available_owner_approvals?: string[]
   available_key_approvals?: string[]
   fail_reason?: string
+  live?: boolean
+  approval?: ApprovalSummary
   block_time?: string
   block_number?: number
   proposed_transaction?: {
@@ -79,14 +81,29 @@ export async function fetchProposals(tab: ProposalTab, page: number) {
   }
   const [data, open] = await Promise.all([
     esSearchDeep<ProposalRow>(proposalIndex(), body, (page - 1) * PROPOSAL_PAGE_SIZE),
-    esSearch<ProposalRow>(proposalIndex(), { size: 0, track_total_hits: true, query: tabQuery("open") }).catch(() => null),
+    esSearch<ProposalRow>(proposalIndex(), {
+      size: PROPOSAL_PAGE_SIZE,
+      track_total_hits: true,
+      query: tabQuery("open"),
+      _source: ["id"],
+    }).catch(() => null),
   ])
-  const rows = (data.hits?.hits ?? []).map((hit) => hit._source ?? {})
-  await resolveAccounts(
-    rows.flatMap((row) => [row.proposer, ...(row.required_active_approvals ?? []), ...(row.required_owner_approvals ?? [])]),
-  )
+  const indexed = (data.hits?.hits ?? []).map((hit) => hit._source ?? {})
+  const openIds = (open?.hits?.hits ?? []).map((hit) => hit._source?.id).filter((id): id is string => !!id)
+  const liveIds = [...new Set([...indexed.map((row) => row.id), ...openIds].filter((id): id is string => !!id))]
+  const liveById = await fetchLiveProposals(liveIds).catch(() => new Map())
+  let rows = await attachApprovals(indexed, liveById)
   const total = esTotal(data)
-  return { rows, total: total.value, relation: total.relation, open: open ? esTotal(open).value : null }
+  let totalValue = total.value
+  let openCount = open ? esTotal(open).value : null
+  if (open && openCount != null && openCount <= PROPOSAL_PAGE_SIZE) {
+    openCount = openIds.filter((id) => liveById.get(id) != null).length
+  }
+  if (tab === "open") {
+    rows = rows.filter((row) => row.live)
+    if (page === 1 && total.value <= PROPOSAL_PAGE_SIZE) totalValue = rows.length
+  }
+  return { rows, total: totalValue, relation: total.relation, open: openCount }
 }
 
 function operationsOf(value: unknown): SignedOp[] {
@@ -105,7 +122,7 @@ function operationsOf(value: unknown): SignedOp[] {
 export class ProposalNotFound extends Error {}
 
 /** A proposal from the node when it still exists, merged over the indexed copy. */
-export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; live: boolean; ops: OpView[] }> {
+export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; live: boolean; ops: OpView[]; approval?: ApprovalSummary }> {
   if (!/^1\.10\.\d+$/.test(id)) throw new ProposalNotFound(id)
   const [live, indexed] = await Promise.all([
     db<Array<ProposalRow | null>>("get_objects", [[id]]).then((rows) => rows?.[0] ?? null).catch(() => null),
@@ -124,15 +141,7 @@ export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; liv
   const ops = operationsOf(live?.proposed_transaction?.operations ?? indexed?.proposed_transaction?.operations).map(
     (op, index) => fromSignedOp(0, obj.expiration_time ?? "", "", 0, index, op),
   )
-  await Promise.all([
-    hydrateOps(ops),
-    resolveAccounts([
-      obj.proposer,
-      ...(obj.required_active_approvals ?? []),
-      ...(obj.available_active_approvals ?? []),
-      ...(obj.required_owner_approvals ?? []),
-      ...(obj.available_owner_approvals ?? []),
-    ]),
-  ])
-  return { obj, live: Boolean(live), ops }
+  await hydrateOps(ops)
+  const [enriched] = await attachApprovals([{ ...obj, live: Boolean(live) }], new Map([[id, live]]))
+  return { obj: enriched ?? obj, live: Boolean(live), ops, approval: enriched?.approval }
 }

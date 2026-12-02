@@ -5,11 +5,11 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
-import { approvalCount, fetchProposals, PROPOSAL_PAGE_SIZE, type ProposalTab } from "../lib/proposals.ts"
+import { fetchProposals, PROPOSAL_PAGE_SIZE, type ProposalTab } from "../lib/proposals.ts"
 import { linkClass } from "../lib/utils.ts"
-import { AccountList, ProposalStatus, ProposalTypes } from "./proposalWidgets.tsx"
+import { AccountList, ApprovalProgress, ProposalStatus, ProposalTypes } from "./proposalWidgets.tsx"
 
-const COLUMNS = ["ID", "Proposer", "Operations", "Required approvals", "Approved", "Created", "Expires", "Status"]
+const COLUMNS = ["ID", "Proposer", "Operations", "Required approvals", "Approval progress", "Created", "Expires", "Status"]
 
 export default function Proposals() {
   const { t } = useI18n()
@@ -44,6 +44,9 @@ export default function Proposals() {
         {t(
           "Proposed transactions waiting for approvals. Data comes from the Elasticsearch proposal index; a proposal disappears from the chain once it is executed or expires.",
         )}
+      </p>
+      <p className="mb-4 max-w-3xl text-xs text-muted">
+        {t("The in-progress list hides proposals that have already left the chain. The index can lag behind proposal updates and executions.")}
       </p>
       {hasEs ? null : (
         <ErrorBox message={t("This network has no public operation index. Blocks and accounts still load from the node.")} />
@@ -111,7 +114,7 @@ export default function Proposals() {
                             ids={[...(row.required_active_approvals ?? []), ...(row.required_owner_approvals ?? [])]}
                           />
                         </td>
-                        <td className="px-4 py-3 font-mono tabular-nums">{approvalCount(row)}</td>
+                        <td className="px-4 py-3"><ApprovalProgress summary={row.approval} compact /></td>
                         <td className="px-4 py-3 text-xs text-muted">
                           {row.block_time ? <TimeAgo time={row.block_time} /> : "—"}
                           {row.block_number ? (
@@ -124,7 +127,7 @@ export default function Proposals() {
                         </td>
                         <td className="px-4 py-3 text-xs text-muted"><FormatTime time={row.expiration_time} /></td>
                         <td className="px-4 py-3">
-                          <ProposalStatus row={row} />
+                          <ProposalStatus row={row} live={row.live} />
                         </td>
                       </tr>
                     ))}
