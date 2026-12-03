@@ -18,7 +18,9 @@ const PAYER = {
 }
 
 const TRANSFER_SOURCE = ["block_data", "operation_type", "operation_id_num", "operation_history.op_object", "operation_history.op", "account_history"]
-const MAX_TRANSFERS = 500
+// Raw integer amounts are not comparable across assets (1 token is 1e8 units for some, 1e5 for BTS), so the
+// window is read newest-first and ranked client-side by value instead of letting ES pick the "largest" by raw units.
+const MAX_TRANSFERS = 3000
 const LIFETIME_SINCE = "2100-01-01T00:00:00"
 
 export type AssetOption = { id: string; symbol: string; count: number }
@@ -120,7 +122,6 @@ export async function fetchLargeTransfers(): Promise<LargeTransfersData> {
       size: MAX_TRANSFERS,
       track_total_hits: true,
       sort: [
-        { "operation_history.op_object.amount_.amount": "desc" },
         { "block_data.block_time": "desc" },
         { operation_id_num: "desc" },
       ],

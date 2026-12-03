@@ -53,7 +53,7 @@ export default function LargeTransfers() {
       {missingIndex ? <div className="mt-4"><ErrorBox message={t(networkNotice)} /></div> : null}
       {query.error && networkHasEs() ? <div className="mt-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t("Large transfers (24h)")} value={query.data ? formatInt(stats.count) : "—"} hint={!assetId && min === 0 && query.data?.truncated ? t("Showing the largest {n} indexed transfers", { n: formatInt(query.data.rows.length) }) : t("Matching the current filters")} />
+        <Stat label={t("Large transfers (24h)")} value={query.data ? formatInt(stats.count) : "—"} hint={!assetId && min === 0 && query.data?.truncated ? t("Showing the newest {n} of {total} transfers", { n: formatInt(query.data.rows.length), total: formatInt(query.data.total) }) : t("Matching the current filters")} />
         <Stat label={t("24h BTS volume")} value={query.data ? formatDecimal(stats.btsVolume) : "—"} hint={coreSymbol()} />
         <Stat label={t("24h USD volume")} value={query.data && stats.usdKnown ? compactUsd(stats.usdVolume) : "—"} hint={t("Priced assets only")} />
         <Stat
