@@ -159,7 +159,7 @@ export default function AccountPage() {
                 <div className="text-xs text-muted">{t("Priced balances only")}</div>
               </InfoRow>
               <InfoRow label={t("Token holdings")}>
-                <Dropdown label={balances ? t("{n} assets", { n: visibleBalances.length }) : "…"}>
+                <Dropdown label={balances ? t(visibleBalances.length === 1 ? "{n} asset" : "{n} assets", { n: visibleBalances.length }) : "…"}>
                   <div>
                     <div className="border-b border-line px-3 py-2">
                       <input
