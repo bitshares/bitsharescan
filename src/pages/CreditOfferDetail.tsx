@@ -3,7 +3,7 @@ import { AccountLink, Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel } from "..
 import { TimeDetail } from "../components/Now.tsx"
 import { borrowerIds, fetchDealsForOffer, fetchOffer } from "../lib/defi.ts"
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
-import { feeRatePercent, formatDuration, formatRaw } from "../lib/format.ts"
+import { feeRatePercent, formatDecimal, formatDuration, formatRaw, toFloat } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
@@ -43,7 +43,21 @@ export default function CreditOfferDetail() {
               { label: "Maximum term", value: formatDuration(offer.max_duration_seconds) },
               { label: "Auto disable", value: <TimeDetail time={offer.auto_disable_time} /> },
               { label: "Allowed borrowers", value: borrowerIds(offer).length ? borrowerIds(offer).map((account) => <span key={account} className="me-3"><AccountLink id={account} /></span>) : "Anyone" },
-              { label: "Collateral", value: offer.acceptable_collateral?.length ? offer.acceptable_collateral.map(([assetId]) => assetSymbol(assetId)).join(", ") : "None listed" },
+              { label: "Collateral", value: offer.acceptable_collateral?.length ? (
+                <ul className="space-y-0.5">
+                  {offer.acceptable_collateral.map(([assetId, rate]) => {
+                    const debt = peekAsset(rate.base.asset_id)
+                    const coll = peekAsset(rate.quote.asset_id)
+                    const perDebt = toFloat(rate.quote.amount, coll?.precision ?? 5) / toFloat(rate.base.amount, debt?.precision ?? 5)
+                    return (
+                      <li key={assetId}>
+                        {assetSymbol(assetId)}
+                        {Number.isFinite(perDebt) ? <span className="text-muted"> · {t("1 {debt} = {amount} {coll}", { debt: assetSymbol(rate.base.asset_id), amount: formatDecimal(perDebt, 8), coll: assetSymbol(rate.quote.asset_id) })}</span> : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+              ) : "None listed" },
             ]} />
           </Panel>
           <Panel title={`Deals from this offer (${query.data.deals.length})`}>
