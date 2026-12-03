@@ -125,10 +125,13 @@ function probeOnce(url: string, expectedChain: string): Promise<NodeProbe> {
     }
     const pending = new Map<number, Pending>()
     let next = 1
-    const timer = window.setTimeout(() => {
+    // Browsers open WebSockets to one IP address one at a time (several of these nodes sit behind the same
+    // proxy), so a dead node delays the live ones queued after it. The connect phase therefore gets a long
+    // limit and the 6 s limit only starts once the socket is open.
+    let timer = window.setTimeout(() => {
       ws.close()
       resolve(empty)
-    }, 6000)
+    }, 30_000)
     const call = (api: number, method: string, params: unknown[]) => new Promise((done, fail) => {
       const id = next
       next += 1
@@ -147,6 +150,11 @@ function probeOnce(url: string, expectedChain: string): Promise<NodeProbe> {
     }
     ws.onerror = () => undefined
     ws.onopen = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        ws.close()
+        resolve(empty)
+      }, 6000)
       void (async () => {
         try {
           const started = performance.now()
@@ -181,9 +189,18 @@ function probeOnce(url: string, expectedChain: string): Promise<NodeProbe> {
   })
 }
 
-export async function probeNodes(nodes: ListedNode[] = listedApiNodes()): Promise<NodeProbe[]> {
+export async function probeNodes(
+  nodes: ListedNode[] = listedApiNodes(),
+  onProgress?: (done: NodeProbe[]) => void,
+): Promise<NodeProbe[]> {
   const expected = networkInfo().chainId
-  // All nodes at once: offline ones wait out the timeout, and four at a time stacked those waits (about 30s).
-  const results = await Promise.all(nodes.map((node) => probeOnce(node.url, expected)))
+  // All nodes at once. Results are reported as they arrive so live nodes show before the dead ones time out.
+  const done: NodeProbe[] = []
+  const results = await Promise.all(nodes.map(async (node) => {
+    const probe = await probeOnce(node.url, expected)
+    done.push(probe)
+    onProgress?.([...done])
+    return probe
+  }))
   return results
 }

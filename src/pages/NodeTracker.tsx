@@ -50,7 +50,7 @@ export default function NodeTracker() {
 
   async function refresh() {
     setChecking(true)
-    const nodesPromise = probeNodes()
+    const nodesPromise = probeNodes(undefined, (done) => setProbes(done))
       .then((nodes) => setProbes(nodes))
       .catch(() => setProbes([]))
     const witnessPromise = fetchWitnesses()
