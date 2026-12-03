@@ -462,6 +462,58 @@ export async function fetchAccountTickets(account: string) {
   return rows ?? []
 }
 
+export type Htlc = {
+  id: string
+  transfer?: { from?: string; to?: string; amount?: string | number; asset_id?: string }
+  conditions?: {
+    hash_lock?: { preimage_hash?: [number, string]; preimage_size?: number }
+    time_lock?: { expiration?: string }
+  }
+}
+
+export type WithdrawPermission = {
+  id: string
+  withdraw_from_account?: string
+  authorized_account?: string
+  withdrawal_limit?: Amount
+  withdrawal_period_sec?: number
+  period_start_time?: string
+  expiration?: string
+  claimed_this_period?: string | number
+}
+
+function mergeById<T extends { id: string }>(...lists: Array<T[] | null | undefined>): T[] {
+  const seen = new Map<string, T>()
+  for (const list of lists) for (const row of list ?? []) seen.set(row.id, row)
+  return [...seen.values()].sort((a, b) => Number(a.id.split(".")[2]) - Number(b.id.split(".")[2]))
+}
+
+export async function fetchAccountHtlcs(account: string): Promise<Htlc[]> {
+  const [from, to] = await Promise.all([
+    db<Htlc[]>("get_htlc_by_from", [account, "1.16.0", 100]),
+    db<Htlc[]>("get_htlc_by_to", [account, "1.16.0", 100]),
+  ])
+  const rows = mergeById(from, to)
+  await Promise.all([
+    resolveAccounts(rows.flatMap((row) => [row.transfer?.from, row.transfer?.to])),
+    resolveAssets(rows.map((row) => row.transfer?.asset_id)),
+  ])
+  return rows
+}
+
+export async function fetchAccountWithdrawPermissions(account: string): Promise<WithdrawPermission[]> {
+  const [giver, recipient] = await Promise.all([
+    db<WithdrawPermission[]>("get_withdraw_permissions_by_giver", [account, "1.12.0", 100]),
+    db<WithdrawPermission[]>("get_withdraw_permissions_by_recipient", [account, "1.12.0", 100]),
+  ])
+  const rows = mergeById(giver, recipient)
+  await Promise.all([
+    resolveAccounts(rows.flatMap((row) => [row.withdraw_from_account, row.authorized_account])),
+    resolveAssets(rows.map((row) => row.withdrawal_limit?.asset_id)),
+  ])
+  return rows
+}
+
 export function coreAmount(value: string | number | bigint | undefined): number {
   return toFloat(asBig(value ?? 0), 5)
 }

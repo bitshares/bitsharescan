@@ -347,6 +347,9 @@ export type FullAccount = {
     lifetime_fees_paid?: string | number
     most_recent_op?: string
     core_in_balance?: string | number
+    removed_ops?: number
+    pending_fees?: string | number
+    pending_vested_fees?: string | number
   }
   registrar_name?: string
   referrer_name?: string

@@ -287,6 +287,9 @@ export default function AccountPage() {
                 {full.account.creation_block_num ? <Link className={linkClass} to={`/block/${full.account.creation_block_num}`}>{formatInt(full.account.creation_block_num)}</Link> : "—"}
               </InfoRow>
               <InfoRow label={t("Lifetime fees")}>{`${formatRaw(full.statistics?.lifetime_fees_paid ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
+              <InfoRow label={t("Pending fees")}>{`${formatRaw(full.statistics?.pending_fees ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
+              <InfoRow label={t("Pending vested fees")}>{`${formatRaw(full.statistics?.pending_vested_fees ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
+              <InfoRow label={t("Removed operations")}>{formatInt(full.statistics?.removed_ops ?? 0)}</InfoRow>
               <InfoRow label={t("Membership")}>{member.label}</InfoRow>
             </InfoCard>
           </div>

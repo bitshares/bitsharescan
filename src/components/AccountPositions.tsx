@@ -1,13 +1,17 @@
 import type { ReactNode } from "react"
 import { Link } from "react-router-dom"
 import { AccountLink, Empty, ErrorBox, LoadingBlock } from "./widgets.tsx"
+import { FormatTime } from "./Now.tsx"
 import {
   fetchAccountDeals,
   fetchAccountFunds,
+  fetchAccountHtlcs,
   fetchAccountOffers,
   fetchAccountPools,
   fetchAccountTickets,
+  fetchAccountWithdrawPermissions,
   lockInfo,
+  type Htlc,
   poolTvlBts,
 } from "../lib/defi.ts"
 import { assetSymbol, peekAsset, resolveAssets } from "../lib/directory.ts"
@@ -48,15 +52,17 @@ export function AccountPositions({
 }) {
   const { t } = useI18n()
   const query = useQuery(async () => {
-    const [pools, offers, deals, funds, tickets] = await Promise.all([
+    const [pools, offers, deals, funds, tickets, htlcs, permissions] = await Promise.all([
       fetchAccountPools(accountId),
       fetchAccountOffers(accountId),
       fetchAccountDeals(accountId),
       fetchAccountFunds(accountId),
       fetchAccountTickets(accountId),
+      fetchAccountHtlcs(accountId),
+      fetchAccountWithdrawPermissions(accountId),
     ])
     await resolveAssets(callOrders.flatMap((row) => [row.call_price?.base?.asset_id, row.call_price?.quote?.asset_id]))
-    return { pools, offers, deals, funds, tickets }
+    return { pools, offers, deals, funds, tickets, htlcs, permissions }
   }, [accountId, callOrders.map((row) => row.id).join(",")])
   const data = query.data
 
@@ -130,6 +136,37 @@ export function AccountPositions({
               ])}
             />
           </Section>
+          <Section title={t("HTLCs")} empty={!data.htlcs.length} emptyText={t("No open HTLCs from or to this account.")}>
+            <SimpleTable
+              headers={[t("HTLC"), t("From"), t("To"), t("Amount"), t("Hash lock"), t("Expires")]}
+              rows={data.htlcs.map((htlc) => [
+                <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/object/${htlc.id}`}>{htlc.id}</Link>,
+                <AccountLink key="from" id={htlc.transfer?.from} />,
+                <AccountLink key="to" id={htlc.transfer?.to} />,
+                `${formatRaw(htlc.transfer?.amount, peekAsset(htlc.transfer?.asset_id)?.precision ?? 5)} ${assetSymbol(htlc.transfer?.asset_id)}`,
+                htlcHash(htlc.conditions?.hash_lock),
+                htlc.conditions?.time_lock?.expiration ? <FormatTime key="exp" time={htlc.conditions.time_lock.expiration} /> : "—",
+              ])}
+            />
+          </Section>
+          <Section title={t("Withdraw permissions")} empty={!data.permissions.length} emptyText={t("No withdraw permissions given or received by this account.")}>
+            <SimpleTable
+              headers={[t("Permission"), t("Giver"), t("Recipient"), t("Limit per period"), t("Claimed this period"), t("Period"), t("Expires")]}
+              rows={data.permissions.map((perm) => {
+                const precision = peekAsset(perm.withdrawal_limit?.asset_id)?.precision ?? 5
+                const symbol = assetSymbol(perm.withdrawal_limit?.asset_id)
+                return [
+                  <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/object/${perm.id}`}>{perm.id}</Link>,
+                  <AccountLink key="giver" id={perm.withdraw_from_account} />,
+                  <AccountLink key="recipient" id={perm.authorized_account} />,
+                  `${formatRaw(perm.withdrawal_limit?.amount, precision)} ${symbol}`,
+                  `${formatRaw(perm.claimed_this_period ?? 0, precision)} ${symbol}`,
+                  perm.withdrawal_period_sec ? formatDuration(perm.withdrawal_period_sec) : "—",
+                  perm.expiration ? <FormatTime key="exp" time={perm.expiration} /> : "—",
+                ]
+              })}
+            />
+          </Section>
           <Section title={t("Margin positions")} empty={!callOrders.length} emptyText={t("No call orders. The chain does not publish a global margin index.")}>
             <SimpleTable
               headers={[t("Position"), t("Collateral"), t("Debt")]}
@@ -147,6 +184,20 @@ export function AccountPositions({
         </>
       ) : null}
     </div>
+  )
+}
+
+const HASH_NAMES: Record<number, string> = { 0: "RIPEMD160", 1: "SHA1", 2: "SHA256", 3: "HASH160" }
+
+function htlcHash(lock: NonNullable<Htlc["conditions"]>["hash_lock"]): ReactNode {
+  const hash = lock?.preimage_hash
+  if (!hash) return "—"
+  const hex = hash[1] ?? ""
+  return (
+    <span title={hex}>
+      {HASH_NAMES[hash[0]] ?? `#${hash[0]}`}
+      <span className="ms-1 font-mono text-xs text-muted">{hex.length > 16 ? `${hex.slice(0, 8)}…${hex.slice(-6)}` : hex}</span>
+    </span>
   )
 }
 
