@@ -941,6 +941,7 @@ export const tr: Record<string, string> = {
   "Limit Order Cancel": "Limit emrini iptal et",
   "Call Order Update": "Call emrini güncelle",
   "Fill Order": "Emri gerçekleştir",
+  "Margin Call Fill": "Margin call gerçekleştir",
   "Account Create": "Hesap oluştur",
   "Account Update": "Hesabı güncelle",
   "Account Whitelist": "Hesap beyaz listesi",

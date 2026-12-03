@@ -940,6 +940,7 @@ export const ru: Record<string, string> = {
   "Limit Order Cancel": "Отмена лимитного ордера",
   "Call Order Update": "Обновление колл-ордера",
   "Fill Order": "Исполнение ордера",
+  "Margin Call Fill": "Исполнение маржин-колл",
   "Account Create": "Создание аккаунта",
   "Account Update": "Обновление аккаунта",
   "Account Whitelist": "Белый список аккаунта",

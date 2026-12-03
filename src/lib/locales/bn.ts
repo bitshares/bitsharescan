@@ -941,6 +941,7 @@ export const bn: Record<string, string> = {
   "Limit Order Cancel": "লিমিট অর্ডার বাতিল",
   "Call Order Update": "কল অর্ডার আপডেট",
   "Fill Order": "অর্ডার পূরণ",
+  "Margin Call Fill": "মার্জিন কল পূরণ",
   "Account Create": "অ্যাকাউন্ট তৈরি",
   "Account Update": "অ্যাকাউন্ট আপডেট",
   "Account Whitelist": "অ্যাকাউন্ট হোয়াইটলিস্ট",

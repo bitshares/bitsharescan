@@ -122,11 +122,11 @@ export function TxLink({ id }: { id?: string }) {
   )
 }
 
-export function TypeBadge({ type, virtual }: { type: number; virtual?: boolean }) {
+export function TypeBadge({ type, virtual, orderId }: { type: number; virtual?: boolean; orderId?: unknown }) {
   const { t } = useI18n()
   return (
     <span className="inline-flex max-w-[18rem] shrink-0 items-center gap-1 whitespace-nowrap rounded-md bg-chip px-2 py-0.5 text-xs font-medium text-link">
-      {opLabel(type)}
+      {opLabel(type, orderId)}
       {virtual || isVirtualType(type) ? <span className="text-[10px] text-violet-600">{t("virtual")}</span> : null}
     </span>
   )
@@ -390,7 +390,7 @@ export function OpTable({ rows }: { rows: OpView[] }) {
                 {op.trxId ? <TxLink id={op.trxId} /> : op.opId ? <IdLink id={op.opId} /> : <span className="text-muted">—</span>}
               </td>
               <td className="px-3 py-3">
-                <TypeBadge type={op.type} virtual={op.virtual} />
+                <TypeBadge type={op.type} virtual={op.virtual} orderId={op.body.order_id} />
                 {op.trxOpCount && op.trxOpCount > 1 ? (
                   <div className="mt-1 text-xs text-muted">{t("{n} operations in this transaction", { n: op.trxOpCount })}</div>
                 ) : null}

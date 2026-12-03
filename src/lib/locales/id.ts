@@ -941,6 +941,7 @@ export const id: Record<string, string> = {
   "Limit Order Cancel": "Batalkan order limit",
   "Call Order Update": "Perbarui call order",
   "Fill Order": "Fill order",
+  "Margin Call Fill": "Margin call fill",
   "Account Create": "Buat akun",
   "Account Update": "Perbarui akun",
   "Account Whitelist": "Daftar putih akun",

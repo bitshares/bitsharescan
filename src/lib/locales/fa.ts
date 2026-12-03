@@ -941,6 +941,7 @@ export const fa: Record<string, string> = {
   "Limit Order Cancel": "لغو سفارش محدود",
   "Call Order Update": "به‌روزرسانی سفارش کال",
   "Fill Order": "پر شدن سفارش",
+  "Margin Call Fill": "اجرای مارجین کال",
   "Account Create": "ایجاد حساب",
   "Account Update": "به‌روزرسانی حساب",
   "Account Whitelist": "فهرست سفید حساب",

@@ -941,6 +941,7 @@ export const th: Record<string, string> = {
   "Limit Order Cancel": "ยกเลิกคำสั่งจำกัด",
   "Call Order Update": "อัปเดตคำสั่งคอล",
   "Fill Order": "จับคู่คำสั่ง",
+  "Margin Call Fill": "จับคู่คำสั่งมาร์จินคอล",
   "Account Create": "สร้างบัญชี",
   "Account Update": "อัปเดตบัญชี",
   "Account Whitelist": "รายการขาวของบัญชี",

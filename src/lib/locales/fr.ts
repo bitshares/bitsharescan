@@ -941,6 +941,7 @@ export const fr: Record<string, string> = {
   "Limit Order Cancel": "Annulation d’ordre à cours limité",
   "Call Order Update": "Mise à jour d’ordre d’appel",
   "Fill Order": "Exécution d’ordre",
+  "Margin Call Fill": "Exécution d’appel de marge",
   "Account Create": "Création de compte",
   "Account Update": "Mise à jour de compte",
   "Account Whitelist": "Liste blanche de compte",

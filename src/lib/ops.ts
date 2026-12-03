@@ -121,7 +121,15 @@ export const OPERATIONS: { slug: string; label: string; virtual?: boolean }[] = 
   { slug: "limit_order_update", label: "Limit Order Update" },
 ]
 
-export function opLabel(type: number): string {
+/** Call orders (margin positions) are object type 1.8.x. Limit orders are 1.7.x; force settlements are 1.4.x. */
+export function isMarginCallOrderId(orderId: unknown): boolean {
+  return typeof orderId === "string" && orderId.startsWith("1.8.")
+}
+
+export function opLabel(type: number, orderId?: unknown): string {
+  if (OPERATIONS[type]?.slug === "fill_order" && isMarginCallOrderId(orderId)) {
+    return translate("Margin Call Fill")
+  }
   const op = OPERATIONS[type]
   if (!op) return translate("Operation {n}", { n: type })
   return translate(op.label)

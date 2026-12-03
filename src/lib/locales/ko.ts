@@ -940,6 +940,7 @@ export const ko: Record<string, string> = {
   "Limit Order Cancel": "지정가 주문 취소",
   "Call Order Update": "마진 주문 업데이트",
   "Fill Order": "주문 체결",
+  "Margin Call Fill": "마진콜 체결",
   "Account Create": "계정 생성",
   "Account Update": "계정 업데이트",
   "Account Whitelist": "계정 화이트리스트",

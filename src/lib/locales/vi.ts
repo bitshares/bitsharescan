@@ -941,6 +941,7 @@ export const vi: Record<string, string> = {
   "Limit Order Cancel": "Hủy lệnh giới hạn",
   "Call Order Update": "Cập nhật lệnh gọi",
   "Fill Order": "Khớp lệnh",
+  "Margin Call Fill": "Khớp lệnh margin call",
   "Account Create": "Tạo tài khoản",
   "Account Update": "Cập nhật tài khoản",
   "Account Whitelist": "Danh sách trắng tài khoản",

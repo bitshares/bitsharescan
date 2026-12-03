@@ -940,6 +940,7 @@ export const ja: Record<string, string> = {
   "Limit Order Cancel": "指値注文の取消",
   "Call Order Update": "証拠金の調整",
   "Fill Order": "注文約定",
+  "Margin Call Fill": "マージンコール約定",
   "Account Create": "アカウント作成",
   "Account Update": "アカウント更新",
   "Account Whitelist": "アカウントホワイトリスト",

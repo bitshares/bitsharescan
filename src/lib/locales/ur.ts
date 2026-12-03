@@ -941,6 +941,7 @@ export const ur: Record<string, string> = {
   "Limit Order Cancel": "حد آرڈر منسوخ",
   "Call Order Update": "کال آرڈر تازہ کاری",
   "Fill Order": "آرڈر تکمیل",
+  "Margin Call Fill": "مارجن کال تکمیل",
   "Account Create": "اکاؤنٹ تخلیق",
   "Account Update": "اکاؤنٹ تازہ کاری",
   "Account Whitelist": "اکاؤنٹ وائٹ لسٹ",

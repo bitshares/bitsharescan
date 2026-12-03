@@ -941,6 +941,7 @@ export const he: Record<string, string> = {
   "Limit Order Cancel": "ביטול פקודת הגבלה",
   "Call Order Update": "עדכון פקודת קריאה",
   "Fill Order": "מילוי פקודה",
+  "Margin Call Fill": "מילוי מרג'ין קול",
   "Account Create": "יצירת חשבון",
   "Account Update": "עדכון חשבון",
   "Account Whitelist": "רשימה לבנה של חשבון",

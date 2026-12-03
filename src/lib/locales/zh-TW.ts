@@ -975,6 +975,7 @@ export const zhTW: Record<string, string> = {
   "Limit Order Cancel": "取消限價單",
   "Call Order Update": "更新債倉",
   "Fill Order": "訂單成交",
+  "Margin Call Fill": "強平成交",
   "Account Create": "建立帳戶",
   "Account Update": "更新帳戶",
   "Account Whitelist": "帳戶白名單",

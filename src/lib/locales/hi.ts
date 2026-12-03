@@ -941,6 +941,7 @@ export const hi: Record<string, string> = {
   "Limit Order Cancel": "लिमिट ऑर्डर रद्द करें",
   "Call Order Update": "कॉल ऑर्डर अद्यतन करें",
   "Fill Order": "ऑर्डर निष्पादित करें",
+  "Margin Call Fill": "मार्जिन कॉल निष्पादित करें",
   "Account Create": "खाता बनाएँ",
   "Account Update": "खाता अद्यतन करें",
   "Account Whitelist": "खाता श्वेतसूची",

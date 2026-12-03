@@ -941,6 +941,7 @@ export const ar: Record<string, string> = {
   "Limit Order Cancel": "إلغاء أمر حد",
   "Call Order Update": "تحديث أمر النداء",
   "Fill Order": "تنفيذ أمر",
+  "Margin Call Fill": "تنفيذ نداء الهامش",
   "Account Create": "إنشاء حساب",
   "Account Update": "تحديث حساب",
   "Account Whitelist": "القائمة البيضاء للحساب",

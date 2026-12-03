@@ -80,7 +80,7 @@ export default function PoolDetail() {
                     {data.history.map((event) => (
                       <tr key={event.id}>
                         <td className="px-4 py-3 text-muted"><TimeAgo time={event.time} /></td>
-                        <td className="px-4 py-3"><TypeBadge type={event.opType} /></td>
+                        <td className="px-4 py-3"><TypeBadge type={event.opType} orderId={event.body.order_id} /></td>
                         <td className="px-4 py-3"><AccountLink id={typeof event.body.account === "string" ? event.body.account : ""} /></td>
                         <td className="px-4 py-3"><SummaryBits bits={opSummaryBits({ type: event.opType, body: event.body, result: event.result == null ? undefined : { which: event.resultWhich, data: event.result } } as OpView)} /></td>
                       </tr>

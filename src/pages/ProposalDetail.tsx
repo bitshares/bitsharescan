@@ -94,7 +94,7 @@ export default function ProposalDetail() {
               title={
                 <span className="inline-flex items-center gap-2">
                   {t("Operation {n}", { n: index })}
-                  <TypeBadge type={op.type} virtual={false} />
+                  <TypeBadge type={op.type} virtual={false} orderId={op.body.order_id} />
                 </span>
               }
             >

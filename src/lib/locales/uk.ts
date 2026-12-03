@@ -941,6 +941,7 @@ export const uk: Record<string, string> = {
   "Limit Order Cancel": "Скасування лімітного ордера",
   "Call Order Update": "Оновлення call-ордера",
   "Fill Order": "Виконання ордера",
+  "Margin Call Fill": "Виконання маржин-колу",
   "Account Create": "Створення рахунку",
   "Account Update": "Оновлення рахунку",
   "Account Whitelist": "Білий список рахунку",
