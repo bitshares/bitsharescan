@@ -37,10 +37,12 @@ export async function quickRoute(raw: string): Promise<string | null> {
 
 export async function searchDirectory(raw: string) {
   const q = raw.trim()
-  const [accounts, assets, keys] = await Promise.all([
+  const txPrefix = txPrefixOf(q)
+  const [accounts, assets, keys, txs] = await Promise.all([
     q ? lookupAccountPrefix(q, 12) : Promise.resolve([]),
     q ? lookupAssetPrefix(q, 12) : Promise.resolve([]),
     isPublicKey(q) ? lookupKey(q) : Promise.resolve([]),
+    txPrefix ? searchTxIdPrefix(txPrefix).catch(() => [] as string[]) : Promise.resolve([] as string[]),
   ])
   await Promise.all([
     resolveAccounts(accounts.map((row) => row[1])),
@@ -50,6 +52,7 @@ export async function searchDirectory(raw: string) {
     accounts: accounts.filter(([name]) => name.startsWith(q.toLowerCase())),
     assets: assets.filter((asset) => peekAsset(asset.id)?.symbol),
     keys,
+    txs,
   }
 }
 

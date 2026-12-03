@@ -33,10 +33,12 @@ export default function SearchPage() {
   const showAccounts = !scoped || type === "account"
   const showAssets = !scoped || type === "asset"
   const showKeys = !scoped || type === "key"
+  const showTxs = !scoped
   const empty = data && !(
     (showAccounts && data.accounts.length) ||
     (showAssets && data.assets.length) ||
-    (showKeys && data.keys.length)
+    (showKeys && data.keys.length) ||
+    (showTxs && data.txs.length)
   )
   const emptyTitle = type === "account" ? "No matching accounts" : type === "asset" ? "No matching assets" : type === "key" ? "No matching public keys" : "No exact or prefix matches"
   const emptyBody = type === "account"
@@ -57,6 +59,17 @@ export default function SearchPage() {
       {query.loading ? <LoadingBlock /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {empty ? <Panel><Empty title={emptyTitle} body={emptyBody} /></Panel> : null}
+      {showTxs && data?.txs.length ? (
+        <Panel title={t("Transactions")} className="mb-4">
+          <ul className="divide-y divide-line">
+            {data.txs.map((id) => (
+              <li key={id} className="px-4 py-3 text-sm">
+                <Link to={`/tx/${id}`} className={`${linkClass} break-all font-mono text-xs`}>{id}</Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
       {showAccounts && data?.accounts.length ? (
         <Panel title={t("Accounts")} className="mb-4">
           <ul className="divide-y divide-line">
