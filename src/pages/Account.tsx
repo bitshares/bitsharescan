@@ -21,7 +21,7 @@ import {
   type FullAccount,
   type LimitOrder,
 } from "../lib/chain.ts"
-import { assetTitle, peekAsset } from "../lib/directory.ts"
+import { assetTitle, peekAsset, resolveAssets } from "../lib/directory.ts"
 import type { AssetInfo } from "../lib/directory.ts"
 import { asBig, compactUsd, formatInt, formatRaw, membershipOf, toFloat } from "../lib/format.ts"
 import { fetchAccountOps } from "../lib/history.ts"
@@ -425,8 +425,9 @@ async function priceBalances(full: FullAccount): Promise<PricedBalance[]> {
   const nonzero = full.balances.filter((row) => asBig(row.balance) !== 0n)
   const zeros = full.balances.filter((row) => asBig(row.balance) === 0n)
   const priced: PricedBalance[] = []
+  await resolveAssets(full.balances.map((row) => row.asset_type)).catch(() => undefined)
   // Tickers run a few at a time: one by one, 30 balances took over ten seconds.
-  const rows = await pool(nonzero.slice(0, 30), 6, async (row): Promise<PricedBalance | null> => {
+  const rows = await pool(nonzero, 8, async (row): Promise<PricedBalance | null> => {
     const asset = peekAsset(row.asset_type)
     if (!asset) return null
     const amount = toFloat(row.balance, asset.precision)
