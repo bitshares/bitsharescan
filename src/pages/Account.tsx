@@ -31,6 +31,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol } from "../lib/network.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
+import { fetchAccountExtras, type AccountExtras, type ExtraCategory } from "../lib/accountValue.ts"
 
 const PAGE_SIZE = 50
 
@@ -60,6 +61,7 @@ export default function AccountPage() {
   )
   const [orders, setOrders] = useState<LimitOrder[] | null>(null)
   const [balances, setBalances] = useState<PricedBalance[] | null>(null)
+  const [extras, setExtras] = useState<AccountExtras | null>(null)
   const [showZero, setShowZero] = useState(false)
   const [holdingsQuery, setHoldingsQuery] = useState("")
   const [votes, setVotes] = useState<Awaited<ReturnType<typeof fetchVoteMap>> | null>(null)
@@ -84,6 +86,20 @@ export default function AccountPage() {
       cancel = true
     }
   }, [account.data])
+
+  useEffect(() => {
+    const full = account.data
+    setExtras(null)
+    if (!full || !balances || !orders) return
+    let cancel = false
+    const priced = new Set(balances.filter((row) => row.usd != null && asBig(row.raw) !== 0n).map((row) => row.asset.id))
+    void fetchBtsUsd().catch(() => ({ price: null })).then((quote) => fetchAccountExtras(full.account.id, full.balances, orders, quote.price ?? Number.NaN, priced)).then((next) => {
+      if (!cancel) setExtras(next)
+    }).catch(() => undefined)
+    return () => {
+      cancel = true
+    }
+  }, [account.data, balances, orders])
 
   useEffect(() => {
     if (tab !== "votes" || votes) return
@@ -115,7 +131,15 @@ export default function AccountPage() {
     const name = assetTitle(row.asset).toLowerCase()
     return symbol.includes(query) || name.includes(query)
   })
-  const totalUsd = visibleBalances.reduce((sum, row) => sum + (row.usd ?? 0), 0)
+  const walletUsd = visibleBalances.reduce((sum, row) => sum + (row.usd ?? 0), 0)
+  const extraRows: Array<[ExtraCategory, string]> = [
+    ["orders", t("Open-order funds")],
+    ["shares", t("LP shares")],
+    ["tickets", t("Locked tickets")],
+    ["credit", t("Credit lent")],
+  ]
+  const totalUsd = walletUsd + (extras ? extraRows.reduce((sum, [key]) => sum + extras[key].usd, 0) : 0)
+  const unpricedAssets = extras ? [...new Set(extraRows.flatMap(([key]) => extras[key].unpriced))] : []
 
   function setTab(next: string) {
     const copy = new URLSearchParams(search)
@@ -156,7 +180,33 @@ export default function AccountPage() {
               </InfoRow>
               <InfoRow label={t("Estimated value")}>
                 {balances ? compactUsd(totalUsd) : "…"}
-                <div className="text-xs text-muted">{t("Priced balances only")}</div>
+                <div className="text-xs text-muted">{extras ? t("Wallet, orders, LP shares, tickets and Credit lent · priced assets only") : t("Priced balances only")}</div>
+                {balances ? (
+                  <div className="mt-2"><Dropdown label={t("Breakdown")}>
+                    <table className="w-full text-start text-sm">
+                      <tbody className="divide-y divide-line">
+                        <tr>
+                          <td className="px-3 py-2">{t("Wallet balances")}</td>
+                          <td className="px-3 py-2 text-end text-muted">{compactUsd(walletUsd)}</td>
+                        </tr>
+                        {extraRows.map(([key, label]) => (
+                          <tr key={key}>
+                            <td className="px-3 py-2">
+                              {label}
+                              {extras && extras[key].unpriced.length ? <div className="text-xs text-muted">{t("{n} unpriced", { n: extras[key].unpriced.length })}: {extras[key].unpriced.slice(0, 4).join(", ")}</div> : null}
+                            </td>
+                            <td className="px-3 py-2 text-end text-muted">{extras ? compactUsd(extras[key].usd) : "…"}</td>
+                          </tr>
+                        ))}
+                        <tr>
+                          <td className="px-3 py-2 font-medium">{t("Total")}</td>
+                          <td className="px-3 py-2 text-end font-medium">{compactUsd(totalUsd)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    {unpricedAssets.length ? <div className="border-t border-line px-3 py-2 text-xs text-muted">{t("Assets without a price are left out of the total.")}</div> : null}
+                  </Dropdown></div>
+                ) : null}
               </InfoRow>
               <InfoRow label={t("Token holdings")}>
                 <Dropdown label={balances ? t(visibleBalances.length === 1 ? "{n} asset" : "{n} assets", { n: visibleBalances.length }) : "…"}>
