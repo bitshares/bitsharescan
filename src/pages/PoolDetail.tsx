@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel, SummaryBits, TypeBadge } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
-import { countPoolSwaps, fetchPool, fetchPoolHistory, poolPrice, poolTvlBts } from "../lib/defi.ts"
+import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolHistory, poolPrice, poolTvlBts } from "../lib/defi.ts"
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
 import { compactNumber, compactUsd, formatDecimal, formatRaw, protocolPercent } from "../lib/format.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
@@ -24,14 +24,15 @@ export default function PoolDetail() {
       countPoolSwaps(poolId),
       fetchBtsUsd().catch(() => ({ price: null, source: "", anchor: null })),
     ])
-    return { pool, history, swaps, btsUsd: quote.price ?? Number.NaN }
+    const tvls = await fetchAllPools().then(estimatePoolTvls).catch(() => null)
+    return { pool, history, swaps, tvl: tvls?.get(pool.id) ?? poolTvlBts(pool), btsUsd: quote.price ?? Number.NaN }
   }, [poolId])
   const data = query.data
   const pool = data?.pool
   const precA = peekAsset(pool?.asset_a)?.precision ?? 5
   const precB = peekAsset(pool?.asset_b)?.precision ?? 5
   const price = pool ? poolPrice(pool, precA, precB) : null
-  const tvl = pool ? poolTvlBts(pool) : null
+  const tvl = data?.tvl ?? null
   const tvlUsd = tvl != null && data && Number.isFinite(data.btsUsd) ? tvl * data.btsUsd : null
 
   return (
@@ -48,7 +49,7 @@ export default function PoolDetail() {
               <PoolSwap pool={pool} btsUsd={Number.isFinite(data.btsUsd) ? data.btsUsd : null} />
             </div>
             <div className="order-2 grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-4 xl:order-1 xl:grid-cols-2">
-              <Mini label={t("Est. TVL")} value={tvlUsd == null ? "—" : compactUsd(tvlUsd)} hint={tvl == null ? t("Not a BTS pair") : `${compactNumber(tvl)} BTS`} />
+              <Mini label={t("Est. TVL")} value={tvlUsd == null ? "—" : compactUsd(tvlUsd)} hint={tvl == null ? t("No BTS route to price it") : `${compactNumber(tvl)} BTS`} />
               <Mini label={t("Price")} value={price == null ? "—" : formatDecimal(price)} hint={price == null ? "" : t("{a} in {b}", { a: assetSymbol(pool.asset_a), b: assetSymbol(pool.asset_b) })} />
               <Mini label={t("Taker fee")} value={protocolPercent(pool.taker_fee_percent)} hint={t("Withdraw {fee}", { fee: protocolPercent(pool.withdrawal_fee_percent) })} />
               <Mini label={t("Swaps, 7 days")} value={data.swaps == null ? "—" : String(data.swaps)} hint={t("Indexed exchange ops")} />

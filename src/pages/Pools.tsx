@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
-import { fetchAllPools, fetchPoolVolumes, fetchRecentOps, poolTvlBts } from "../lib/defi.ts"
+import { estimatePoolTvls, fetchAllPools, fetchPoolVolumes, fetchRecentOps } from "../lib/defi.ts"
 import type { Pool, PoolVolumes } from "../lib/defi.ts"
 import { assetSymbol, peekAsset, resolveAssets } from "../lib/directory.ts"
 import { compactNumber, compactUsd, formatInt, formatRaw, protocolPercent } from "../lib/format.ts"
@@ -24,14 +24,15 @@ export default function Pools() {
       fetchBtsUsd().catch(() => ({ price: null, source: "", anchor: null })),
       fetchPoolVolumes().catch(() => null),
     ])
+    const tvls = await estimatePoolTvls(all)
     const swapsOf = (pool: Pool) => volumes?.byPool.get(pool.id)?.swaps ?? 0
-    const byTvl = (a: Pool, b: Pool) => (poolTvlBts(b) ?? -1) - (poolTvlBts(a) ?? -1)
+    const byTvl = (a: Pool, b: Pool) => (tvls.get(b.id) ?? -1) - (tvls.get(a.id) ?? -1)
     const sorted = [...all].sort(sort === "swaps" && volumes ? (a, b) => swapsOf(b) - swapsOf(a) || byTvl(a, b) : byTvl)
     const slice = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     await resolveAssets(slice.flatMap((pool) => [pool.asset_a, pool.asset_b, pool.share_asset]))
-    const tvlBts = all.reduce((sum, pool) => sum + (poolTvlBts(pool) ?? 0), 0)
-    const priced = all.filter((pool) => poolTvlBts(pool) != null).length
-    return { total: all.length, slice, recent, tvlBts, priced, volumes, btsUsd: quote.price ?? Number.NaN }
+    const tvlBts = [...tvls.values()].reduce<number>((sum, value) => sum + (value ?? 0), 0)
+    const priced = [...tvls.values()].filter((value) => value != null).length
+    return { total: all.length, slice, recent, tvlBts, priced, tvls, volumes, btsUsd: quote.price ?? Number.NaN }
   }, [page, sort])
   const data = query.data
   const tvlUsd = data && Number.isFinite(data.btsUsd) ? data.tvlBts * data.btsUsd : null
@@ -41,11 +42,11 @@ export default function Pools() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Liquidity pools" }]} />
       <h1 className="text-2xl font-semibold">{t("Liquidity pools")}</h1>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
-        {t("On-chain constant-product pools. Swaps, deposits, and withdrawals are liquidity_pool operations. Estimated TVL doubles the BTS side of pools that pair with BTS.")}
+        {t("On-chain constant-product pools. Swaps, deposits, and withdrawals are liquidity_pool operations. Estimated TVL doubles the BTS side of pools that pair with BTS; other pools are priced through the deepest BTS pool of their assets.")}
       </p>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Mini label={t("Pools")} value={data ? String(data.total) : "—"} hint={t("1.19.x objects")} />
-        <Mini label={t("Est. TVL")} value={tvlUsd == null ? "—" : compactUsd(tvlUsd)} hint={data ? t("{tvl} BTS · {n} priced pools", { tvl: compactNumber(data.tvlBts), n: data.priced }) : t("BTS-paired estimate")} />
+        <Mini label={t("Est. TVL")} value={tvlUsd == null ? "—" : compactUsd(tvlUsd)} hint={data ? t("{tvl} BTS · {n} priced pools", { tvl: compactNumber(data.tvlBts), n: data.priced }) : t("Estimate")} />
         <Mini label={t("24h Pool Exchanges")} value={data ? (data.volumes ? formatInt(data.volumes.swaps) : "—") : "—"} hint={t("Last 24 hours, from the operation index")} />
         <Mini label={t("Share assets")} value="1.3.x" hint={t("Pool tokens are user-issued assets")} />
       </div>
@@ -90,7 +91,7 @@ export default function Pools() {
             </thead>
             <tbody className="divide-y divide-line">
               {data?.slice.map((pool) => (
-                <PoolRow key={pool.id} pool={pool} btsUsd={data.btsUsd} volumes={data.volumes} />
+                <PoolRow key={pool.id} pool={pool} btsUsd={data.btsUsd} volumes={data.volumes} tvl={data.tvls.get(pool.id) ?? null} />
               ))}
             </tbody>
           </table>
@@ -115,11 +116,10 @@ export default function Pools() {
   )
 }
 
-function PoolRow({ pool, btsUsd, volumes }: { pool: Pool; btsUsd: number; volumes: PoolVolumes | null }) {
+function PoolRow({ pool, btsUsd, volumes, tvl }: { pool: Pool; btsUsd: number; volumes: PoolVolumes | null; tvl: number | null }) {
   const { t } = useI18n()
   const a = peekAsset(pool.asset_a)
   const b = peekAsset(pool.asset_b)
-  const tvl = poolTvlBts(pool)
   const activity = volumes?.byPool.get(pool.id)
   const volumeOf = (id: string, precision: number, symbol: string) =>
     volumes ? `${formatRaw(Math.round(activity?.raw.get(id) ?? 0), precision)} ${symbol}` : "—"

@@ -1,4 +1,4 @@
-import { resolveAccounts, resolveAssets } from "./directory.ts"
+import { peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { translate } from "./i18n.tsx"
 import type { Amount } from "./directory.ts"
 import { allOpIndexes, esSearch, esTotal, monthIndexes } from "./es.ts"
@@ -150,6 +150,45 @@ export function poolTvlBts(pool: Pool): number | null {
   return null
 }
 
+/**
+ * Estimated TVL in BTS for every pool. A BTS-paired pool is worth twice its BTS side. Any other pool is priced
+ * through the deepest BTS pool of one of its assets (BTS per asset = BTS balance / asset balance); with both
+ * assets priced the two sides are added, with one priced it is doubled. Pools with no BTS route stay null.
+ */
+export function poolTvlTable(pools: Pool[], precision: (assetId: string) => number): Map<string, number | null> {
+  const btsPerAsset = new Map<string, { price: number; depth: number }>()
+  for (const pool of pools) {
+    const btsSide = pool.asset_a === "1.3.0" ? "a" : pool.asset_b === "1.3.0" ? "b" : null
+    if (!btsSide) continue
+    const other = btsSide === "a" ? pool.asset_b : pool.asset_a
+    const btsAmount = toFloat(btsSide === "a" ? pool.balance_a : pool.balance_b, 5)
+    const otherAmount = toFloat(btsSide === "a" ? pool.balance_b : pool.balance_a, precision(other))
+    if (!(btsAmount > 0) || !(otherAmount > 0)) continue
+    const known = btsPerAsset.get(other)
+    if (!known || btsAmount > known.depth) btsPerAsset.set(other, { price: btsAmount / otherAmount, depth: btsAmount })
+  }
+  const out = new Map<string, number | null>()
+  for (const pool of pools) {
+    const direct = poolTvlBts(pool)
+    if (direct != null) {
+      out.set(pool.id, direct)
+      continue
+    }
+    const a = btsPerAsset.get(pool.asset_a)
+    const b = btsPerAsset.get(pool.asset_b)
+    const valueA = a ? toFloat(pool.balance_a, precision(pool.asset_a)) * a.price : null
+    const valueB = b ? toFloat(pool.balance_b, precision(pool.asset_b)) * b.price : null
+    out.set(pool.id, valueA != null && valueB != null ? valueA + valueB : valueA != null ? valueA * 2 : valueB != null ? valueB * 2 : null)
+  }
+  return out
+}
+
+/** Resolve the assets involved, then estimate every pool's TVL (see poolTvlTable). */
+export async function estimatePoolTvls(pools: Pool[]): Promise<Map<string, number | null>> {
+  await resolveAssets(pools.flatMap((pool) => [pool.asset_a, pool.asset_b])).catch(() => undefined)
+  return poolTvlTable(pools, (id) => peekAsset(id)?.precision ?? 5)
+}
+
 export function poolPrice(pool: Pool, precA: number, precB: number): number | null {
   const a = toFloat(pool.balance_a, precA)
   const b = toFloat(pool.balance_b, precB)
@@ -194,11 +233,12 @@ export async function fetchDefiStats(): Promise<DefiStats> {
     row.power += power
     byType.set(ticket.current_type, row)
   }
-  const tvlBts = pools.reduce((sum, pool) => sum + (poolTvlBts(pool) ?? 0), 0)
+  const tvls = await estimatePoolTvls(pools)
+  const tvlBts = [...tvls.values()].reduce<number>((sum, value) => sum + (value ?? 0), 0)
   return {
     pools: pools.length,
     tvlBts,
-    pricedPools: pools.filter((pool) => poolTvlBts(pool) != null).length,
+    pricedPools: [...tvls.values()].filter((value) => value != null).length,
     offers: offers.length,
     enabledOffers: offers.filter((offer) => offer.enabled).length,
     deals: deals.length,
