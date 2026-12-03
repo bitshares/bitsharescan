@@ -1218,6 +1218,7 @@ export const vi: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "Không tải được vị thế của {n} tài sản neo.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "Một số tài sản có hơn 300 vị thế; mỗi tài sản chỉ hiện 300 vị thế đầu.",
   "{n} margin positions across {assets} smart assets.": "{n} vị thế ký quỹ trên {assets} tài sản neo.",
+  "{n} margin positions for {asset}.": "{n} vị thế ký quỹ cho {asset}.",
   "pp": "điểm phần trăm",
   "Pending fees": "Phí đang chờ",
   "Pending vested fees": "Phí vesting đang chờ",

@@ -1218,6 +1218,7 @@ export const ur: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "{n} سمارٹ اثاثوں کی پوزیشنیں لوڈ نہیں ہو سکیں۔",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "کچھ اثاثوں میں 300 سے زیادہ پوزیشنیں ہیں؛ ہر اثاثے کی صرف پہلی 300 دکھائی گئی ہیں۔",
   "{n} margin positions across {assets} smart assets.": "{assets} سمارٹ اثاثوں میں {n} مارجن پوزیشنیں۔",
+  "{n} margin positions for {asset}.": "{asset} میں {n} مارجن پوزیشنیں۔",
   "pp": "فیصد پوائنٹ",
   "Pending fees": "زیر التواء فیس",
   "Pending vested fees": "زیر التواء ویسٹنگ فیس",

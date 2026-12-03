@@ -1218,6 +1218,7 @@ export const th: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "โหลดสถานะของสินทรัพย์อัจฉริยะ {n} รายการไม่สำเร็จ",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "บางสินทรัพย์มีสถานะเกิน 300 รายการ จะแสดงเพียง 300 รายการแรกต่อสินทรัพย์",
   "{n} margin positions across {assets} smart assets.": "{n} สถานะมาร์จิ้นจากสินทรัพย์อัจฉริยะ {assets} รายการ",
+  "{n} margin positions for {asset}.": "{n} สถานะมาร์จิ้นของ {asset}",
   "pp": "จุดเปอร์เซ็นต์",
   "Pending fees": "ค่าธรรมเนียมที่รอดำเนินการ",
   "Pending vested fees": "ค่าธรรมเนียมเวสติ้งที่รอดำเนินการ",

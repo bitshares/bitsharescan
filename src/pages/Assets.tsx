@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, Pager, Panel } from "../components/widgets.tsx"
 import { SmartAssetRiskTable } from "../components/SmartAssetRisk.tsx"
@@ -41,6 +41,13 @@ export default function Assets() {
     setCursorStack([""])
     setParams(copy)
   }
+
+  useEffect(() => {
+    if (view === "risk" || !params.has("asset")) return
+    const copy = new URLSearchParams(params)
+    copy.delete("asset")
+    setParams(copy, { replace: true })
+  }, [view, params, setParams])
 
   return (
     <div>

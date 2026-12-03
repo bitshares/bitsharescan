@@ -1218,6 +1218,7 @@ export const tr: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "{n} akıllı varlığın pozisyonları yüklenemedi.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "Bazı varlıklarda 300’den fazla pozisyon var; varlık başına yalnızca ilk 300 gösterilir.",
   "{n} margin positions across {assets} smart assets.": "{assets} akıllı varlıkta {n} teminat pozisyonu.",
+  "{n} margin positions for {asset}.": "{asset} için {n} teminat pozisyonu.",
   "pp": "yüzde puan",
   "Pending fees": "Bekleyen ücretler",
   "Pending vested fees": "Bekleyen vesting ücretleri",

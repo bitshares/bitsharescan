@@ -1218,6 +1218,7 @@ export const nl: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "Posities voor {n} smart assets konden niet worden geladen.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "Sommige assets hebben meer dan 300 posities; per asset worden alleen de eerste 300 getoond.",
   "{n} margin positions across {assets} smart assets.": "{n} marginposities over {assets} smart assets.",
+  "{n} margin positions for {asset}.": "{n} marginposities voor {asset}.",
   "pp": "procentpunt",
   "Pending fees": "Openstaande kosten",
   "Pending vested fees": "Openstaande vestingkosten",

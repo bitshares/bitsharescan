@@ -1218,6 +1218,7 @@ export const bn: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "{n}টি স্মার্ট অ্যাসেটের পজিশন লোড করা যায়নি।",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "কিছু অ্যাসেটে ৩০০টির বেশি পজিশন আছে; প্রতি অ্যাসেটে শুধু প্রথম ৩০০টি দেখানো হয়।",
   "{n} margin positions across {assets} smart assets.": "{assets}টি স্মার্ট অ্যাসেটে {n}টি মার্জিন পজিশন।",
+  "{n} margin positions for {asset}.": "{asset}-এ {n}টি মার্জিন পজিশন।",
   "pp": "শতাংশ পয়েন্ট",
   "Pending fees": "মুলতুবি ফি",
   "Pending vested fees": "মুলতুবি ভেস্টিং ফি",

@@ -1278,6 +1278,7 @@ export const ja: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "{n} 件のスマート資産のポジションを読み込めませんでした。",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "一部の資産はポジションが300件を超えます。資産ごとに先頭300件のみ表示します。",
   "{n} margin positions across {assets} smart assets.": "{assets} 件のスマート資産で {n} 件の証拠金ポジション。",
+  "{n} margin positions for {asset}.": "{asset} の証拠金ポジション {n} 件。",
   "pp": "ポイント",
   "Pending fees": "保留中の手数料",
   "Pending vested fees": "保留中のベスティング手数料",

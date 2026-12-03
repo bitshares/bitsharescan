@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Empty, ErrorBox, LoadingBlock } from "./widgets.tsx"
 import { formatCallPrice, formatCollateralRatio, fetchSmartAssetRisk } from "../lib/assetRisk.ts"
 import type { RiskPosition } from "../lib/assetRisk.ts"
@@ -13,8 +13,10 @@ type Sort = { key: SortKey; dir: "asc" | "desc" }
 
 export function SmartAssetRiskTable() {
   const { t } = useI18n()
+  const [params, setParams] = useSearchParams()
   const query = useQuery(() => fetchSmartAssetRisk(), [])
   const [sort, setSort] = useState<Sort>({ key: "distance", dir: "asc" })
+  const assetParam = (params.get("asset") ?? "").trim()
 
   function toggle(key: SortKey) {
     setSort((current) => current.key === key
@@ -22,26 +24,76 @@ export function SmartAssetRiskTable() {
       : { key, dir: key === "debt" || key === "collateral" ? "desc" : "asc" })
   }
 
+  function setAsset(value: string) {
+    const copy = new URLSearchParams(params)
+    copy.set("view", "risk")
+    if (value) copy.set("asset", value)
+    else copy.delete("asset")
+    setParams(copy)
+  }
+
   if (query.loading && !query.data) return <LoadingBlock lines={8} />
   if (query.error && !query.data) return <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div>
   const data = query.data
   if (!data) return null
-  const rows = [...data.rows].sort((a, b) => compareRisk(a, b, sort))
+  const assets = uniqueAssetSymbols(data.rows)
+  const selected = matchAssetSymbol(assetParam, data.rows)
+  const visible = selected
+    ? data.rows.filter((row) => row.assetSymbol === selected)
+    : assetParam
+      ? []
+      : data.rows
+  const rows = [...visible].sort((a, b) => compareRisk(a, b, sort))
+  const selectValue = selected ?? (assetParam ? assetParam : "")
+  const failedSymbols = selected
+    ? data.failedSymbols.filter((symbol) => symbol.toUpperCase() === selected.toUpperCase())
+    : assetParam
+      ? data.failedSymbols.filter((symbol) => symbol.toUpperCase() === assetParam.toUpperCase())
+      : data.failedSymbols
+  const truncatedSymbols = selected
+    ? data.truncatedSymbols.filter((symbol) => symbol.toUpperCase() === selected.toUpperCase())
+    : assetParam
+      ? data.truncatedSymbols.filter((symbol) => symbol.toUpperCase() === assetParam.toUpperCase())
+      : data.truncatedSymbols
+  const countText = selected
+    ? (visible.length
+      ? t("{n} margin positions for {asset}.", { n: visible.length, asset: selected })
+      : t("No margin positions."))
+    : assetParam
+      ? t("No margin positions.")
+      : data.rows.length
+        ? t("{n} margin positions across {assets} smart assets.", { n: data.rows.length, assets: data.assetsWithPositions })
+        : t("No margin positions.")
 
   return (
     <div>
-      <div className="space-y-2 border-b border-line px-4 py-3 text-sm text-muted">
-        <p>
-          {data.rows.length
-            ? t("{n} margin positions across {assets} smart assets.", { n: data.rows.length, assets: data.assetsWithPositions })
-            : t("No margin positions.")}
-        </p>
-        {data.failedSymbols.length ? (
-          <p>{t("Could not load positions for {n} smart assets.", { n: data.failedSymbols.length })} {data.failedSymbols.slice(0, 8).join(", ")}{data.failedSymbols.length > 8 ? "…" : ""}</p>
-        ) : null}
-        {data.truncatedSymbols.length ? (
-          <p>{t("Some assets have more than 300 positions; only the first 300 per asset are included.")} {data.truncatedSymbols.join(", ")}</p>
-        ) : null}
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
+        <div className="space-y-2 text-sm text-muted">
+          <p>{countText}</p>
+          {failedSymbols.length ? (
+            <p>{t("Could not load positions for {n} smart assets.", { n: failedSymbols.length })} {failedSymbols.slice(0, 8).join(", ")}{failedSymbols.length > 8 ? "…" : ""}</p>
+          ) : null}
+          {truncatedSymbols.length ? (
+            <p>{t("Some assets have more than 300 positions; only the first 300 per asset are included.")} {truncatedSymbols.join(", ")}</p>
+          ) : null}
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <span className="text-muted">{t("Asset")}</span>
+          <select
+            value={selectValue}
+            aria-label={t("Asset")}
+            onChange={(event) => setAsset(event.target.value)}
+            className="h-9 rounded-lg border border-line bg-card px-2 text-sm text-ink"
+          >
+            <option value="">{t("All assets")}</option>
+            {assets.map((symbol) => (
+              <option key={symbol} value={symbol}>{symbol}</option>
+            ))}
+            {selectValue && !assets.some((symbol) => symbol.toUpperCase() === selectValue.toUpperCase()) ? (
+              <option value={selectValue}>{selectValue}</option>
+            ) : null}
+          </select>
+        </label>
       </div>
       {!rows.length ? <Empty title={t("No margin positions.")} /> : (
         <div className="overflow-x-auto">
@@ -83,6 +135,24 @@ export function SmartAssetRiskTable() {
       )}
     </div>
   )
+}
+
+function uniqueAssetSymbols(rows: RiskPosition[]): string[] {
+  const seen = new Set<string>()
+  const symbols: string[] = []
+  for (const row of rows) {
+    if (seen.has(row.assetSymbol)) continue
+    seen.add(row.assetSymbol)
+    symbols.push(row.assetSymbol)
+  }
+  return symbols.sort((a, b) => a.localeCompare(b))
+}
+
+function matchAssetSymbol(raw: string, rows: RiskPosition[]): string | null {
+  if (!raw) return null
+  const needle = raw.trim()
+  const row = rows.find((item) => item.assetSymbol.toUpperCase() === needle.toUpperCase() || item.assetId === needle)
+  return row?.assetSymbol ?? null
 }
 
 function formatDistance(distance: number | null, t: (text: string) => string): string {

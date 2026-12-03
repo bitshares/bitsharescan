@@ -1278,6 +1278,7 @@ export const zhTW: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "有 {n} 個錨定資產的倉位未能載入。",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "部分資產的倉位超過 300 個，每種資產只列出前 300 個。",
   "{n} margin positions across {assets} smart assets.": "共 {n} 個債倉，來自 {assets} 個錨定資產。",
+  "{n} margin positions for {asset}.": "{asset} 共 {n} 個債倉。",
   "pp": "百分點",
   "Pending fees": "待領取手續費",
   "Pending vested fees": "待歸屬手續費",

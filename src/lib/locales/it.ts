@@ -1218,6 +1218,7 @@ export const it: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "Impossibile caricare le posizioni di {n} smart asset.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "Alcuni asset hanno più di 300 posizioni; per ciascun asset sono mostrate solo le prime 300.",
   "{n} margin positions across {assets} smart assets.": "{n} posizioni a margine su {assets} smart asset.",
+  "{n} margin positions for {asset}.": "{n} posizioni a margine per {asset}.",
   "pp": "p.p.",
   "Pending fees": "Commissioni in sospeso",
   "Pending vested fees": "Commissioni di vesting in sospeso",

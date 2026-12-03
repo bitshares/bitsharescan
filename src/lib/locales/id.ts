@@ -1218,6 +1218,7 @@ export const id: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "Gagal memuat posisi untuk {n} aset cerdas.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "Beberapa aset memiliki lebih dari 300 posisi; hanya 300 pertama per aset yang ditampilkan.",
   "{n} margin positions across {assets} smart assets.": "{n} posisi margin pada {assets} aset cerdas.",
+  "{n} margin positions for {asset}.": "{n} posisi margin untuk {asset}.",
   "pp": "poin persentase",
   "Pending fees": "Biaya tertunda",
   "Pending vested fees": "Biaya vesting tertunda",

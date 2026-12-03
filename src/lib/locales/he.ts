@@ -1218,6 +1218,7 @@ export const he: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "לא ניתן היה לטעון פוזיציות עבור {n} נכסים חכמים.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "לחלק מהנכסים יש יותר מ-300 פוזיציות; מוצגות רק 300 הראשונות לכל נכס.",
   "{n} margin positions across {assets} smart assets.": "{n} פוזיציות מרווח ב-{assets} נכסים חכמים.",
+  "{n} margin positions for {asset}.": "{n} פוזיציות מרווח עבור {asset}.",
   "pp": "נקודות אחוז",
   "Pending fees": "עמלות ממתינות",
   "Pending vested fees": "עמלות וסטינג ממתינות",

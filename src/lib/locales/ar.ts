@@ -1218,6 +1218,7 @@ export const ar: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "تعذر تحميل المراكز لـ {n} من الأصول الذكية.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "بعض الأصول لديها أكثر من 300 مركز؛ يُعرض أول 300 فقط لكل أصل.",
   "{n} margin positions across {assets} smart assets.": "{n} مركز هامش عبر {assets} من الأصول الذكية.",
+  "{n} margin positions for {asset}.": "{n} مركز هامش لـ {asset}.",
   "pp": "نقطة مئوية",
   "Pending fees": "الرسوم المعلقة",
   "Pending vested fees": "رسوم الاستحقاق المعلقة",

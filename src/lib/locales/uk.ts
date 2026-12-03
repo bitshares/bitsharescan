@@ -1218,6 +1218,7 @@ export const uk: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "Не вдалося завантажити позиції для {n} смарт-активів.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "У деяких активів понад 300 позицій; для кожного актива показано лише перші 300.",
   "{n} margin positions across {assets} smart assets.": "{n} маржинальних позицій у {assets} смарт-активах.",
+  "{n} margin positions for {asset}.": "{n} маржинальних позицій для {asset}.",
   "pp": "п.п.",
   "Pending fees": "Очікувані комісії",
   "Pending vested fees": "Очікувані вестингові комісії",

@@ -1278,6 +1278,7 @@ export const ko: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "스마트 자산 {n}개의 포지션을 불러오지 못했습니다.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "일부 자산은 포지션이 300개를 넘습니다. 자산당 처음 300개만 표시합니다.",
   "{n} margin positions across {assets} smart assets.": "스마트 자산 {assets}개에서 마진 포지션 {n}개.",
+  "{n} margin positions for {asset}.": "{asset} 마진 포지션 {n}개.",
   "pp": "퍼센트포인트",
   "Pending fees": "대기 중인 수수료",
   "Pending vested fees": "대기 중인 베스팅 수수료",

@@ -1218,6 +1218,7 @@ export const fa: Record<string, string> = {
   "Could not load positions for {n} smart assets.": "بارگذاری موقعیت‌های {n} دارایی هوشمند ممکن نشد.",
   "Some assets have more than 300 positions; only the first 300 per asset are included.": "برخی دارایی‌ها بیش از ۳۰۰ موقعیت دارند؛ فقط ۳۰۰ مورد اول هر دارایی نمایش داده می‌شود.",
   "{n} margin positions across {assets} smart assets.": "{n} موقعیت مارجین در {assets} دارایی هوشمند.",
+  "{n} margin positions for {asset}.": "{n} موقعیت مارجین برای {asset}.",
   "pp": "واحد درصد",
   "Pending fees": "کارمزدهای معلق",
   "Pending vested fees": "کارمزدهای وستینگ معلق",
