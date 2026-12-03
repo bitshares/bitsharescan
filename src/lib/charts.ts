@@ -10,7 +10,7 @@ import { OPERATIONS } from "./ops.ts"
 
 export type RangeId = "1m" | "6m" | "1y" | "all"
 export type Point = { date: string; value: number }
-export type LineSeries = { id: string; label: string; points: Point[] }
+export type LineSeries = { id: string; label: string; points: Point[]; unit?: string; digits?: number; axis?: "left" | "right" }
 export type RankRow = { key: string; label: string; value: number }
 export type ChartData = {
   points: Point[]
@@ -18,6 +18,7 @@ export type ChartData = {
   bucket: "day" | "month"
   monthlyUnique: boolean
   rows?: RankRow[]
+  rowsTitle?: string
   grid?: number[][]
   updatedAt?: string
 }
@@ -47,6 +48,7 @@ export const CHARTS: ChartDef[] = [
   { id: "active-accounts", category: "Network", title: "Daily active accounts", description: "Accounts that appear in at least one operation that day.", unit: "accounts", digits: 0 },
   { id: "new-accounts", category: "Network", title: "Daily new accounts", description: "Account create operations per day.", unit: "accounts", digits: 0 },
   { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.", unit: "BTS", digits: 2 },
+  { id: "daily-margin-call-fees", category: "Network", title: "Daily margin-call fees / margin-call count", description: "BTS fees charged on margin-call fills (BSIP-74, call orders 1.8.x, collateral in BTS), summed once per fill when the indexed account is the fee payer. The second series is the daily number of distinct margin-call fills, including fills whose fee is not in BTS. Force settlements (1.4.x) are excluded.", unit: "BTS", digits: 2 },
   { id: "transfers", category: "Market Data", title: "Daily transfers", description: "Unique transfer operations per day.", unit: "transfers", digits: 0 },
   { id: "transfer-volume", category: "Market Data", title: "Daily BTS transfer volume", description: "Sum of transfer amounts denominated in BTS, counted once per operation.", unit: "BTS", digits: 0 },
   { id: "fills", category: "Market Data", title: "Daily DEX fills", description: "Unique fill-order operations per day.", unit: "fills", digits: 0 },
@@ -85,12 +87,24 @@ const PAYER = {
   },
 }
 
+// fill_order is always virtual. Older monthly indexes often omit is_virtual, so a
+// term filter on true would drop 2020–2023 margin-call fees. Exclude only explicit false.
+const NOT_REAL = { bool: { must_not: [{ term: { "operation_history.is_virtual": false } }] } }
+
+const MARGIN_CALL = [
+  { term: { operation_type: 4 } },
+  { prefix: { "operation_history.op_object.order_id.keyword": "1.8." } },
+  PAYER,
+  NOT_REAL,
+]
+
 type DayBucket = {
   key_as_string?: string
   ops?: { value?: number }
   blocks?: { value?: number }
   accts?: { value?: number }
   metric?: { value?: number }
+  bts_fee?: { metric?: { value?: number } }
   kinds?: { buckets?: Record<string, { ops?: { value?: number } }> }
 }
 
@@ -561,6 +575,41 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
     )
     return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
+  }
+  if (id === "daily-margin-call-fees") {
+    const [buckets, debt] = await Promise.all([
+      histogram(range, MARGIN_CALL, {
+        bts_fee: {
+          filter: { term: { "operation_history.op_object.fee.asset_id.keyword": "1.3.0" } },
+          aggs: { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
+        },
+        ops: { cardinality: { field: "operation_id_num", ...card } },
+      }),
+      termAgg(
+        range,
+        [...MARGIN_CALL, { term: { "operation_history.op_object.fee.asset_id.keyword": "1.3.0" } }],
+        {
+          rows: {
+            terms: { field: "operation_history.op_object.receives.asset_id.keyword", size: 10, order: { fee: "desc" } },
+            aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } },
+          },
+        },
+      ),
+    ])
+    const feePoints = pointsFrom(buckets, (bucket) => (bucket.bts_fee?.metric?.value ?? 0) / 1e5)
+    const countPoints = pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0)
+    const series: LineSeries[] = [
+      { id: "fees", label: "Margin-call fees (BTS)", points: feePoints, unit: "BTS", digits: 2, axis: "left" },
+      { id: "count", label: "Margin-call fills", points: countPoints, unit: "fills", digits: 0, axis: "right" },
+    ]
+    const debtBuckets = debt.rows?.buckets ?? []
+    await resolveAssets(debtBuckets.map((bucket) => String(bucket.key)))
+    const rows = debtBuckets.map((bucket) => ({
+      key: String(bucket.key),
+      label: assetSymbol(String(bucket.key)),
+      value: (bucket.fee?.value ?? 0) / 1e5,
+    }))
+    return { ...finish(range, feePoints, series), rows, rowsTitle: "BTS margin-call fees by debt asset" }
   }
   if (id === "transfer-volume") {
     const buckets = await histogram(

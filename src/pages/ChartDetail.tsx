@@ -23,6 +23,7 @@ export default function ChartDetail() {
   const [range, setRange] = useState<RangeId>("1y")
   const [points, setPoints] = useState<Point[] | null>(null)
   const [rows, setRows] = useState<RankRow[] | null>(null)
+  const [rowsTitle, setRowsTitle] = useState<string | null>(null)
   const [grid, setGrid] = useState<number[][] | null>(null)
   const [series, setSeries] = useState<LineSeries[] | null>(null)
   const [shown, setShown] = useState<string[]>([])
@@ -60,6 +61,7 @@ export default function ChartDetail() {
         if (stop) return
         setPoints(data.points)
         setRows(data.rows ?? null)
+        setRowsTitle(data.rowsTitle ?? null)
         setGrid(data.grid ?? null)
         setSeries(data.series ?? null)
         setBucket(data.bucket)
@@ -179,6 +181,13 @@ export default function ChartDetail() {
           <AreaChart series={sliced} digits={chart.digits} bucket={bucket} onZoom={(start, end) => setZoom([start, end])} />
         </>
       ) : null}
+      {view === "line" && rows?.length ? (
+        <div className="mt-6">
+          <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t(rowsTitle || "Breakdown")}</h2>
+          {range === "all" ? <p className="mb-3 text-sm text-muted">{t("All uses the past year.")}</p> : null}
+          <RankView chartId={chart.id} view="rank" rows={rows} digits={chart.digits} unit={chart.unit === "core" ? coreSymbol() : chart.unit} />
+        </div>
+      ) : null}
       {isPrice && (sliced[0]?.points.length || points?.length) ? (
         <PriceTable points={sliced[0]?.points ?? points ?? []} digits={chart.digits} />
       ) : null}
@@ -255,7 +264,7 @@ function RankView({ chartId, view, rows, grid, digits, unit }: { chartId: string
 
 function rowLink(chartId: string, row: RankRow, t: (text: string) => string) {
   if (chartId === "top-accounts" || chartId === "registrars") return <AccountLink id={row.label} />
-  if (chartId === "top-assets") return <Link to={`/asset/${row.label}`} className="text-link">{row.label}</Link>
+  if (chartId === "top-assets" || chartId === "daily-margin-call-fees") return <Link to={`/asset/${row.label}`} className="text-link">{row.label}</Link>
   return t(row.label)
 }
 
@@ -317,25 +326,42 @@ function PriceTable({ points, digits }: { points: Point[]; digits: number }) {
   )
 }
 
+function seriesDigits(row: LineSeries, fallback: number) {
+  return row.digits ?? fallback
+}
+
+function formatSeriesValue(row: LineSeries, value: number, fallback: number) {
+  const digits = seriesDigits(row, fallback)
+  const text = digits ? formatDecimal(value, digits) : formatInt(Math.round(value))
+  return row.unit ? `${text} ${row.unit}` : text
+}
+
 function ChartSummary({ series, digits, bucket }: { series: LineSeries[]; digits: number; bucket: "day" | "month" }) {
   useTimeMode()
   const { t } = useI18n()
-  const row = series[0]
-  const points = row?.points ?? []
-  if (points.length < 2) return null
-  const latest = points.at(-1)!
-  let high = points[0]!
-  let low = points[0]!
-  for (const point of points) {
-    if (point.value > high.value) high = point
-    if (point.value < low.value) low = point
-  }
-  const text = (value: number) => (digits ? formatDecimal(value, digits) : formatInt(Math.round(value)))
+  const stats = series.flatMap((row) => {
+    const points = row.points
+    if (points.length < 2) return []
+    const latest = points.at(-1)!
+    let high = points[0]!
+    let low = points[0]!
+    for (const point of points) {
+      if (point.value > high.value) high = point
+      if (point.value < low.value) low = point
+    }
+    return [{ row, latest, high, low }]
+  })
+  if (!stats.length) return null
   return (
-    <div className="mb-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-muted">
-      <span>{t("Latest {value}", { value: text(latest.value) })}</span>
-      <span>{t("Highest {value} on {date}", { value: text(high.value), date: dated(high.date, bucket) })}</span>
-      <span>{t("Lowest {value} on {date}", { value: text(low.value), date: dated(low.date, bucket) })}</span>
+    <div className="mb-3 flex flex-col gap-1 text-sm text-muted">
+      {stats.map(({ row, latest, high, low }) => (
+        <div key={row.id} className="flex flex-wrap gap-x-6 gap-y-1">
+          {series.length > 1 ? <span className="font-medium text-ink">{t(row.label)}</span> : null}
+          <span>{t("Latest {value}", { value: formatSeriesValue(row, latest.value, digits) })}</span>
+          <span>{t("Highest {value} on {date}", { value: formatSeriesValue(row, high.value, digits), date: dated(high.date, bucket) })}</span>
+          <span>{t("Lowest {value} on {date}", { value: formatSeriesValue(row, low.value, digits), date: dated(low.date, bucket) })}</span>
+        </div>
+      ))}
     </div>
   )
 }
@@ -394,22 +420,36 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
   const base = series[0]?.points ?? []
   if (base.length < 2) return <p className="text-sm text-muted">{t("No chart data")}</p>
   const height = 340
-  const pad = { l: 56, r: 16, t: 16, b: 32 }
+  const leftRows = series.filter((row) => row.axis !== "right")
+  const rightRows = series.filter((row) => row.axis === "right")
+  const dual = leftRows.length > 0 && rightRows.length > 0
+  const pad = { l: 56, r: dual ? 52 : 16, t: 16, b: 32 }
   const innerW = width - pad.l - pad.r
   const innerH = height - pad.t - pad.b
-  const values = series.flatMap((row) => row.points.map((point) => point.value))
-  const hi = Math.max(...values)
-  const lo = Math.min(...values)
-  const cushion = hi === lo ? Math.abs(hi) * 0.08 || 1 : (hi - lo) * 0.08
-  const min = lo > 0 && lo > hi * 0.35 ? lo - cushion : 0
-  const max = hi + cushion
-  const span = Math.max(max - min, 1e-9)
+  function axisScale(rows: LineSeries[]) {
+    const values = rows.flatMap((row) => row.points.map((point) => point.value))
+    if (!values.length) return { min: 0, span: 1, digits, yAt: (_value: number) => pad.t + innerH }
+    const hi = Math.max(...values)
+    const lo = Math.min(...values)
+    const cushion = hi === lo ? Math.abs(hi) * 0.08 || 1 : (hi - lo) * 0.08
+    const min = lo > 0 && lo > hi * 0.35 ? lo - cushion : 0
+    const max = hi + cushion
+    const span = Math.max(max - min, 1e-9)
+    return {
+      min,
+      span,
+      digits: rows[0] ? seriesDigits(rows[0], digits) : digits,
+      yAt: (value: number) => pad.t + innerH - ((value - min) / span) * innerH,
+    }
+  }
+  const left = axisScale(dual ? leftRows : series)
+  const right = dual ? axisScale(rightRows) : left
   const xAt = (index: number) => pad.l + (index / (base.length - 1)) * innerW
-  const yAt = (value: number) => pad.t + innerH - ((value - min) / span) * innerH
-  const paths = series.map((row) => linePath(row.points, xAt, yAt, innerW))
+  const yFor = (row: LineSeries) => (dual && row.axis === "right" ? right.yAt : left.yAt)
+  const paths = series.map((row) => linePath(row.points, xAt, yFor(row), innerW))
   const area = `${paths[0]} L${xAt(base.length - 1).toFixed(1)},${(pad.t + innerH).toFixed(1)} L${xAt(0).toFixed(1)},${(pad.t + innerH).toFixed(1)} Z`
   const strokeWidth = base.length > 500 ? 1.25 : 2
-  const yTicks = Array.from({ length: 5 }, (_, index) => min + (span * index) / 4)
+  const yTicks = (scale: { min: number; span: number }) => Array.from({ length: 5 }, (_, index) => scale.min + (scale.span * index) / 4)
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => Math.round(fraction * (base.length - 1)))
 
   function indexAt(clientX: number, svg: SVGSVGElement) {
@@ -435,12 +475,17 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
           setDrag(null)
         }}
       >
-        {yTicks.map((tick) => (
-          <g key={tick}>
-            <line x1={pad.l} x2={width - pad.r} y1={yAt(tick)} y2={yAt(tick)} stroke="var(--color-line)" />
-            <text x={pad.l - 8} y={yAt(tick) + 4} fontSize="11" fill="var(--color-muted)" textAnchor="end">{formatTick(tick, digits)}</text>
+        {yTicks(left).map((tick) => (
+          <g key={`l-${tick}`}>
+            <line x1={pad.l} x2={width - pad.r} y1={left.yAt(tick)} y2={left.yAt(tick)} stroke="var(--color-line)" />
+            <text x={pad.l - 8} y={left.yAt(tick) + 4} fontSize="11" fill={dual ? COLORS[0] : "var(--color-muted)"} textAnchor="end">{formatTick(tick, left.digits)}</text>
           </g>
         ))}
+        {dual ? yTicks(right).map((tick) => (
+          <g key={`r-${tick}`}>
+            <text x={width - pad.r + 8} y={right.yAt(tick) + 4} fontSize="11" fill={COLORS[1]} textAnchor="start">{formatTick(tick, right.digits)}</text>
+          </g>
+        )) : null}
         <path d={area} fill="var(--color-link)" opacity="0.12" />
         {paths.map((path, index) => (
           <path key={series[index]?.id ?? index} d={path} fill="none" stroke={COLORS[index % COLORS.length]} strokeWidth={strokeWidth} />
@@ -454,7 +499,7 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
         <div className="pointer-events-none absolute right-4 top-3 rounded-md border border-line bg-card px-2 py-1 text-xs text-ink shadow">
           <div className="text-muted">{dated(base[hover]?.date ?? "", bucket)}</div>
           {series.map((row) => (
-            <div key={row.id}>{t(row.label || "Value")}: {digits ? formatDecimal(row.points[hover]?.value ?? 0, digits) : formatInt(Math.round(row.points[hover]?.value ?? 0))}</div>
+            <div key={row.id}>{t(row.label || "Value")}: {formatSeriesValue(row, row.points[hover]?.value ?? 0, digits)}</div>
           ))}
         </div>
       ) : null}
