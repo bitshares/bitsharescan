@@ -37,12 +37,12 @@ export default function CreditOfferDetail() {
             <KeyValue rows={[
               { label: "Lender", value: <AccountLink id={offer.owner_account} /> },
               { label: "Asset", value: <Link className={linkClass} to={`/asset/${assetSymbol(offer.asset_type)}`}>{assetSymbol(offer.asset_type)}</Link> },
-              { label: "Available", value: `${formatRaw(offer.current_balance, asset?.precision ?? 5)} of ${formatRaw(offer.total_balance, asset?.precision ?? 5)}` },
+              { label: "Available", value: t("{current} of {total}", { current: formatRaw(offer.current_balance, asset?.precision ?? 5), total: formatRaw(offer.total_balance, asset?.precision ?? 5) }) },
               { label: "Fee rate", value: feeRatePercent(offer.fee_rate) },
               { label: "Minimum deal", value: formatRaw(offer.min_deal_amount, asset?.precision ?? 5) },
               { label: "Maximum term", value: formatDuration(offer.max_duration_seconds) },
               { label: "Auto disable", value: <TimeDetail time={offer.auto_disable_time} /> },
-              { label: "Allowed borrowers", value: borrowerIds(offer).length ? borrowerIds(offer).map((account) => <span key={account} className="me-3"><AccountLink id={account} /></span>) : "Anyone" },
+              { label: "Allowed borrowers", value: borrowerIds(offer).length ? borrowerIds(offer).map((account) => <span key={account} className="me-3"><AccountLink id={account} /></span>) : t("Anyone") },
               { label: "Collateral", value: offer.acceptable_collateral?.length ? (
                 <ul className="space-y-0.5">
                   {offer.acceptable_collateral.map(([assetId, rate]) => {
@@ -57,10 +57,10 @@ export default function CreditOfferDetail() {
                     )
                   })}
                 </ul>
-              ) : "None listed" },
+              ) : t("None listed") },
             ]} />
           </Panel>
-          <Panel title={`Deals from this offer (${query.data.deals.length})`}>
+          <Panel title={t("Deals from this offer ({n})", { n: query.data.deals.length })}>
             {query.data.deals.length ? (
               <div className="overflow-x-auto">
                 <table className="w-full text-start text-sm">

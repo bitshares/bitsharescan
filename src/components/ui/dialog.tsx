@@ -2,6 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { X } from "lucide-react"
 import type { ComponentProps, ReactNode } from "react"
 import { cn } from "../../lib/utils.ts"
+import { useI18n } from "../../lib/i18n.tsx"
 
 export function Dialog(props: ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root {...props} />
@@ -22,6 +23,7 @@ export function DialogContent({
   title: string
   description?: string
 }) {
+  const { t } = useI18n()
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[#08131f]/40 black:bg-black/70" />
@@ -38,7 +40,7 @@ export function DialogContent({
               <DialogPrimitive.Description className="mt-1 text-sm text-muted">{description}</DialogPrimitive.Description>
             ) : null}
           </div>
-          <DialogPrimitive.Close className="rounded-md p-1 text-muted hover:bg-canvas hover:text-ink" aria-label="Close">
+          <DialogPrimitive.Close className="rounded-md p-1 text-muted hover:bg-canvas hover:text-ink" aria-label={t("Close")}>
             <X className="h-4 w-4" />
           </DialogPrimitive.Close>
         </div>
