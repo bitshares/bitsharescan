@@ -163,7 +163,8 @@ export function poolTvlTable(pools: Pool[], precision: (assetId: string) => numb
     const other = btsSide === "a" ? pool.asset_b : pool.asset_a
     const btsAmount = toFloat(btsSide === "a" ? pool.balance_a : pool.balance_b, 5)
     const otherAmount = toFloat(btsSide === "a" ? pool.balance_b : pool.balance_a, precision(other))
-    if (!(btsAmount > 0) || !(otherAmount > 0)) continue
+    // Very shallow BTS pools give unreliable prices.
+    if (!(btsAmount >= 1000) || !(otherAmount > 0)) continue
     const known = btsPerAsset.get(other)
     if (!known || btsAmount > known.depth) btsPerAsset.set(other, { price: btsAmount / otherAmount, depth: btsAmount })
   }
