@@ -91,6 +91,7 @@ export type PoolEvent = {
   opType: number
   body: Record<string, unknown>
   result: unknown
+  resultWhich?: number
 }
 
 async function loadAll<T extends { id: string }>(method: string): Promise<T[]> {
@@ -328,11 +329,14 @@ export async function fetchPoolHistory(id: string, limit = 30): Promise<PoolEven
       opType: Number(row.op_type ?? wrapped?.op?.[0] ?? -1),
       body: wrapped?.op?.[1] ?? {},
       result: wrapped?.result?.[1],
+      resultWhich: Number(wrapped?.result?.[0] ?? 0),
     }
   })
   const accounts = new Set<string>()
   const assets = new Set<string>()
   for (const event of events) {
+    const received = (event.result as { received?: unknown } | undefined)?.received
+    if (Array.isArray(received)) for (const item of received as Amount[]) if (item?.asset_id) assets.add(item.asset_id)
     for (const value of Object.values(event.body)) {
       if (typeof value === "string" && /^1\.2\.\d+$/.test(value)) accounts.add(value)
       const amount = value as Amount

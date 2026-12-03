@@ -5,7 +5,8 @@ import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolHi
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
 import { compactNumber, compactUsd, formatDecimal, formatRaw, protocolPercent } from "../lib/format.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
-import { summarizeBits } from "../lib/ops.ts"
+import { opSummaryBits } from "../lib/ops.ts"
+import type { OpView } from "../lib/ops.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
@@ -81,7 +82,7 @@ export default function PoolDetail() {
                         <td className="px-4 py-3 text-muted"><TimeAgo time={event.time} /></td>
                         <td className="px-4 py-3"><TypeBadge type={event.opType} /></td>
                         <td className="px-4 py-3"><AccountLink id={typeof event.body.account === "string" ? event.body.account : ""} /></td>
-                        <td className="px-4 py-3"><SummaryBits bits={summarizeBits(event.opType, event.body)} /></td>
+                        <td className="px-4 py-3"><SummaryBits bits={opSummaryBits({ type: event.opType, body: event.body, result: event.result == null ? undefined : { which: event.resultWhich, data: event.result } } as OpView)} /></td>
                       </tr>
                     ))}
                   </tbody>
