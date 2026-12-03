@@ -1259,4 +1259,12 @@ export const ko: Record<string, string> = {
   "removed the owner approval of {name}": "{name}의 오너 권한 승인을 철회했습니다",
   "{who} repaid {amount} on credit deal {deal} · credit fee {fee}": "{who}이(가) 신용 계약 {deal}에서 {amount} 상환 · 신용 수수료 {fee}",
   "{who} repaid {amount} to flash fund {fund} · fund fee {fee}": "{who}이(가) 플래시 펀드 {fund}에 {amount} 상환 · 펀드 수수료 {fee}",
+  "Smart asset risk": "스마트 자산 리스크",
+  "Smart asset": "스마트 자산",
+  "Distance to margin-call line": "마진콜 선까지 거리",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "스마트 자산 전체의 마진 포지션을 마진콜 선에 가까운 순으로 나열합니다. 거리는 담보 비율에서 해당 포지션의 MCR을 뺀 값입니다.",
+  "Could not load positions for {n} smart assets.": "스마트 자산 {n}개의 포지션을 불러오지 못했습니다.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "일부 자산은 포지션이 300개를 넘습니다. 자산당 처음 300개만 표시합니다.",
+  "{n} margin positions across {assets} smart assets.": "스마트 자산 {assets}개에서 마진 포지션 {n}개.",
+  "pp": "퍼센트포인트",
 }

@@ -1199,4 +1199,12 @@ export const tr: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "Akıllı varlık riski",
+  "Smart asset": "Akıllı varlık",
+  "Distance to margin-call line": "Teminat çağrı çizgisine uzaklık",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Tüm akıllı varlıklardaki teminat pozisyonları, teminat çağrı çizgisine en yakın olanlar önce. Uzaklık, teminat oranından pozisyonun MCR’sinin çıkarılmasıdır.",
+  "Could not load positions for {n} smart assets.": "{n} akıllı varlığın pozisyonları yüklenemedi.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "Bazı varlıklarda 300’den fazla pozisyon var; varlık başına yalnızca ilk 300 gösterilir.",
+  "{n} margin positions across {assets} smart assets.": "{assets} akıllı varlıkta {n} teminat pozisyonu.",
+  "pp": "yüzde puan",
 }

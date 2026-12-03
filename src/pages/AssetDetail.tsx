@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
-import { fetchAssetPage, globallySettled, individuallySettled, priceText, settled } from "../lib/assetPage.ts"
+import { fetchAssetPage, formatCallPrice, formatCollateralRatio, globallySettled, individuallySettled, priceText, settled } from "../lib/assetPage.ts"
 import type { AssetPageData, CallRow } from "../lib/assetPage.ts"
 import { assetSymbol, flagNames, peekAsset, resolveAccounts, supplyShare } from "../lib/directory.ts"
 import { FormatTime } from "../components/Now.tsx"
@@ -318,7 +318,7 @@ function Positions({ data }: { data: AssetPageData }) {
               <td className="px-4 py-2"><AccountLink id={row.borrower} /></td>
               <td className="px-4 py-2 text-end font-mono tabular-nums">{formatRaw(row.debt, data.asset.precision)} {data.asset.symbol}</td>
               <td className="px-4 py-2 text-end font-mono tabular-nums">{formatRaw(row.collateral, collPrec)} {assetSymbol(backing)}</td>
-              <td className="px-4 py-2 text-end font-mono tabular-nums">{row.ratio == null ? "—" : `${(row.ratio * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`}</td>
+              <td className="px-4 py-2 text-end font-mono tabular-nums">{formatCollateralRatio(row.ratio)}</td>
               <td className="px-4 py-2">{formatCallPrice(row.callPrice, assetSymbol(backing), data.asset.symbol)}</td>
             </tr>
           ))}
@@ -341,11 +341,6 @@ function compareCalls(a: CallRow, b: CallRow, sort: PositionSort): number {
   const av = asBig(sort.key === "debt" ? a.debt : a.collateral)
   const bv = asBig(sort.key === "debt" ? b.debt : b.collateral)
   return (av > bv ? 1 : av < bv ? -1 : 0) * dir
-}
-
-function formatCallPrice(value: number | null, collateral: string, debt: string): string {
-  if (value == null || !Number.isFinite(value) || !collateral) return "—"
-  return `1 ${collateral} = ${value.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${debt}`
 }
 
 function SortHead({ label, active, dir, align, onClick }: { label: string; active: boolean; dir: "asc" | "desc"; align: "left" | "right"; onClick: () => void }) {

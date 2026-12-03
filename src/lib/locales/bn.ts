@@ -1199,4 +1199,12 @@ export const bn: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "স্মার্ট অ্যাসেট ঝুঁকি",
+  "Smart asset": "স্মার্ট অ্যাসেট",
+  "Distance to margin-call line": "মার্জিন কল রেখা পর্যন্ত দূরত্ব",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "সব স্মার্ট অ্যাসেটের মার্জিন পজিশন, মার্জিন কল রেখার সবচেয়ে কাছেরগুলো আগে। দূরত্ব হলো জামানত অনুপাত বিয়োগ সেই পজিশনের MCR।",
+  "Could not load positions for {n} smart assets.": "{n}টি স্মার্ট অ্যাসেটের পজিশন লোড করা যায়নি।",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "কিছু অ্যাসেটে ৩০০টির বেশি পজিশন আছে; প্রতি অ্যাসেটে শুধু প্রথম ৩০০টি দেখানো হয়।",
+  "{n} margin positions across {assets} smart assets.": "{assets}টি স্মার্ট অ্যাসেটে {n}টি মার্জিন পজিশন।",
+  "pp": "শতাংশ পয়েন্ট",
 }

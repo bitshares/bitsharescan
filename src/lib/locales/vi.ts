@@ -1199,4 +1199,12 @@ export const vi: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "Rủi ro tài sản neo",
+  "Smart asset": "Tài sản neo",
+  "Distance to margin-call line": "Khoảng cách tới ngưỡng gọi ký quỹ",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Danh sách vị thế ký quỹ trên các tài sản neo, xếp gần ngưỡng gọi ký quỹ trước. Khoảng cách bằng tỷ lệ thế chấp trừ MCR của vị thế.",
+  "Could not load positions for {n} smart assets.": "Không tải được vị thế của {n} tài sản neo.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "Một số tài sản có hơn 300 vị thế; mỗi tài sản chỉ hiện 300 vị thế đầu.",
+  "{n} margin positions across {assets} smart assets.": "{n} vị thế ký quỹ trên {assets} tài sản neo.",
+  "pp": "điểm phần trăm",
 }

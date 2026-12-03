@@ -1259,4 +1259,12 @@ export const ru: Record<string, string> = {
   "removed the owner approval of {name}": "отозвал(а) одобрение прав владельца от {name}",
   "{who} repaid {amount} on credit deal {deal} · credit fee {fee}": "{who} погасил(а) {amount} по кредитной сделке {deal} · кредитная комиссия {fee}",
   "{who} repaid {amount} to flash fund {fund} · fund fee {fee}": "{who} вернул(а) {amount} во флеш-фонд {fund} · комиссия фонда {fee}",
+  "Smart asset risk": "Риск смарт-активов",
+  "Smart asset": "Смарт-актив",
+  "Distance to margin-call line": "Расстояние до линии маржин-колла",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Маржинальные позиции по всем смарт-активам, сначала ближайшие к линии маржин-колла. Расстояние — коэффициент обеспечения минус MCR позиции.",
+  "Could not load positions for {n} smart assets.": "Не удалось загрузить позиции по {n} смарт-активам.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "У некоторых активов больше 300 позиций; для каждого актива показаны только первые 300.",
+  "{n} margin positions across {assets} smart assets.": "{n} маржинальных позиций по {assets} смарт-активам.",
+  "pp": "п.п.",
 }

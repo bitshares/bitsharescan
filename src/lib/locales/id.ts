@@ -1199,4 +1199,12 @@ export const id: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "Risiko aset cerdas",
+  "Smart asset": "Aset cerdas",
+  "Distance to margin-call line": "Jarak ke garis margin call",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Posisi margin di seluruh aset cerdas, yang paling dekat ke garis margin call didahulukan. Jarak adalah rasio agunan dikurangi MCR posisi tersebut.",
+  "Could not load positions for {n} smart assets.": "Gagal memuat posisi untuk {n} aset cerdas.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "Beberapa aset memiliki lebih dari 300 posisi; hanya 300 pertama per aset yang ditampilkan.",
+  "{n} margin positions across {assets} smart assets.": "{n} posisi margin pada {assets} aset cerdas.",
+  "pp": "poin persentase",
 }

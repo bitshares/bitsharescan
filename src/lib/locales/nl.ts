@@ -1199,4 +1199,12 @@ export const nl: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "Risico van smart assets",
+  "Smart asset": "Smart asset",
+  "Distance to margin-call line": "Afstand tot de margin-call-lijn",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Marginposities van alle smart assets, eerst die het dichtst bij de margin-call-lijn liggen. De afstand is de onderpandratio minus de MCR van die positie.",
+  "Could not load positions for {n} smart assets.": "Posities voor {n} smart assets konden niet worden geladen.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "Sommige assets hebben meer dan 300 posities; per asset worden alleen de eerste 300 getoond.",
+  "{n} margin positions across {assets} smart assets.": "{n} marginposities over {assets} smart assets.",
+  "pp": "procentpunt",
 }

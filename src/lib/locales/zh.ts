@@ -1259,4 +1259,12 @@ export const zh: Record<string, string> = {
   "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "每笔操作的 BTS 网络手续费只计一次，且只在索引账户是付费者时计入。不含订单成交市场费等虚拟操作。",
   "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.": "核心资产网络手续费按操作只计一次（不含虚拟操作），且只在索引账户是付费者时计入。全部范围使用过去一年。",
   "{current} of {total}": "{current} / {total}",
+  "Smart asset risk": "锚定资产风险",
+  "Smart asset": "锚定资产",
+  "Distance to margin-call line": "距离强平线",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "跨锚定资产的债仓列表，按距离强平线由近到远排列。距离等于抵押率减去该仓位的维持抵押率（MCR）。",
+  "Could not load positions for {n} smart assets.": "有 {n} 个锚定资产的仓位未能加载。",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "部分资产的仓位超过 300 个，每种资产只列出前 300 个。",
+  "{n} margin positions across {assets} smart assets.": "共 {n} 个债仓，来自 {assets} 个锚定资产。",
+  "pp": "百分点",
 }

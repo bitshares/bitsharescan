@@ -1199,4 +1199,12 @@ export const he: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "סיכון נכסים חכמים",
+  "Smart asset": "נכס חכם",
+  "Distance to margin-call line": "מרחק מקו מרג'ין קול",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "פוזיציות מרווח בכל הנכסים החכמים, הקרובות ביותר לקו מרג'ין קול מופיעות תחילה. המרחק הוא יחס הבטוחה פחות ה-MCR של הפוזיציה.",
+  "Could not load positions for {n} smart assets.": "לא ניתן היה לטעון פוזיציות עבור {n} נכסים חכמים.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "לחלק מהנכסים יש יותר מ-300 פוזיציות; מוצגות רק 300 הראשונות לכל נכס.",
+  "{n} margin positions across {assets} smart assets.": "{n} פוזיציות מרווח ב-{assets} נכסים חכמים.",
+  "pp": "נקודות אחוז",
 }

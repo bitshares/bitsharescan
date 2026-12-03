@@ -1199,4 +1199,12 @@ export const fa: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "ریسک دارایی هوشمند",
+  "Smart asset": "دارایی هوشمند",
+  "Distance to margin-call line": "فاصله تا خط مارجین کال",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "موقعیت‌های مارجین همه دارایی‌های هوشمند، نزدیک‌ترین‌ها به خط مارجین کال در ابتدا. فاصله برابر نسبت وثیقه منهای MCR همان موقعیت است.",
+  "Could not load positions for {n} smart assets.": "بارگذاری موقعیت‌های {n} دارایی هوشمند ممکن نشد.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "برخی دارایی‌ها بیش از ۳۰۰ موقعیت دارند؛ فقط ۳۰۰ مورد اول هر دارایی نمایش داده می‌شود.",
+  "{n} margin positions across {assets} smart assets.": "{n} موقعیت مارجین در {assets} دارایی هوشمند.",
+  "pp": "واحد درصد",
 }

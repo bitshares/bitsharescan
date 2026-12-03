@@ -1199,4 +1199,12 @@ export const ur: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "سمارٹ اثاثہ کا خطرہ",
+  "Smart asset": "سمارٹ اثاثہ",
+  "Distance to margin-call line": "مارجن کال لائن تک فاصلہ",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "تمام سمارٹ اثاثوں کی مارجن پوزیشنیں، مارجن کال لائن کے قریب ترین پہلے آتی ہیں۔ فاصلہ کولیٹرل تناسب منفی اس پوزیشن کا MCR ہے۔",
+  "Could not load positions for {n} smart assets.": "{n} سمارٹ اثاثوں کی پوزیشنیں لوڈ نہیں ہو سکیں۔",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "کچھ اثاثوں میں 300 سے زیادہ پوزیشنیں ہیں؛ ہر اثاثے کی صرف پہلی 300 دکھائی گئی ہیں۔",
+  "{n} margin positions across {assets} smart assets.": "{assets} سمارٹ اثاثوں میں {n} مارجن پوزیشنیں۔",
+  "pp": "فیصد پوائنٹ",
 }

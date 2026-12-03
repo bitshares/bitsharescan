@@ -1199,4 +1199,12 @@ export const ar: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "مخاطر الأصول الذكية",
+  "Smart asset": "أصل ذكي",
+  "Distance to margin-call line": "المسافة إلى خط نداء الهامش",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "مراكز الهامش عبر الأصول الذكية، الأقرب إلى خط نداء الهامش أولاً. المسافة هي نسبة الضمان مطروحًا منها معدل الضمان الأدنى للمركز.",
+  "Could not load positions for {n} smart assets.": "تعذر تحميل المراكز لـ {n} من الأصول الذكية.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "بعض الأصول لديها أكثر من 300 مركز؛ يُعرض أول 300 فقط لكل أصل.",
+  "{n} margin positions across {assets} smart assets.": "{n} مركز هامش عبر {assets} من الأصول الذكية.",
+  "pp": "نقطة مئوية",
 }

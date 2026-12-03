@@ -28,6 +28,8 @@ export type AssetDynamic = {
 }
 
 export type BitAsset = {
+  id?: string
+  asset_id?: string
   feeds?: Array<[string, [string, Feed]]>
   current_feed?: Feed
   median_feed?: Feed
@@ -64,6 +66,8 @@ export type CallRow = {
   /** Debt asset per 1 unit of collateral at the call threshold. */
   callPrice: number | null
   ratio: number | null
+  /** Maintenance or target collateral ratio used for the call price, as a multiple (1.75 = 175%). */
+  mcr: number | null
 }
 
 export type SettleRow = {
@@ -147,10 +151,44 @@ export function priceText(price: Price | undefined): string {
 }
 
 /** Collateral ratios on the chain use 1,000 = 100%. */
-function ratioScale(value: unknown): number | null {
+export function ratioScale(value: unknown): number | null {
   const n = Number(value)
   if (!Number.isFinite(n) || n <= 0) return null
   return n / 1000
+}
+
+export function formatCollateralRatio(ratio: number | null): string {
+  if (ratio == null || !Number.isFinite(ratio)) return "—"
+  return `${(ratio * 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}%`
+}
+
+/** 1 unit of collateral at the price that would put this position on the margin-call line. */
+export function formatCallPrice(value: number | null, collateral: string, debt: string): string {
+  if (value == null || !Number.isFinite(value) || !collateral) return "—"
+  return `1 ${collateral} = ${value.toLocaleString("en-US", { maximumFractionDigits: 8 })} ${debt}`
+}
+
+export function mapCallOrder(
+  row: Record<string, unknown>,
+  params: { debtPrec: number; collPrec: number; feedRate: number | null; feedMcr: number | null },
+): CallRow {
+  const collateral = (row.collateral as string | number) ?? 0
+  const debt = (row.debt as string | number) ?? 0
+  const coll = toFloat(collateral, params.collPrec)
+  const debtFloat = toFloat(debt, params.debtPrec)
+  const ratio = params.feedRate && debtFloat ? coll / (debtFloat * params.feedRate) : null
+  const target = ratioScale(row.target_collateral_ratio)
+  const mcr = target ?? params.feedMcr
+  const callPrice = mcr != null && coll > 0 && debtFloat > 0 ? (debtFloat * mcr) / coll : null
+  return {
+    id: String(row.id ?? ""),
+    borrower: String(row.borrower ?? ""),
+    collateral,
+    debt,
+    callPrice,
+    ratio,
+    mcr,
+  }
 }
 
 export function settled(price: Price | undefined): boolean {
@@ -209,24 +247,8 @@ export async function fetchAssetPage(idOrSymbol: string): Promise<AssetPageData>
   const collPrec = peekAsset(backing)?.precision ?? 5
   const feedRate = priceRate(bitasset?.current_feed?.settlement_price)
   const feedMcr = ratioScale(bitasset?.current_feed?.maintenance_collateral_ratio)
-  const callRows = (calls ?? []).map((row) => {
-    const collateral = (row.collateral as string | number) ?? 0
-    const debt = (row.debt as string | number) ?? 0
-    const coll = toFloat(collateral, collPrec)
-    const debtFloat = toFloat(debt, debtPrec)
-    const ratio = feedRate && debtFloat ? coll / (debtFloat * feedRate) : null
-    const target = ratioScale(row.target_collateral_ratio)
-    const mcr = target ?? feedMcr
-    const callPrice = mcr != null && coll > 0 && debtFloat > 0 ? (debtFloat * mcr) / coll : null
-    return {
-      id: String(row.id ?? ""),
-      borrower: String(row.borrower ?? ""),
-      collateral,
-      debt,
-      callPrice,
-      ratio,
-    }
-  }).sort((a, b) => (a.ratio ?? Number.POSITIVE_INFINITY) - (b.ratio ?? Number.POSITIVE_INFINITY))
+  const callRows = (calls ?? []).map((row) => mapCallOrder(row, { debtPrec, collPrec, feedRate, feedMcr }))
+    .sort((a, b) => (a.ratio ?? Number.POSITIVE_INFINITY) - (b.ratio ?? Number.POSITIVE_INFINITY))
 
   const settleRows = (settles ?? []).map((row) => {
     const balance = row.balance as Amount | undefined

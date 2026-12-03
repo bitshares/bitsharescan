@@ -1199,4 +1199,12 @@ export const de: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Smart asset risk": "Smart-Asset-Risiko",
+  "Smart asset": "Smart Asset",
+  "Distance to margin-call line": "Abstand zur Margin-Call-Linie",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "Margin-Positionen aller Smart Assets, zuerst die der Margin-Call-Linie am nächsten. Der Abstand ist die Besicherungsquote minus der MCR der Position.",
+  "Could not load positions for {n} smart assets.": "Positionen für {n} Smart Assets konnten nicht geladen werden.",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "Einige Assets haben mehr als 300 Positionen; je Asset werden nur die ersten 300 angezeigt.",
+  "{n} margin positions across {assets} smart assets.": "{n} Margin-Positionen über {assets} Smart Assets.",
+  "pp": "Pp.",
 }

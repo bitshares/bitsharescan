@@ -1259,4 +1259,12 @@ export const ja: Record<string, string> = {
   "removed the owner approval of {name}": "{name} のオーナー権限の承認を取り消しました",
   "{who} repaid {amount} on credit deal {deal} · credit fee {fee}": "{who} がクレジット契約 {deal} で {amount} を返済 · クレジット手数料 {fee}",
   "{who} repaid {amount} to flash fund {fund} · fund fee {fee}": "{who} がフラッシュファンド {fund} に {amount} を返済 · ファンド手数料 {fee}",
+  "Smart asset risk": "スマート資産リスク",
+  "Smart asset": "スマート資産",
+  "Distance to margin-call line": "強制決済ラインまでの距離",
+  "Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.": "スマート資産を横断した証拠金ポジションです。強制決済ラインに近い順に並びます。距離は担保比率からそのポジションのMCRを引いた値です。",
+  "Could not load positions for {n} smart assets.": "{n} 件のスマート資産のポジションを読み込めませんでした。",
+  "Some assets have more than 300 positions; only the first 300 per asset are included.": "一部の資産はポジションが300件を超えます。資産ごとに先頭300件のみ表示します。",
+  "{n} margin positions across {assets} smart assets.": "{assets} 件のスマート資産で {n} 件の証拠金ポジション。",
+  "pp": "ポイント",
 }
