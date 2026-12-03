@@ -13,6 +13,59 @@ export type OpPage = {
   rows: OpView[]
   total: number
   relation: "eq" | "gte"
+  /** The total comes from an approximate distinct count. */
+  approx?: boolean
+}
+
+const PAYER_ONCE = {
+  script: {
+    script: {
+      source:
+        "doc['operation_history.fee_payer.keyword'].size()!=0 && doc['account_history.account.keyword'].size()!=0 && doc['operation_history.fee_payer.keyword'].value==doc['account_history.account.keyword'].value",
+    },
+  },
+}
+
+type TrxBucket = { key: string; doc_count: number; fees?: { buckets?: Array<{ key: string; s?: { value?: number } }> } }
+
+/** Operation count and summed fee per transaction. The index holds one document per account, so only the fee payer's copy counts. */
+async function annotateTransactions(rows: OpView[], index: string): Promise<void> {
+  const ids = [...new Set(rows.map((row) => row.trxId).filter(Boolean))]
+  if (!ids.length) return
+  const data = await esSearch<never>(index, {
+    size: 0,
+    track_total_hits: false,
+    query: {
+      bool: {
+        filter: [
+          { terms: { "block_data.trx_id.keyword": ids } },
+          { term: { "operation_history.is_virtual": false } },
+          PAYER_ONCE,
+        ],
+      },
+    },
+    aggs: {
+      trx: {
+        terms: { field: "block_data.trx_id.keyword", size: ids.length },
+        aggs: {
+          fees: {
+            terms: { field: "operation_history.op_object.fee.asset_id.keyword", size: 5 },
+            aggs: { s: { sum: { field: "operation_history.op_object.fee.amount" } } },
+          },
+        },
+      },
+    },
+  })
+  const buckets = ((data.aggregations as unknown as { trx?: { buckets?: TrxBucket[] } } | undefined)?.trx?.buckets) ?? []
+  const byId = new Map(buckets.map((bucket) => [bucket.key, bucket]))
+  for (const row of rows) {
+    const bucket = byId.get(row.trxId)
+    if (!bucket || bucket.doc_count < 2) continue
+    row.trxOpCount = bucket.doc_count
+    const fees = bucket.fees?.buckets ?? []
+    // Only a single fee asset can be summed honestly.
+    if (fees.length === 1 && fees[0]?.s?.value != null) row.trxFee = { amount: String(Math.round(fees[0].s.value)), asset_id: fees[0].key }
+  }
 }
 
 type EsOp = Parameters<typeof toOpView>[0]
@@ -99,28 +152,34 @@ function operationTypeFilter(types: number[]): Record<string, unknown> | null {
   return { terms: { operation_type: unique } }
 }
 
-export async function fetchLatestTransactions(limit: number, page = 1, types: number[] = []): Promise<OpPage> {
+export async function fetchLatestTransactions(limit: number, page = 1, types: number[] = [], withTotal = true): Promise<OpPage> {
   const end = new Date()
   const start = new Date(end.getTime() - 3 * 86400000)
   const typeFilter = operationTypeFilter(types)
-  const data = await esSearch<EsOp>(monthIndexes(start, end), {
+  const index = monthIndexes(start, end)
+  const data = await esSearch<EsOp>(index, {
     from: (page - 1) * limit,
     size: limit,
-    track_total_hits: true,
+    track_total_hits: false,
     sort: [{ "block_data.block_time": "desc" }, { operation_id_num: "desc" }],
     query: {
       bool: {
-        filter: [{ term: { "operation_history.is_virtual": false } }, ...(typeFilter ? [typeFilter] : [])],
+        filter: [
+          { term: { "operation_history.is_virtual": false } },
+          { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
+          ...(typeFilter ? [typeFilter] : []),
+        ],
         must_not: [{ term: { "block_data.trx_id.keyword": "" } }],
       },
     },
     collapse: { field: "block_data.trx_id.keyword" },
+    ...(withTotal ? { aggs: { trx_count: { cardinality: { field: "block_data.trx_id.keyword", precision_threshold: 40000 } } } } : {}),
     _source: SOURCE,
   })
   const rows = dedupeOps(rowsFrom(data))
-  await hydrateOps(rows)
-  const total = esTotal(data)
-  return { rows, total: total.value, relation: total.relation }
+  await Promise.all([hydrateOps(rows), annotateTransactions(rows, index).catch(() => undefined)])
+  const count = Number((data.aggregations as { trx_count?: { value?: number } } | undefined)?.trx_count?.value ?? 0)
+  return { rows, total: count, relation: "eq", approx: count > 40000 }
 }
 
 export async function fetchLatestOperations(limit: number, page = 1, types: number[] = []): Promise<OpPage> {
@@ -130,16 +189,24 @@ export async function fetchLatestOperations(limit: number, page = 1, types: numb
   const data = await esSearch<EsOp>(monthIndexes(start, end), {
     from: (page - 1) * limit,
     size: limit,
-    track_total_hits: true,
+    track_total_hits: false,
     sort: [{ "block_data.block_time": "desc" }, { operation_id_num: "desc" }],
-    query: typeFilter ? { bool: { filter: [typeFilter] } } : { match_all: {} },
+    query: {
+      bool: {
+        filter: [
+          { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
+          ...(typeFilter ? [typeFilter] : []),
+        ],
+      },
+    },
     collapse: { field: "operation_id_num" },
+    aggs: { op_count: { cardinality: { field: "operation_id_num", precision_threshold: 40000 } } },
     _source: SOURCE,
   })
   const rows = dedupeOps(rowsFrom(data))
   await hydrateOps(rows)
-  const total = esTotal(data)
-  return { rows, total: total.value, relation: total.relation }
+  const count = Number((data.aggregations as { op_count?: { value?: number } } | undefined)?.op_count?.value ?? 0)
+  return { rows, total: count, relation: "eq", approx: count > 40000 }
 }
 
 export async function fetchAccountOps(

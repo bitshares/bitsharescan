@@ -59,7 +59,7 @@ export default function Home() {
           const nums = Array.from({ length: 6 }, (_, index) => next.head_block_number - index).filter((num) => num > 0)
           const [nextBlocks, nextTxs] = await Promise.all([
             fetchBlocks(nums),
-            fetchLatestTransactions(6, 1).catch((err: unknown) => {
+            fetchLatestTransactions(6, 1, [], false).catch((err: unknown) => {
               if (!stop) setTxError(cleanError(err))
               return null
             }),
@@ -356,6 +356,7 @@ export default function Home() {
                     {/* Names never shrink below their own width (the link caps long ones with an ellipsis); the summary wraps to up to two lines instead of clipping. */}
                     <span className="mt-1.5 flex min-w-0 flex-wrap items-start gap-x-2 gap-y-0.5 text-[13px] leading-5">
                       <TypeBadge type={tx.type} virtual={tx.virtual} />
+                      {tx.trxOpCount && tx.trxOpCount > 1 ? <span className="shrink-0 text-xs text-muted">{t("{n} operations in this transaction", { n: tx.trxOpCount })}</span> : null}
                       <span className="max-w-full shrink-0"><AccountLink id={tx.feePayer} /></span>
                       <span className="line-clamp-2 min-w-0 basis-44 flex-1 break-words text-ink"><OpSummary op={tx} /></span>
                     </span>

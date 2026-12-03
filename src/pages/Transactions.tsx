@@ -97,7 +97,7 @@ export default function Transactions() {
               page={page}
               hasPrev={page > 1}
               hasNext={Boolean(query.data && query.data.rows.length === PAGE_SIZE)}
-              totalLabel={query.data ? `${formatInt(query.data.total)}${query.data.relation === "gte" ? "+" : ""} indexed rows` : undefined}
+              totalLabel={query.data ? `${query.data.approx ? "≈" : ""}${formatInt(query.data.total)} ${view === "ops" ? t("operations") : t("transactions")} · ${t("last 3 days")}` : undefined}
               onPage={(next) => {
                 const copy = new URLSearchParams(params)
                 copy.set("page", String(next))

@@ -391,6 +391,9 @@ export function OpTable({ rows }: { rows: OpView[] }) {
               </td>
               <td className="px-3 py-3">
                 <TypeBadge type={op.type} virtual={op.virtual} />
+                {op.trxOpCount && op.trxOpCount > 1 ? (
+                  <div className="mt-1 text-xs text-muted">{t("{n} operations in this transaction", { n: op.trxOpCount })}</div>
+                ) : null}
               </td>
               <td className="px-3 py-3">
                 {op.blockNum ? (
@@ -409,7 +412,8 @@ export function OpTable({ rows }: { rows: OpView[] }) {
               </td>
               <td className="min-w-[14rem] max-w-[22rem] break-words px-3 py-3 text-ink"><OpSummary op={op} /></td>
               <td className="min-w-[8.5rem] whitespace-nowrap px-3 py-3">
-                <AmountView value={op.fee} />
+                <AmountView value={op.trxFee ?? op.fee} />
+                {op.trxFee ? <div className="text-xs text-muted">{t("total")}</div> : null}
               </td>
             </tr>
           ))}

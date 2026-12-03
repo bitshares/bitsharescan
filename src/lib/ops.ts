@@ -33,6 +33,9 @@ export type OpView = {
   opInTrx: number
   feePayer: string
   fee?: Amount
+  /** Transaction list rows only: how many operations the whole transaction holds and their summed core-asset fee. */
+  trxOpCount?: number
+  trxFee?: Amount
   body: Record<string, unknown>
   result?: OpResult
 }
