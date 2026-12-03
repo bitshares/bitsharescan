@@ -226,20 +226,35 @@ export async function searchTxIdPrefix(prefix: string, limit = 5): Promise<strin
   }
 }
 
+/**
+ * Every operation matching `query`, once per operation. The index holds one document per
+ * (operation, account), so documents are collapsed on operation_id_num and paged until exhausted.
+ */
+async function fetchAllOps(index: string, query: unknown): Promise<OpView[]> {
+  const PAGE = 500
+  const rows: OpView[] = []
+  for (let from = 0; from + PAGE <= MAX_RESULT_WINDOW; from += PAGE) {
+    const data = await esSearch<EsOp>(index, {
+      from,
+      size: PAGE,
+      query,
+      sort: [{ operation_id_num: "asc" }],
+      collapse: { field: "operation_id_num" },
+      _source: SOURCE,
+    })
+    const count = data.hits?.hits?.length ?? 0
+    rows.push(...rowsFrom(data))
+    if (count < PAGE) break
+  }
+  return rows
+}
+
 export async function fetchTransactionOps(trxId: string): Promise<OpView[]> {
   const id = trxId.toLowerCase().replace(/^0x/, "")
   const query = { term: { "block_data.trx_id": id } }
-  const sort = [{ operation_id_num: "asc" }]
-  let data = await esSearch<EsOp>(monthIndex(new Date()), {
-    size: 100,
-    query,
-    sort,
-    _source: SOURCE,
-  })
-  if (!data.hits?.hits?.length) {
-    data = await esSearch<EsOp>(allOpIndexes(), { size: 100, query, sort, _source: SOURCE })
-  }
-  const rows = dedupeOps(rowsFrom(data))
+  let data = await fetchAllOps(monthIndex(new Date()), query)
+  if (!data.length) data = await fetchAllOps(allOpIndexes(), query)
+  const rows = dedupeOps(data)
   await hydrateOps(rows)
   return rows
 }
@@ -267,13 +282,7 @@ export async function fetchOperation(opId: string): Promise<OpView[]> {
 
 export async function fetchBlockOps(blockNum: number, blockTime: string): Promise<OpView[]> {
   const when = Number.isFinite(parseChainTime(blockTime)) ? new Date(parseChainTime(blockTime)) : new Date()
-  const data = await esSearch<EsOp>(monthIndex(when), {
-    size: 400,
-    query: { term: { "block_data.block_num": blockNum } },
-    sort: [{ operation_id_num: "asc" }],
-    _source: SOURCE,
-  })
-  const rows = dedupeOps(rowsFrom(data))
+  const rows = dedupeOps(await fetchAllOps(monthIndex(when), { term: { "block_data.block_num": blockNum } }))
   await hydrateOps(rows)
   return rows
 }
