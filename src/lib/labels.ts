@@ -44,6 +44,23 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "aex-bts-withdrawal-wallet", id: "1.2.454190", tags: [exchange("AEX")] },
   { name: "polo-wallet-03", id: "1.2.1830666", tags: [exchange("Poloniex")] },
   { name: "mxccom", id: "1.2.1720172", tags: [exchange("MEXC")] },
+  { name: "binance", id: "1.2.431279", tags: [exchange("Binance")] },
+  { name: "binance-bts-1", id: "1.2.463816", tags: [exchange("Binance")] },
+  { name: "binance-bitshares-tss1", id: "1.2.1819140", tags: [exchange("Binance")] },
+  { name: "bittrex", id: "1.2.2343", tags: [exchange("Bittrex")] },
+  { name: "bittrex-deposit", id: "1.2.22583", tags: [exchange("Bittrex")] },
+  { name: "hitbtc", id: "1.2.433239", tags: [exchange("HitBTC")] },
+  { name: "hitbtc-exchange", id: "1.2.891852", tags: [exchange("HitBTC")] },
+  { name: "coinex", id: "1.2.467667", tags: [exchange("CoinEx")] },
+  { name: "coinex-deposit", id: "1.2.1788982", tags: [exchange("CoinEx")] },
+  { name: "coinex-hot", id: "1.2.1788979", tags: [exchange("CoinEx")] },
+  { name: "coinex-bts-11", id: "1.2.1828369", tags: [exchange("CoinEx")] },
+  { name: "coinex-bts-22", id: "1.2.1828370", tags: [exchange("CoinEx")] },
+  { name: "huobi", id: "1.2.535", tags: [exchange("Huobi")] },
+  { name: "huobi-pro", id: "1.2.813676", tags: [exchange("Huobi")] },
+  { name: "huobi-bts-withdrawal", id: "1.2.813681", tags: [exchange("Huobi")] },
+  { name: "indodax-cold", id: "1.2.1704337", tags: [exchange("Indodax")] },
+  { name: "bitcoinindonesia", id: "1.2.35250", tags: [exchange("Indodax")] },
 ]
 
 const staticByKey = new Map<string, AccountTag[]>()
