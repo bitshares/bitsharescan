@@ -1293,4 +1293,13 @@ export const ko: Record<string, string> = {
   "Claimed this period": "이번 기간 청구액",
   "No open HTLCs from or to this account.": "이 계정의 열린 HTLC가 없습니다.",
   "No withdraw permissions given or received by this account.": "이 계정이 부여하거나 받은 출금 권한이 없습니다.",
+  "Participants": "참여자",
+  "Rank": "순위",
+  "Txn Count": "트랜잭션 수",
+  "% Fees": "수수료 비율",
+  "Top {shown} participants (from a total of {n} participants)": "상위 {shown}명 참여자(총 {n}명)",
+  "{n} participants": "{n}명의 참여자",
+  "{n} participant": "{n}명의 참여자",
+  "This block has no participants.": "이 블록에는 참여자가 없습니다.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "이 블록의 서명된 트랜잭션에서 수수료를 지불한 계정입니다. 가상 작업은 포함되지 않습니다. 다른 자산으로 지불한 수수료는 해당 유형의 표준 BTS 수수료로 계산합니다(≈ 표시).",
 }

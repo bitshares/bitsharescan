@@ -1233,4 +1233,13 @@ export const uk: Record<string, string> = {
   "Claimed this period": "Знято за період",
   "No open HTLCs from or to this account.": "Цей акаунт не має відкритих HTLC.",
   "No withdraw permissions given or received by this account.": "Цей акаунт не надавав і не отримував дозволів на зняття.",
+  "Participants": "Учасники",
+  "Rank": "Місце",
+  "Txn Count": "Кількість транзакцій",
+  "% Fees": "Частка комісій",
+  "Top {shown} participants (from a total of {n} participants)": "Топ-{shown} учасників (з {n})",
+  "{n} participants": "{n} учасників",
+  "{n} participant": "{n} учасник",
+  "This block has no participants.": "У цьому блоці немає учасників.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Рахунки, що сплатили комісії підписаних транзакцій цього блоку. Віртуальні операції не враховуються. Комісія, сплачена іншим активом, враховується як стандартна комісія BTS для цього типу (позначено ≈).",
 }

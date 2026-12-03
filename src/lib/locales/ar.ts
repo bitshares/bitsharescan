@@ -1233,4 +1233,13 @@ export const ar: Record<string, string> = {
   "Claimed this period": "المسحوب في هذه الفترة",
   "No open HTLCs from or to this account.": "لا توجد HTLC مفتوحة لهذا الحساب.",
   "No withdraw permissions given or received by this account.": "لا توجد أذونات سحب ممنوحة أو مستلمة لهذا الحساب.",
+  "Participants": "المشاركون",
+  "Rank": "الترتيب",
+  "Txn Count": "عدد المعاملات",
+  "% Fees": "نسبة الرسوم",
+  "Top {shown} participants (from a total of {n} participants)": "أبرز {shown} مشاركين (من أصل {n} مشاركًا)",
+  "{n} participants": "{n} مشاركون",
+  "{n} participant": "{n} مشارك",
+  "This block has no participants.": "لا يوجد مشاركون في هذا الكتلة.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "حسابات دافعي رسوم المعاملات الموقّعة في هذا الكتلة. لا تُحتسب العمليات الافتراضية. العملية المدفوعة بأصل آخر تُحتسب برسوم BTS القياسية لنوعها (معلّمة ≈).",
 }

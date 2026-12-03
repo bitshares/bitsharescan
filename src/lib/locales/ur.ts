@@ -1233,4 +1233,13 @@ export const ur: Record<string, string> = {
   "Claimed this period": "اس مدت میں نکالا گیا",
   "No open HTLCs from or to this account.": "اس اکاؤنٹ کا کوئی کھلا HTLC نہیں ہے۔",
   "No withdraw permissions given or received by this account.": "اس اکاؤنٹ نے کوئی نکالنے کی اجازت نہ دی ہے نہ پائی ہے۔",
+  "Participants": "شرکاء",
+  "Rank": "درجہ",
+  "Txn Count": "لین دین کی تعداد",
+  "% Fees": "فیس کا حصہ",
+  "Top {shown} participants (from a total of {n} participants)": "سرفہرست {shown} شرکاء (کل {n} میں سے)",
+  "{n} participants": "{n} شرکاء",
+  "{n} participant": "{n} شریک",
+  "This block has no participants.": "اس بلاک میں کوئی شریک نہیں ہے۔",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "اس بلاک کی دستخط شدہ لین دین کی فیس ادا کرنے والے اکاؤنٹس۔ ورچوئل آپریشن شامل نہیں۔ کسی اور اثاثے میں ادا کی گئی فیس اس قسم کی معیاری BTS فیس کے طور پر گنی جاتی ہے (≈ نشان)۔",
 }

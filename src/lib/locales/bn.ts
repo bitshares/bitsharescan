@@ -1233,4 +1233,13 @@ export const bn: Record<string, string> = {
   "Claimed this period": "এই মেয়াদে উত্তোলিত",
   "No open HTLCs from or to this account.": "এই অ্যাকাউন্টের কোনো খোলা HTLC নেই।",
   "No withdraw permissions given or received by this account.": "এই অ্যাকাউন্ট কোনো উত্তোলনের অনুমতি দেয়নি বা পায়নি।",
+  "Participants": "অংশগ্রহণকারী",
+  "Rank": "র‍্যাঙ্ক",
+  "Txn Count": "লেনদেনের সংখ্যা",
+  "% Fees": "ফির অংশ",
+  "Top {shown} participants (from a total of {n} participants)": "শীর্ষ {shown} অংশগ্রহণকারী (মোট {n} জনের মধ্যে)",
+  "{n} participants": "{n} অংশগ্রহণকারী",
+  "{n} participant": "{n} অংশগ্রহণকারী",
+  "This block has no participants.": "এই ব্লকে কোনো অংশগ্রহণকারী নেই।",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "এই ব্লকের স্বাক্ষরিত লেনদেনের ফি প্রদানকারী অ্যাকাউন্ট। ভার্চুয়াল অপারেশন ধরা হয় না। অন্য সম্পদে দেওয়া ফি সেই ধরনের মানক BTS ফি হিসেবে গণনা হয় (≈ চিহ্নিত)।",
 }

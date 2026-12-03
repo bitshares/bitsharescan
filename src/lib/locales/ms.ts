@@ -1233,4 +1233,13 @@ export const ms: Record<string, string> = {
   "Claimed this period": "Dituntut tempoh ini",
   "No open HTLCs from or to this account.": "Akaun ini tiada HTLC terbuka.",
   "No withdraw permissions given or received by this account.": "Akaun ini tidak memberi atau menerima kebenaran pengeluaran.",
+  "Participants": "Peserta",
+  "Rank": "Kedudukan",
+  "Txn Count": "Bilangan txn",
+  "% Fees": "% yuran",
+  "Top {shown} participants (from a total of {n} participants)": "{shown} peserta teratas (daripada jumlah {n} peserta)",
+  "{n} participants": "{n} peserta",
+  "{n} participant": "{n} peserta",
+  "This block has no participants.": "Blok ini tiada peserta.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Akaun yang membayar yuran transaksi bertandatangan dalam blok ini. Operasi maya tidak disertakan. Yuran yang dibayar dengan aset lain dikira sebagai yuran BTS standard jenis itu (ditandai ≈).",
 }

@@ -1293,4 +1293,13 @@ export const ja: Record<string, string> = {
   "Claimed this period": "今期の引き出し済み",
   "No open HTLCs from or to this account.": "このアカウントに未決済の HTLC はありません。",
   "No withdraw permissions given or received by this account.": "このアカウントが付与または受領した引き出し権限はありません。",
+  "Participants": "参加者",
+  "Rank": "順位",
+  "Txn Count": "トランザクション数",
+  "% Fees": "手数料比率",
+  "Top {shown} participants (from a total of {n} participants)": "上位 {shown} 参加者（全 {n} 名）",
+  "{n} participants": "{n} 名の参加者",
+  "{n} participant": "{n} 名の参加者",
+  "This block has no participants.": "このブロックには参加者がいません。",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "このブロックの署名済みトランザクションの手数料支払いアカウントです。仮想オペレーションは含みません。別資産で支払われた手数料は、その種類の標準 BTS 手数料として計上します（≈ 表示）。",
 }

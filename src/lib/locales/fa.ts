@@ -1233,4 +1233,13 @@ export const fa: Record<string, string> = {
   "Claimed this period": "برداشت‌شده در این دوره",
   "No open HTLCs from or to this account.": "این حساب HTLC باز ندارد.",
   "No withdraw permissions given or received by this account.": "این حساب مجوز برداشتی نداده یا دریافت نکرده است.",
+  "Participants": "مشارکت‌کنندگان",
+  "Rank": "رتبه",
+  "Txn Count": "تعداد تراکنش",
+  "% Fees": "سهم کارمزد",
+  "Top {shown} participants (from a total of {n} participants)": "{shown} مشارکت‌کننده برتر (از مجموع {n} مشارکت‌کننده)",
+  "{n} participants": "{n} مشارکت‌کننده",
+  "{n} participant": "{n} مشارکت‌کننده",
+  "This block has no participants.": "این بلوک مشارکتی ندارد.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "حساب‌های پرداخت‌کننده کارمزد تراکنش‌های امضاشده این بلوک. عملیات مجازی لحاظ نمی‌شود. کارمزد پرداخت‌شده با دارایی دیگر برابر کارمزد استاندارد BTS همان نوع شمرده می‌شود (با ≈).",
 }

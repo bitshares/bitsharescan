@@ -1233,4 +1233,13 @@ export const vi: Record<string, string> = {
   "Claimed this period": "Đã rút trong kỳ này",
   "No open HTLCs from or to this account.": "Tài khoản này không có HTLC đang mở.",
   "No withdraw permissions given or received by this account.": "Tài khoản này không cấp hoặc nhận quyền rút tiền nào.",
+  "Participants": "Người tham gia",
+  "Rank": "Hạng",
+  "Txn Count": "Số giao dịch",
+  "% Fees": "% phí",
+  "Top {shown} participants (from a total of {n} participants)": "Top {shown} người tham gia (tổng {n} người)",
+  "{n} participants": "{n} người tham gia",
+  "{n} participant": "{n} người tham gia",
+  "This block has no participants.": "Khối này không có người tham gia.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Các tài khoản trả phí của giao dịch đã ký trong khối này. Không gồm thao tác ảo. Phí trả bằng tài sản khác được tính theo phí BTS chuẩn của loại thao tác (đánh dấu ≈).",
 }

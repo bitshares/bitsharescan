@@ -1233,4 +1233,13 @@ export const he: Record<string, string> = {
   "Claimed this period": "נמשך בתקופה זו",
   "No open HTLCs from or to this account.": "לחשבון זה אין HTLC פתוחים.",
   "No withdraw permissions given or received by this account.": "חשבון זה לא העניק ולא קיבל הרשאות משיכה.",
+  "Participants": "משתתפים",
+  "Rank": "דירוג",
+  "Txn Count": "מספר עסקאות",
+  "% Fees": "שיעור עמלות",
+  "Top {shown} participants (from a total of {n} participants)": "{shown} המשתתפים המובילים (מתוך {n} משתתפים)",
+  "{n} participants": "{n} משתתפים",
+  "{n} participant": "{n} משתתף",
+  "This block has no participants.": "בלוק זה אינו כולל משתתפים.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "החשבונות ששילמו את עמלות העסקאות החתומות בבלוק זה. פעולות וירטואליות אינן נכללות. עמלה ששולמה בנכס אחר נספרת לפי עמלת BTS התקנית של הסוג (מסומנת ≈).",
 }

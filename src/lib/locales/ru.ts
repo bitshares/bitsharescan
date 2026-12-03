@@ -1293,4 +1293,13 @@ export const ru: Record<string, string> = {
   "Claimed this period": "Снято за период",
   "No open HTLCs from or to this account.": "У этого аккаунта нет открытых HTLC.",
   "No withdraw permissions given or received by this account.": "У этого аккаунта нет выданных или полученных разрешений на снятие.",
+  "Participants": "Участники",
+  "Rank": "Место",
+  "Txn Count": "Кол-во транзакций",
+  "% Fees": "Доля комиссий",
+  "Top {shown} participants (from a total of {n} participants)": "Топ-{shown} участников (из {n})",
+  "{n} participants": "{n} участников",
+  "{n} participant": "{n} участник",
+  "This block has no participants.": "В этом блоке нет участников.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Счета, оплатившие комиссии подписанных транзакций в этом блоке. Виртуальные операции не учитываются. Комиссия, уплаченная другим активом, учитывается как стандартная комиссия BTS для этого типа (отмечено ≈).",
 }

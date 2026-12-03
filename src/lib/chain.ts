@@ -257,6 +257,62 @@ export async function feeTotalsForOps(
   return { feeCore: total, feeConverted: others.length > 0, paid }
 }
 
+export type BlockParticipant = {
+  account: string
+  txCount: number
+  feeCore: bigint
+  feeConverted: boolean
+  /** Share of the block's BTS-equivalent signed-transaction fees, 0–1. */
+  feeShare: number
+}
+
+/** Fee-paying accounts of signed transactions in a block, using the same BTS-equivalent fees as Total fees. */
+export async function blockParticipants(
+  transactions: Array<{ index: number; ops: Array<{ type: number; virtual?: boolean; feePayer: string; fee?: Amount; body: Record<string, unknown> }> }>,
+  blockFeeCore: bigint,
+): Promise<BlockParticipant[]> {
+  type Acc = { account: string; txs: Set<number>; core: bigint; others: PaidOp[] }
+  const byAccount = new Map<string, Acc>()
+  for (const tx of transactions) {
+    for (const op of tx.ops) {
+      if (op.virtual) continue
+      const account = op.feePayer
+      if (!account) continue
+      let row = byAccount.get(account)
+      if (!row) {
+        row = { account, txs: new Set(), core: 0n, others: [] }
+        byAccount.set(account, row)
+      }
+      row.txs.add(tx.index)
+      const fee = op.fee
+      if (!fee?.asset_id) continue
+      if (fee.asset_id === CORE_ID) row.core += asBig(fee.amount)
+      else row.others.push({ type: op.type, body: op.body })
+    }
+  }
+  const needs = [...byAccount.values()].some((row) => row.others.length)
+  const schedule = needs ? await feeSchedule().catch(() => null) : null
+  const total = blockFeeCore > 0n ? Number(blockFeeCore) : 0
+  const rows: BlockParticipant[] = []
+  for (const row of byAccount.values()) {
+    let feeCore = row.core
+    if (schedule) for (const op of row.others) feeCore += requiredCoreFee(schedule, op)
+    rows.push({
+      account: row.account,
+      txCount: row.txs.size,
+      feeCore,
+      feeConverted: row.others.length > 0,
+      feeShare: total > 0 ? Number(feeCore) / total : 0,
+    })
+  }
+  rows.sort((a, b) => {
+    if (a.feeCore !== b.feeCore) return a.feeCore > b.feeCore ? -1 : 1
+    if (a.txCount !== b.txCount) return b.txCount - a.txCount
+    return a.account.localeCompare(b.account)
+  })
+  return rows
+}
+
 export async function fetchBlocks(nums: number[]): Promise<BlockRow[]> {
   const blocks = await pool(nums, 6, async (num) => {
     try {

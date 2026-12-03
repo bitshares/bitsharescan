@@ -19,18 +19,21 @@ import {
   TypeBadge,
 } from "../components/widgets.tsx"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
-import { blockFeeText, fetchBlock, fetchDynamic, signedOpsForBlock } from "../lib/chain.ts"
+import { blockFeeText, blockParticipants, fetchBlock, fetchDynamic, signedOpsForBlock, type BlockParticipant } from "../lib/chain.ts"
 import { formatInt, shortHash } from "../lib/format.ts"
 import { fetchBlockOps } from "../lib/history.ts"
 import { cn, linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
-const BLOCK_TABS = ["overview", "transactions", "virtuals"] as const
+const BLOCK_TABS = ["overview", "transactions", "virtuals", "participants"] as const
 type BlockTab = (typeof BLOCK_TABS)[number]
 
 const PILL =
   "rounded-lg border-0 px-3 py-1.5 text-sm font-medium text-muted hover:bg-line/50 hover:text-ink data-[state=active]:bg-link data-[state=active]:text-white data-[state=active]:hover:bg-link"
+
+const PARTICIPANT_LIMIT = 100
+const MEDAL_COLORS = ["#E4B22A", "#9AA3B2", "#C67B3A"] as const
 
 function parseTab(value: string | null): BlockTab {
   return BLOCK_TABS.includes(value as BlockTab) ? (value as BlockTab) : "overview"
@@ -55,7 +58,8 @@ export default function BlockDetail() {
     if (!block) throw new Error(t("Block {n} was not found.", { n: formatInt(blockNum) }))
     const esOps = await fetchBlockOps(blockNum, block.time).catch(() => [])
     const grouped = await signedOpsForBlock(block, esOps)
-    return { block, dgp, esOps, grouped }
+    const participants = await blockParticipants(grouped.transactions, block.feeCore)
+    return { block, dgp, esOps, grouped, participants }
   }, [blockNum])
 
   const data = query.data
@@ -105,6 +109,7 @@ export default function BlockDetail() {
                 ["overview", t("Overview")],
                 ["transactions", t("Transactions")],
                 ["virtuals", t("Virtual operations")],
+                ["participants", t("Participants")],
               ] as const).map(([value, label]) => (
                 <TabsTrigger key={value} value={value} className={PILL}>{label}</TabsTrigger>
               ))}
@@ -198,6 +203,9 @@ export default function BlockDetail() {
                 <p className="px-4 py-8 text-center text-sm text-muted">{t("This block has no virtual operations.")}</p>
               )}
             </TabsContent>
+            <TabsContent value="participants" className="pt-0">
+              <ParticipantsTable rows={data.participants} />
+            </TabsContent>
           </Tabs>
         </Panel>
       ) : null}
@@ -219,6 +227,71 @@ function BlockStep({ to, label, disabledLabel, dir }: { to?: string; label: stri
     <Link to={to} className={cn(base, "bg-card text-ink hover:border-link hover:text-link")} title={label} aria-label={label}>
       <Icon className="h-4 w-4 rtl:rotate-180" />
     </Link>
+  )
+}
+
+function formatFeeShare(share: number): string {
+  if (!Number.isFinite(share) || share <= 0) return "0%"
+  const pct = share * 100
+  if (pct > 0 && pct < 0.001) return "<0.001%"
+  return `${pct.toFixed(3)}%`
+}
+
+function RankCell({ rank }: { rank: number }) {
+  if (rank > 3) return <span className="font-mono tabular-nums text-muted">{formatInt(rank)}</span>
+  const fill = MEDAL_COLORS[rank - 1]
+  return (
+    <span className="inline-flex items-center gap-2" title={`#${rank}`}>
+      <svg viewBox="0 0 24 24" className="h-5 w-5 shrink-0" aria-hidden>
+        <path d="M7.5 3.25h3.2l.95 5.1-2.55 1.55L7.5 3.25zm9 0h-3.2l-.95 5.1 2.55 1.55 1.6-6.65z" fill={fill} />
+        <circle cx="12" cy="15.25" r="6.1" fill={fill} />
+        <circle cx="12" cy="15.25" r="4.15" fill="none" stroke="rgba(255,255,255,0.55)" strokeWidth="1.15" />
+      </svg>
+      <span className="font-mono tabular-nums text-ink">{formatInt(rank)}</span>
+    </span>
+  )
+}
+
+function ParticipantsTable({ rows }: { rows: BlockParticipant[] }) {
+  const { t } = useI18n()
+  if (!rows.length) {
+    return <p className="px-4 py-8 text-center text-sm text-muted">{t("This block has no participants.")}</p>
+  }
+  const shown = rows.slice(0, PARTICIPANT_LIMIT)
+  const title = rows.length > PARTICIPANT_LIMIT
+    ? t("Top {shown} participants (from a total of {n} participants)", { shown: formatInt(PARTICIPANT_LIMIT), n: formatInt(rows.length) })
+    : t(rows.length === 1 ? "{n} participant" : "{n} participants", { n: formatInt(rows.length) })
+  return (
+    <div>
+      <div className="flex flex-col gap-1 border-b border-line px-4 py-3">
+        <h2 className="text-sm font-medium text-ink">{title}</h2>
+        <p className="text-xs text-muted">{t("Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).")}</p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[640px] text-start text-sm">
+          <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
+            <tr>
+              <th className="px-4 py-2.5 font-medium">{t("Rank")}</th>
+              <th className="px-4 py-2.5 font-medium">{t("Participants")}</th>
+              <th className="px-4 py-2.5 text-end font-medium">{t("Txn Count")}</th>
+              <th className="px-4 py-2.5 text-end font-medium">{t("% Fees")}</th>
+              <th className="px-4 py-2.5 text-end font-medium">{t("Fee")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {shown.map((row, index) => (
+              <tr key={row.account} className="hover:bg-row">
+                <td className="px-4 py-3"><RankCell rank={index + 1} /></td>
+                <td className="px-4 py-3"><AccountLink id={row.account} /></td>
+                <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.txCount)}</td>
+                <td className="px-4 py-3 text-end font-mono tabular-nums">{formatFeeShare(row.feeShare)}</td>
+                <td className="px-4 py-3 text-end font-mono tabular-nums">{blockFeeText(row)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
   )
 }
 

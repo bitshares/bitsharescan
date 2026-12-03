@@ -1233,4 +1233,13 @@ export const fr: Record<string, string> = {
   "Claimed this period": "Retiré sur la période",
   "No open HTLCs from or to this account.": "Ce compte n’a aucun HTLC ouvert.",
   "No withdraw permissions given or received by this account.": "Ce compte n’a ni accordé ni reçu d’autorisation de retrait.",
+  "Participants": "Participants",
+  "Rank": "Rang",
+  "Txn Count": "Nombre de tx",
+  "% Fees": "% des frais",
+  "Top {shown} participants (from a total of {n} participants)": "{shown} premiers participants (sur un total de {n} participants)",
+  "{n} participants": "{n} participants",
+  "{n} participant": "{n} participant",
+  "This block has no participants.": "Ce bloc n’a aucun participant.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Comptes ayant payé les frais des transactions signées de ce bloc. Les opérations virtuelles sont exclues. Un frais payé dans un autre actif compte le frais BTS standard de son type (marqué ≈).",
 }

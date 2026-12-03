@@ -1293,4 +1293,13 @@ export const zh: Record<string, string> = {
   "Claimed this period": "本期已提取",
   "No open HTLCs from or to this account.": "该账户没有未结的 HTLC（作为发起方或接收方）。",
   "No withdraw permissions given or received by this account.": "该账户没有给出或收到的提款权限。",
+  "Participants": "参与者",
+  "Rank": "排名",
+  "Txn Count": "交易数",
+  "% Fees": "手续费占比",
+  "Top {shown} participants (from a total of {n} participants)": "前 {shown} 名参与者（共 {n} 名）",
+  "{n} participants": "{n} 名参与者",
+  "{n} participant": "{n} 名参与者",
+  "This block has no participants.": "该区块没有参与者。",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "本区块已签名交易的手续费支付账户。不含虚拟操作。以其他资产支付的操作，按该类型的标准 BTS 手续费计入（标有 ≈）。",
 }

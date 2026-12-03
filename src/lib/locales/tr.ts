@@ -1233,4 +1233,13 @@ export const tr: Record<string, string> = {
   "Claimed this period": "Bu dönemde çekilen",
   "No open HTLCs from or to this account.": "Bu hesabın açık HTLC’si yok.",
   "No withdraw permissions given or received by this account.": "Bu hesap çekim izni vermemiş veya almamış.",
+  "Participants": "Katılımcılar",
+  "Rank": "Sıra",
+  "Txn Count": "İşlem sayısı",
+  "% Fees": "Ücret payı",
+  "Top {shown} participants (from a total of {n} participants)": "İlk {shown} katılımcı (toplam {n} katılımcı)",
+  "{n} participants": "{n} katılımcı",
+  "{n} participant": "{n} katılımcı",
+  "This block has no participants.": "Bu blokta katılımcı yok.",
+  "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Bu bloktaki imzalı işlemlerin ücretini ödeyen hesaplar. Sanal işlemler dahil değildir. Başka bir varlıkla ödenen ücret, o türün standart BTS ücreti olarak sayılır (≈ ile işaretlenir).",
 }
