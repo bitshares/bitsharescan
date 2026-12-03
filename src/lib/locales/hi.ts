@@ -452,6 +452,8 @@ export const hi: Record<string, string> = {
   "Order": "ऑर्डर",
   "Selling": "बिक्री",
   "For": "के लिए",
+  "Decreased amount for sale": "बिक्री मात्रा घटाई गई",
+  "Increased amount for sale": "बिक्री मात्रा बढ़ाई गई",
   "Price": "मूल्य",
   "Total": "कुल",
   "Side": "पक्ष",

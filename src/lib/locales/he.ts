@@ -452,6 +452,8 @@ export const he: Record<string, string> = {
   "Order": "פקודה",
   "Selling": "מוכר",
   "For": "עבור",
+  "Decreased amount for sale": "כמות המכירה הוקטנה",
+  "Increased amount for sale": "כמות המכירה הוגדלה",
   "Price": "מחיר",
   "Total": "סה״כ",
   "Side": "צד",

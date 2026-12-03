@@ -452,6 +452,8 @@ export const ko: Record<string, string> = {
   "Order": "주문",
   "Selling": "매도",
   "For": "희망 수령",
+  "Decreased amount for sale": "매도 수량 감소",
+  "Increased amount for sale": "매도 수량 증가",
   "Price": "가격",
   "Total": "합계",
   "Side": "방향",

@@ -452,6 +452,8 @@ export const de: Record<string, string> = {
   "Order": "Order",
   "Selling": "Verkauf",
   "For": "Für",
+  "Decreased amount for sale": "Verkaufsmenge verringert",
+  "Increased amount for sale": "Verkaufsmenge erhöht",
   "Price": "Preis",
   "Total": "Gesamt",
   "Side": "Seite",

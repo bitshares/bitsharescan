@@ -452,6 +452,8 @@ export const ur: Record<string, string> = {
   "Order": "آرڈر",
   "Selling": "فروخت",
   "For": "کے لیے",
+  "Decreased amount for sale": "فروخت کی مقدار کم کی گئی",
+  "Increased amount for sale": "فروخت کی مقدار بڑھائی گئی",
   "Price": "قیمت",
   "Total": "کل",
   "Side": "جانب",

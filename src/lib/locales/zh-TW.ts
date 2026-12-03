@@ -481,6 +481,8 @@ export const zhTW: Record<string, string> = {
   "Order": "訂單",
   "Selling": "賣出",
   "For": "換取",
+  "Decreased amount for sale": "減少賣出數量",
+  "Increased amount for sale": "增加賣出數量",
   "Price": "價格",
   "Total": "合計",
   "Side": "方向",

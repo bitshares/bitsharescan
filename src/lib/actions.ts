@@ -7,6 +7,7 @@ import {
   creditRepayBits,
   flashRepayBits,
   formatResultBits,
+  limitOrderUpdateDetailBits,
   genericSummaryBits,
   moneyBits,
   namedAmountBits,
@@ -234,8 +235,12 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
       return phrase("Credit deal {id} expired", { id: objectBit(b.deal_id, "") })
     case 75:
       return phrase("{who} updated liquidity pool {pool}", { who: whoBit(b.account), pool: objectBit(b.pool, "") })
-    case 77:
-      return phrase("{who} updated order {order}", { who: whoBit(b.seller), order: whoBit(b.order) })
+    case 77: {
+      const bits = phrase("{who} updated order {order}", { who: whoBit(b.seller), order: whoBit(b.order) })
+      const details = limitOrderUpdateDetailBits(b)
+      if (!details.length) return bits
+      return [...bits, { kind: "arrow" }, ...details]
+    }
     default: {
       const details = genericSummaryBits(b)
       const head = phrase("{op} by {who}", { op: opLabel(op.type), who })

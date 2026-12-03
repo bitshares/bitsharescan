@@ -452,6 +452,8 @@ export const bn: Record<string, string> = {
   "Order": "অর্ডার",
   "Selling": "বিক্রি করছে",
   "For": "জন্য",
+  "Decreased amount for sale": "বিক্রয়ের পরিমাণ কমানো হয়েছে",
+  "Increased amount for sale": "বিক্রয়ের পরিমাণ বাড়ানো হয়েছে",
   "Price": "মূল্য",
   "Total": "মোট",
   "Side": "দিক",

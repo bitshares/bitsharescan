@@ -452,6 +452,8 @@ export const ms: Record<string, string> = {
   "Order": "Order",
   "Selling": "Menjual",
   "For": "Untuk",
+  "Decreased amount for sale": "Jumlah jualan dikurangkan",
+  "Increased amount for sale": "Jumlah jualan ditambah",
   "Price": "Harga",
   "Total": "Total",
   "Side": "Sisi",

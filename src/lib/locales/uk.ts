@@ -452,6 +452,8 @@ export const uk: Record<string, string> = {
   "Order": "Ордер",
   "Selling": "Продаж",
   "For": "За",
+  "Decreased amount for sale": "Зменшено кількість на продаж",
+  "Increased amount for sale": "Збільшено кількість на продаж",
   "Price": "Ціна",
   "Total": "Разом",
   "Side": "Сторона",

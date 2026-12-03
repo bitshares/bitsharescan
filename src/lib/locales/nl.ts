@@ -452,6 +452,8 @@ export const nl: Record<string, string> = {
   "Order": "Order",
   "Selling": "Verkoop",
   "For": "Voor",
+  "Decreased amount for sale": "Verkoophoeveelheid verlaagd",
+  "Increased amount for sale": "Verkoophoeveelheid verhoogd",
   "Price": "Prijs",
   "Total": "Totaal",
   "Side": "Kant",

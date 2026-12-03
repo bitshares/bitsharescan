@@ -452,6 +452,8 @@ export const id: Record<string, string> = {
   "Order": "Order",
   "Selling": "Menjual",
   "For": "Untuk",
+  "Decreased amount for sale": "Jumlah jual dikurangi",
+  "Increased amount for sale": "Jumlah jual ditambah",
   "Price": "Harga",
   "Total": "Total",
   "Side": "Sisi",

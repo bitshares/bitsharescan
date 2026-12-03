@@ -1,7 +1,7 @@
 import { accountLabel, assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import type { Amount } from "./directory.ts"
 import { feePayerOf } from "./feePayer.ts"
-import { feeRatePercent, formatRaw, formatUsdParen, toFloat } from "./format.ts"
+import { feeRatePercent, formatRaw, formatTime, formatUsdParen, toFloat } from "./format.ts"
 import { translate } from "./i18n.tsx"
 import { isRtl } from "./locale.ts"
 import { parseChainJson } from "./json.ts"
@@ -472,8 +472,12 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
       return phrase("Credit deal expired {id}", { id: objectBit(body.deal_id, "") })
     case 75:
       return phrase("Update pool {pool}", { pool: objectBit(body.pool, "") })
-    case 77:
-      return phrase("Update order {order}", { order: whoBit(body.order) })
+    case 77: {
+      const bits = phrase("Update order {order}", { order: whoBit(body.order) })
+      const details = limitOrderUpdateDetailBits(body)
+      if (!details.length) return bits
+      return [...bits, { kind: "arrow" }, ...details]
+    }
     default: {
       const bits = genericSummaryBits(body)
       return bits.length ? bits : [opLabel(type)]
@@ -519,6 +523,60 @@ function resultIsObjectId(result: OpResult | undefined): boolean {
   if (asAmount(result.data)) return false
   if (typeof result.data === "object" && result.data && "id" in result.data && typeof (result.data as { id?: unknown }).id === "string") return true
   return false
+}
+
+
+function pricePair(value: unknown): { base: Amount; quote: Amount } | null {
+  if (!value || typeof value !== "object") return null
+  const row = value as { base?: unknown; quote?: unknown }
+  const base = asAmount(row.base)
+  const quote = asAmount(row.quote)
+  if (!base || !quote) return null
+  return { base, quote }
+}
+
+/** Quote per base, same orientation as the account open-order Price column. */
+function limitOrderPriceBits(value: unknown): SummaryBit[] {
+  const pair = pricePair(value)
+  if (!pair) return []
+  const baseAsset = peekAsset(pair.base.asset_id)
+  const quoteAsset = peekAsset(pair.quote.asset_id)
+  const base = toFloat(pair.base.amount, baseAsset?.precision ?? 0)
+  const quote = toFloat(pair.quote.amount, quoteAsset?.precision ?? 0)
+  if (!(base > 0) || !Number.isFinite(quote)) return []
+  const price = quote / base
+  if (!Number.isFinite(price)) return []
+  const text = price.toLocaleString("en-US", { maximumFractionDigits: 8 })
+  return [translate("Price"), " ", text, " ", { kind: "asset", id: pair.quote.asset_id }, "/", { kind: "asset", id: pair.base.asset_id }]
+}
+
+export function limitOrderUpdateDetailBits(body: Record<string, unknown>): SummaryBit[] {
+  const parts: SummaryBit[][] = []
+  const price = limitOrderPriceBits(body.new_price)
+  if (price.length) parts.push(price)
+  const delta = asAmount(body.delta_amount_to_sell)
+  if (delta) {
+    let negative = false
+    let magnitude = String(delta.amount)
+    try {
+      const raw = BigInt(String(delta.amount))
+      negative = raw < 0n
+      magnitude = (negative ? -raw : raw).toString()
+    } catch {
+      negative = String(delta.amount).startsWith("-")
+      magnitude = negative ? String(delta.amount).slice(1) : String(delta.amount)
+    }
+    parts.push([translate(negative ? "Decreased amount for sale" : "Increased amount for sale"), " ", ...moneyBits({ amount: magnitude, asset_id: delta.asset_id })])
+  }
+  if (typeof body.new_expiration === "string" && body.new_expiration) {
+    parts.push([translate("Expiration"), " ", formatTime(body.new_expiration)])
+  }
+  const bits: SummaryBit[] = []
+  for (const part of parts) {
+    if (bits.length) bits.push(" · ")
+    bits.push(...part)
+  }
+  return bits
 }
 
 export function opSummaryBits(op: OpView): SummaryBit[] {

@@ -452,6 +452,8 @@ export const th: Record<string, string> = {
   "Order": "คำสั่ง",
   "Selling": "กำลังขาย",
   "For": "เพื่อ",
+  "Decreased amount for sale": "ลดจำนวนที่ขาย",
+  "Increased amount for sale": "เพิ่มจำนวนที่ขาย",
   "Price": "ราคา",
   "Total": "รวม",
   "Side": "ฝั่ง",

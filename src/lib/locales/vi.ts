@@ -452,6 +452,8 @@ export const vi: Record<string, string> = {
   "Order": "Lệnh",
   "Selling": "Bán",
   "For": "Đổi lấy",
+  "Decreased amount for sale": "Giảm số lượng bán",
+  "Increased amount for sale": "Tăng số lượng bán",
   "Price": "Giá",
   "Total": "Tổng",
   "Side": "Phía",

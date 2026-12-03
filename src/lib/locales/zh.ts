@@ -481,6 +481,8 @@ export const zh: Record<string, string> = {
   "Order": "订单",
   "Selling": "卖出",
   "For": "换取",
+  "Decreased amount for sale": "减少卖出数量",
+  "Increased amount for sale": "增加卖出数量",
   "Price": "价格",
   "Total": "合计",
   "Side": "方向",

@@ -452,6 +452,8 @@ export const fa: Record<string, string> = {
   "Order": "سفارش",
   "Selling": "فروش",
   "For": "در ازای",
+  "Decreased amount for sale": "مقدار فروش کاهش یافت",
+  "Increased amount for sale": "مقدار فروش افزایش یافت",
   "Price": "قیمت",
   "Total": "جمع",
   "Side": "سمت",

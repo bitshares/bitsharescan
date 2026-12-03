@@ -452,6 +452,8 @@ export const ja: Record<string, string> = {
   "Order": "注文",
   "Selling": "売り出している",
   "For": "希望受取",
+  "Decreased amount for sale": "売却数量を減らす",
+  "Increased amount for sale": "売却数量を増やす",
   "Price": "価格",
   "Total": "合計",
   "Side": "売買",

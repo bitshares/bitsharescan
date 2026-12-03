@@ -452,6 +452,8 @@ export const tr: Record<string, string> = {
   "Order": "Emir",
   "Selling": "Satış",
   "For": "Karşılığında",
+  "Decreased amount for sale": "Satış miktarı azaltıldı",
+  "Increased amount for sale": "Satış miktarı artırıldı",
   "Price": "Fiyat",
   "Total": "Toplam",
   "Side": "Taraf",

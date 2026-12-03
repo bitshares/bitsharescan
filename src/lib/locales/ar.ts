@@ -452,6 +452,8 @@ export const ar: Record<string, string> = {
   "Order": "الأمر",
   "Selling": "يبيع",
   "For": "مقابل",
+  "Decreased amount for sale": "تم تقليل كمية البيع",
+  "Increased amount for sale": "تمت زيادة كمية البيع",
   "Price": "السعر",
   "Total": "الإجمالي",
   "Side": "الجانب",
