@@ -1242,4 +1242,11 @@ export const ar: Record<string, string> = {
   "{n} participant": "{n} مشارك",
   "This block has no participants.": "لا يوجد مشاركون في هذا الكتلة.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "حسابات دافعي رسوم المعاملات الموقّعة في هذا الكتلة. لا تُحتسب العمليات الافتراضية. العملية المدفوعة بأصل آخر تُحتسب برسوم BTS القياسية لنوعها (معلّمة ≈).",
+  "Fee Allocation": "توزيع الرسوم",
+  "Network (fee allocation)": "حصة الشبكة",
+  "Lifetime Referrer": "المُحيل مدى الحياة",
+  "Registrar (fee allocation)": "المسجل",
+  "Affiliate Referrer": "المُحيل التابع",
+  "Membership Expiration": "انتهاء صلاحية العضوية",
+  "N/A": "N/A",
 }

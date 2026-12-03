@@ -1302,4 +1302,11 @@ export const ko: Record<string, string> = {
   "{n} participant": "{n}명의 참여자",
   "This block has no participants.": "이 블록에는 참여자가 없습니다.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "이 블록의 서명된 트랜잭션에서 수수료를 지불한 계정입니다. 가상 작업은 포함되지 않습니다. 다른 자산으로 지불한 수수료는 해당 유형의 표준 BTS 수수료로 계산합니다(≈ 표시).",
+  "Fee Allocation": "수수료 분배",
+  "Network (fee allocation)": "네트워크",
+  "Lifetime Referrer": "평생회원 추천인",
+  "Registrar (fee allocation)": "등록인",
+  "Affiliate Referrer": "추천인",
+  "Membership Expiration": "멤버십 만료일",
+  "N/A": "N/A",
 }

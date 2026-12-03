@@ -12,6 +12,7 @@ import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.
 import { AccountLink, CopyButton, Crumbs, Empty, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
 import {
+  feeAllocationOf,
   fetchAccountOrders,
   fetchFullAccount,
   fetchVoteMap,
@@ -23,7 +24,7 @@ import {
 } from "../lib/chain.ts"
 import { assetTitle, peekAsset, resolveAssets } from "../lib/directory.ts"
 import type { AssetInfo } from "../lib/directory.ts"
-import { asBig, compactUsd, formatInt, formatRaw, membershipOf, toFloat } from "../lib/format.ts"
+import { asBig, compactUsd, formatFeePercent, formatInt, formatRaw, membershipExpirationDisplay, membershipOf, toFloat } from "../lib/format.ts"
 import { fetchAccountOps } from "../lib/history.ts"
 import { opLabel, OPERATIONS } from "../lib/ops.ts"
 import { linkClass, pool } from "../lib/utils.ts"
@@ -123,6 +124,9 @@ export default function AccountPage() {
 
   const full = account.data
   const member = membershipOf(full?.account.membership_expiration_date)
+  const fees = full ? feeAllocationOf(full.account) : null
+  const expiration = full ? membershipExpirationDisplay(full.account.membership_expiration_date) : null
+
   const visibleBalances = (balances ?? []).filter((row) => showZero || asBig(row.raw) !== 0n)
   const query = holdingsQuery.trim().toLowerCase()
   const filteredBalances = visibleBalances.filter((row) => {
@@ -156,7 +160,7 @@ export default function AccountPage() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Accounts" }, { label: full?.account.name ?? id }]} />
       {account.loading ? <LoadingBlock lines={5} /> : null}
       {account.error ? <ErrorBox message={account.error} onRetry={account.reload} /> : null}
-      {full ? (
+      {full && fees && expiration ? (
         <>
           <header className="mb-4 flex flex-wrap items-center gap-4">
             <Identicon name={full.account.name} />
@@ -279,6 +283,32 @@ export default function AccountPage() {
               <InfoRow label={t("Memo key")}>
                 <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
               </InfoRow>
+            </InfoCard>
+            <InfoCard title={t("Fee Allocation")}>
+              <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
+                {formatFeePercent(fees.network_fee)}
+              </FeeAllocRow>
+              <FeeAllocRow
+                label={t("Lifetime Referrer")}
+                account={<AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />}
+              >
+                {formatFeePercent(fees.lifetime_fee)}
+              </FeeAllocRow>
+              <FeeAllocRow
+                label={feeAllocLabel(t, "Registrar (fee allocation)", "Registrar")}
+                account={<AccountLink id={full.registrar_name || full.account.registrar} />}
+              >
+                {formatFeePercent(fees.registrar_fee)}
+              </FeeAllocRow>
+              <FeeAllocRow
+                label={t("Affiliate Referrer")}
+                account={<AccountLink id={full.referrer_name || full.account.referrer} />}
+              >
+                {formatFeePercent(fees.referrer_fee)}
+              </FeeAllocRow>
+              <FeeAllocRow label={t("Membership Expiration")}>
+                {expirationLabel(t, expiration)}
+              </FeeAllocRow>
             </InfoCard>
             <InfoCard title={t("Activity")}>
               <InfoRow label={t("Operations")}>{formatInt(full.statistics?.total_ops ?? ops.data?.total ?? 0)}</InfoRow>
@@ -451,6 +481,29 @@ function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted">{label}</div>
+      <div className="text-sm text-ink">{children}</div>
+    </div>
+  )
+}
+
+function expirationLabel(t: (text: string) => string, expiration: ReturnType<typeof membershipExpirationDisplay>) {
+  if (expiration.kind === "never") return t("Never")
+  if (expiration.kind === "na") return t("N/A")
+  return <FormatTime time={expiration.value} />
+}
+
+function feeAllocLabel(t: (text: string) => string, key: string, english: string) {
+  const value = t(key)
+  return value === key ? english : value
+}
+
+function FeeAllocRow({ label, account, children }: { label: string; account?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <div className="mb-0.5 text-[11px] font-medium tracking-wide text-muted">
+        <span className="uppercase">{label}</span>
+        {account ? <> (<span className="normal-case">{account}</span>)</> : null}
+      </div>
       <div className="text-sm text-ink">{children}</div>
     </div>
   )

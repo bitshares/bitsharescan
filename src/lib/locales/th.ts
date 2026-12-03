@@ -1242,4 +1242,11 @@ export const th: Record<string, string> = {
   "{n} participant": "{n} ผู้เข้าร่วม",
   "This block has no participants.": "บล็อกนี้ไม่มีผู้เข้าร่วม",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "บัญชีที่จ่ายค่าธรรมเนียมของธุรกรรมที่ลงนามในบล็อกนี้ ไม่รวมการดำเนินการเสมือน ค่าธรรมเนียมที่จ่ายด้วยสินทรัพย์อื่นจะนับตามค่าธรรมเนียม BTS มาตรฐานของประเภทนั้น (ทำเครื่องหมาย ≈)",
+  "Fee Allocation": "การจัดสรรค่าธรรมเนียม",
+  "Network (fee allocation)": "เครือข่าย",
+  "Lifetime Referrer": "ผู้แนะนำสมาชิกตลอดชีพ",
+  "Registrar (fee allocation)": "นายทะเบียน",
+  "Affiliate Referrer": "ผู้แนะนำในเครือ",
+  "Membership Expiration": "วันหมดอายุสมาชิกภาพ",
+  "N/A": "N/A",
 }

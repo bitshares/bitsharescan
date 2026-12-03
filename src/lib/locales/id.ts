@@ -1242,4 +1242,11 @@ export const id: Record<string, string> = {
   "{n} participant": "{n} partisipan",
   "This block has no participants.": "Blok ini tidak memiliki partisipan.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Akun pembayar biaya dari transaksi tertanda tangan di blok ini. Operasi virtual tidak dihitung. Biaya yang dibayar dengan aset lain dihitung sebagai biaya BTS standar jenis operasi itu (ditandai ≈).",
+  "Fee Allocation": "Alokasi biaya",
+  "Network (fee allocation)": "Jaringan",
+  "Lifetime Referrer": "Perujuk seumur hidup",
+  "Registrar (fee allocation)": "Pendaftar",
+  "Affiliate Referrer": "Perujuk afiliasi",
+  "Membership Expiration": "Kedaluwarsa keanggotaan",
+  "N/A": "N/A",
 }

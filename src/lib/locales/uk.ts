@@ -1242,4 +1242,11 @@ export const uk: Record<string, string> = {
   "{n} participant": "{n} учасник",
   "This block has no participants.": "У цьому блоці немає учасників.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Рахунки, що сплатили комісії підписаних транзакцій цього блоку. Віртуальні операції не враховуються. Комісія, сплачена іншим активом, враховується як стандартна комісія BTS для цього типу (позначено ≈).",
+  "Fee Allocation": "Розподіл комісії",
+  "Network (fee allocation)": "Мережа",
+  "Lifetime Referrer": "Довічний реферер",
+  "Registrar (fee allocation)": "Реєстратор",
+  "Affiliate Referrer": "Афілійований реферер",
+  "Membership Expiration": "Закінчення членства",
+  "N/A": "Н/Д",
 }

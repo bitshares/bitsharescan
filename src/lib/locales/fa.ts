@@ -1242,4 +1242,11 @@ export const fa: Record<string, string> = {
   "{n} participant": "{n} مشارکت‌کننده",
   "This block has no participants.": "این بلوک مشارکتی ندارد.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "حساب‌های پرداخت‌کننده کارمزد تراکنش‌های امضاشده این بلوک. عملیات مجازی لحاظ نمی‌شود. کارمزد پرداخت‌شده با دارایی دیگر برابر کارمزد استاندارد BTS همان نوع شمرده می‌شود (با ≈).",
+  "Fee Allocation": "تخصیص کارمزد",
+  "Network (fee allocation)": "سهم شبکه",
+  "Lifetime Referrer": "معرف مادام‌العمر",
+  "Registrar (fee allocation)": "ثبت‌کننده",
+  "Affiliate Referrer": "معرف وابسته",
+  "Membership Expiration": "انقضای عضویت",
+  "N/A": "N/A",
 }

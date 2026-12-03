@@ -1302,4 +1302,11 @@ export const ja: Record<string, string> = {
   "{n} participant": "{n} 名の参加者",
   "This block has no participants.": "このブロックには参加者がいません。",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "このブロックの署名済みトランザクションの手数料支払いアカウントです。仮想オペレーションは含みません。別資産で支払われた手数料は、その種類の標準 BTS 手数料として計上します（≈ 表示）。",
+  "Fee Allocation": "手数料割り当て",
+  "Network (fee allocation)": "ネットワーク",
+  "Lifetime Referrer": "終身会員紹介者",
+  "Registrar (fee allocation)": "レジストラ",
+  "Affiliate Referrer": "アフィリエイト紹介者",
+  "Membership Expiration": "会員期限",
+  "N/A": "N/A",
 }

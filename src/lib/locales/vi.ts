@@ -1242,4 +1242,11 @@ export const vi: Record<string, string> = {
   "{n} participant": "{n} người tham gia",
   "This block has no participants.": "Khối này không có người tham gia.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Các tài khoản trả phí của giao dịch đã ký trong khối này. Không gồm thao tác ảo. Phí trả bằng tài sản khác được tính theo phí BTS chuẩn của loại thao tác (đánh dấu ≈).",
+  "Fee Allocation": "Phân bổ phí",
+  "Network (fee allocation)": "Mạng",
+  "Lifetime Referrer": "Người giới thiệu trọn đời",
+  "Registrar (fee allocation)": "Người đăng ký",
+  "Affiliate Referrer": "Người giới thiệu liên kết",
+  "Membership Expiration": "Hết hạn thành viên",
+  "N/A": "N/A",
 }

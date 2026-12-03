@@ -1242,4 +1242,11 @@ export const hi: Record<string, string> = {
   "{n} participant": "{n} प्रतिभागी",
   "This block has no participants.": "इस ब्लॉक में कोई प्रतिभागी नहीं है।",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "इस ब्लॉक के हस्ताक्षरित लेन-देन के शुल्क चुकाने वाले खाते। वर्चुअल ऑपरेशन शामिल नहीं हैं। किसी अन्य संपत्ति में चुकाया गया शुल्क उस प्रकार के मानक BTS शुल्क के रूप में गिना जाता है (≈ चिह्नित)।",
+  "Fee Allocation": "शुल्क आवंटन",
+  "Network (fee allocation)": "नेटवर्क हिस्सा",
+  "Lifetime Referrer": "आजीवन रेफरर",
+  "Registrar (fee allocation)": "रजिस्ट्रार",
+  "Affiliate Referrer": "सहयोगी रेफरर",
+  "Membership Expiration": "सदस्यता समाप्ति",
+  "N/A": "N/A",
 }

@@ -1302,4 +1302,11 @@ export const ru: Record<string, string> = {
   "{n} participant": "{n} участник",
   "This block has no participants.": "В этом блоке нет участников.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Счета, оплатившие комиссии подписанных транзакций в этом блоке. Виртуальные операции не учитываются. Комиссия, уплаченная другим активом, учитывается как стандартная комиссия BTS для этого типа (отмечено ≈).",
+  "Fee Allocation": "Распределение комиссии",
+  "Network (fee allocation)": "Сеть",
+  "Lifetime Referrer": "Пожизненный реферер",
+  "Registrar (fee allocation)": "Регистратор",
+  "Affiliate Referrer": "Аффилированный реферер",
+  "Membership Expiration": "Окончание членства",
+  "N/A": "Н/Д",
 }

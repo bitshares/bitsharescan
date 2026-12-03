@@ -379,6 +379,9 @@ export type FullAccount = {
     registrar: string
     referrer: string
     lifetime_referrer: string
+    network_fee_percentage: number
+    lifetime_referrer_fee_percentage: number
+    referrer_rewards_percentage: number
     membership_expiration_date: string
     owner: Authority
     active: Authority
@@ -418,6 +421,21 @@ export type FullAccount = {
   assets?: string[]
   proposals?: unknown[]
   more_data_available?: boolean | Record<string, boolean>
+}
+
+/** Fee allocation percentages from get_full_accounts, same formula as bitshares-ui AccountMembership. */
+export function feeAllocationOf(account: FullAccount["account"]): {
+  network_fee: number
+  lifetime_fee: number
+  referrer_fee: number
+  registrar_fee: number
+} {
+  const network_fee = account.network_fee_percentage / 100
+  const lifetime_fee = account.lifetime_referrer_fee_percentage / 100
+  const referrer_total_fee = 100 - network_fee - lifetime_fee
+  const referrer_fee = (referrer_total_fee * account.referrer_rewards_percentage) / 10000
+  const registrar_fee = 100 - referrer_fee - lifetime_fee - network_fee
+  return { network_fee, lifetime_fee, referrer_fee, registrar_fee }
 }
 
 export type Authority = {

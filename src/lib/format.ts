@@ -314,3 +314,16 @@ export function membershipOf(expiration: string | undefined): { label: string; c
   }
   return { label: labels.annual, className: "bg-[#e8f4fb] text-link" }
 }
+
+/** Trim float noise so 20.0000001 renders as 20%. Integers have no decimals. */
+export function formatFeePercent(value: number): string {
+  if (!Number.isFinite(value)) return "—"
+  return `${Number(value.toFixed(6))}%`
+}
+
+/** Official bitshares-ui sentinels for membership_expiration_date in the Fee Allocation table. */
+export function membershipExpirationDisplay(date: string): { kind: "never" } | { kind: "na" } | { kind: "date"; value: string } {
+  if (date === "1969-12-31T23:59:59") return { kind: "never" }
+  if (date === "1970-01-01T00:00:00") return { kind: "na" }
+  return { kind: "date", value: date }
+}

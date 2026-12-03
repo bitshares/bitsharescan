@@ -1242,4 +1242,11 @@ export const nl: Record<string, string> = {
   "{n} participant": "{n} deelnemer",
   "This block has no participants.": "Dit blok heeft geen deelnemers.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Accounts die de kosten van de ondertekende transacties in dit blok hebben betaald. Virtuele operaties tellen niet mee. Kosten betaald in een ander activum tellen als de standaard-BTS-kosten van dat type (gemarkeerd met ≈).",
+  "Fee Allocation": "Kostenverdeling",
+  "Network (fee allocation)": "Netwerk",
+  "Lifetime Referrer": "Levenslange referrer",
+  "Registrar (fee allocation)": "Registrar",
+  "Affiliate Referrer": "Affiliate-referrer",
+  "Membership Expiration": "Vervaldatum lidmaatschap",
+  "N/A": "N/A",
 }

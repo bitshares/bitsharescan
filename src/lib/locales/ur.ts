@@ -1242,4 +1242,11 @@ export const ur: Record<string, string> = {
   "{n} participant": "{n} شریک",
   "This block has no participants.": "اس بلاک میں کوئی شریک نہیں ہے۔",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "اس بلاک کی دستخط شدہ لین دین کی فیس ادا کرنے والے اکاؤنٹس۔ ورچوئل آپریشن شامل نہیں۔ کسی اور اثاثے میں ادا کی گئی فیس اس قسم کی معیاری BTS فیس کے طور پر گنی جاتی ہے (≈ نشان)۔",
+  "Fee Allocation": "فیس کی تقسیم",
+  "Network (fee allocation)": "نیٹ ورک حصہ",
+  "Lifetime Referrer": "تاحیات ریفرر",
+  "Registrar (fee allocation)": "رجسٹرار",
+  "Affiliate Referrer": "ملحق ریفرر",
+  "Membership Expiration": "رکنیت کی میعاد",
+  "N/A": "N/A",
 }

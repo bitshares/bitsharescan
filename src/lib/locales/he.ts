@@ -1242,4 +1242,11 @@ export const he: Record<string, string> = {
   "{n} participant": "{n} משתתף",
   "This block has no participants.": "בלוק זה אינו כולל משתתפים.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "החשבונות ששילמו את עמלות העסקאות החתומות בבלוק זה. פעולות וירטואליות אינן נכללות. עמלה ששולמה בנכס אחר נספרת לפי עמלת BTS התקנית של הסוג (מסומנת ≈).",
+  "Fee Allocation": "הקצאת עמלות",
+  "Network (fee allocation)": "רשת",
+  "Lifetime Referrer": "מפנה לכל החיים",
+  "Registrar (fee allocation)": "רושם",
+  "Affiliate Referrer": "מפנה שותף",
+  "Membership Expiration": "תום חברות",
+  "N/A": "N/A",
 }

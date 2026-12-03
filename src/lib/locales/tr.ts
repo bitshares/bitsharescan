@@ -1242,4 +1242,11 @@ export const tr: Record<string, string> = {
   "{n} participant": "{n} katılımcı",
   "This block has no participants.": "Bu blokta katılımcı yok.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Bu bloktaki imzalı işlemlerin ücretini ödeyen hesaplar. Sanal işlemler dahil değildir. Başka bir varlıkla ödenen ücret, o türün standart BTS ücreti olarak sayılır (≈ ile işaretlenir).",
+  "Fee Allocation": "Ücret tahsisi",
+  "Network (fee allocation)": "Ağ yüzdesi",
+  "Lifetime Referrer": "Ana tavsiyeci",
+  "Registrar (fee allocation)": "Kaydı yapan",
+  "Affiliate Referrer": "Tavsiye eden",
+  "Membership Expiration": "Üyelik bitiş tarihi",
+  "N/A": "N/A",
 }

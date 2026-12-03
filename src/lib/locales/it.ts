@@ -1242,4 +1242,11 @@ export const it: Record<string, string> = {
   "{n} participant": "{n} partecipante",
   "This block has no participants.": "Questo blocco non ha partecipanti.",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "Account che hanno pagato le commissioni delle transazioni firmate in questo blocco. Le operazioni virtuali non sono incluse. Una commissione pagata in un altro asset conta la commissione BTS standard del tipo (contrassegnata ≈).",
+  "Fee Allocation": "Allocazione commissioni",
+  "Network (fee allocation)": "Rete",
+  "Lifetime Referrer": "Referente a vita",
+  "Registrar (fee allocation)": "Registrar",
+  "Affiliate Referrer": "Referente affiliato",
+  "Membership Expiration": "Scadenza dell’iscrizione",
+  "N/A": "N/A",
 }

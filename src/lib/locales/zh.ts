@@ -1302,4 +1302,11 @@ export const zh: Record<string, string> = {
   "{n} participant": "{n} 名参与者",
   "This block has no participants.": "该区块没有参与者。",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "本区块已签名交易的手续费支付账户。不含虚拟操作。以其他资产支付的操作，按该类型的标准 BTS 手续费计入（标有 ≈）。",
+  "Fee Allocation": "手续费分配",
+  "Network (fee allocation)": "网络收取",
+  "Lifetime Referrer": "终身会员推荐人",
+  "Registrar (fee allocation)": "登记员",
+  "Affiliate Referrer": "推荐人",
+  "Membership Expiration": "会员有效期",
+  "N/A": "N/A",
 }

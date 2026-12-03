@@ -1242,4 +1242,11 @@ export const bn: Record<string, string> = {
   "{n} participant": "{n} অংশগ্রহণকারী",
   "This block has no participants.": "এই ব্লকে কোনো অংশগ্রহণকারী নেই।",
   "Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).": "এই ব্লকের স্বাক্ষরিত লেনদেনের ফি প্রদানকারী অ্যাকাউন্ট। ভার্চুয়াল অপারেশন ধরা হয় না। অন্য সম্পদে দেওয়া ফি সেই ধরনের মানক BTS ফি হিসেবে গণনা হয় (≈ চিহ্নিত)।",
+  "Fee Allocation": "ফি বরাদ্দ",
+  "Network (fee allocation)": "নেটওয়ার্ক অংশ",
+  "Lifetime Referrer": "আজীবন রেফারার",
+  "Registrar (fee allocation)": "রেজিস্ট্রার",
+  "Affiliate Referrer": "অ্যাফিলিয়েট রেফারার",
+  "Membership Expiration": "সদস্যপদের মেয়াদ শেষ",
+  "N/A": "N/A",
 }
