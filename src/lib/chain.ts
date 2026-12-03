@@ -353,7 +353,7 @@ export type FullAccount = {
   lifetime_referrer_name?: string
   balances: Array<{ asset_type: string; balance: string | number }>
   limit_orders: LimitOrder[]
-  call_orders?: Array<{ id?: string; collateral?: { amount: string | number | bigint; asset_id: string }; debt?: { amount: string | number | bigint; asset_id: string } }>
+  call_orders?: Array<{ id?: string; collateral?: string | number; debt?: string | number; call_price?: { base?: { asset_id?: string }; quote?: { asset_id?: string } } }>
   vesting_balances?: Array<{ id: string; balance?: { amount: string | number | bigint; asset_id: string }; policy?: [number, { vesting_seconds?: number }] }>
   votes?: unknown[]
   assets?: string[]

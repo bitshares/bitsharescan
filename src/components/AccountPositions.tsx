@@ -10,7 +10,7 @@ import {
   lockInfo,
   poolTvlBts,
 } from "../lib/defi.ts"
-import { assetSymbol, peekAsset } from "../lib/directory.ts"
+import { assetSymbol, peekAsset, resolveAssets } from "../lib/directory.ts"
 import { feeRatePercent, formatDuration, formatRaw, protocolPercent } from "../lib/format.ts"
 import type { Amount } from "../lib/directory.ts"
 import { linkClass } from "../lib/utils.ts"
@@ -25,8 +25,16 @@ type Vesting = {
 
 type CallOrder = {
   id?: string
-  collateral?: Amount
-  debt?: Amount
+  // get_full_accounts returns plain integers here; the assets are in call_price.
+  collateral?: Amount | string | number
+  debt?: Amount | string | number
+  call_price?: { base?: { asset_id?: string }; quote?: { asset_id?: string } }
+}
+
+function callAmount(value: CallOrder["collateral"], assetId: string | undefined): Amount | null {
+  if (value == null) return null
+  if (typeof value === "object") return value
+  return assetId ? { amount: value, asset_id: assetId } : null
 }
 
 export function AccountPositions({
@@ -47,8 +55,9 @@ export function AccountPositions({
       fetchAccountFunds(accountId),
       fetchAccountTickets(accountId),
     ])
+    await resolveAssets(callOrders.flatMap((row) => [row.call_price?.base?.asset_id, row.call_price?.quote?.asset_id]))
     return { pools, offers, deals, funds, tickets }
-  }, [accountId])
+  }, [accountId, callOrders.map((row) => row.id).join(",")])
   const data = query.data
 
   return (
@@ -124,11 +133,15 @@ export function AccountPositions({
           <Section title={t("Margin positions")} empty={!callOrders.length} emptyText={t("No call orders. The chain does not publish a global margin index.")}>
             <SimpleTable
               headers={[t("Position"), t("Collateral"), t("Debt")]}
-              rows={callOrders.map((row) => [
-                <span key="id" className="font-mono text-xs">{row.id ?? "—"}</span>,
-                row.collateral ? `${formatRaw(row.collateral.amount, peekAsset(row.collateral.asset_id)?.precision ?? 5)} ${assetSymbol(row.collateral.asset_id)}` : "—",
-                row.debt ? `${formatRaw(row.debt.amount, peekAsset(row.debt.asset_id)?.precision ?? 5)} ${assetSymbol(row.debt.asset_id)}` : "—",
-              ])}
+              rows={callOrders.map((row) => {
+                const collateral = callAmount(row.collateral, row.call_price?.base?.asset_id)
+                const debt = callAmount(row.debt, row.call_price?.quote?.asset_id)
+                return [
+                  <span key="id" className="font-mono text-xs">{row.id ?? "—"}</span>,
+                  collateral ? `${formatRaw(collateral.amount, peekAsset(collateral.asset_id)?.precision ?? 5)} ${assetSymbol(collateral.asset_id)}` : "—",
+                  debt ? `${formatRaw(debt.amount, peekAsset(debt.asset_id)?.precision ?? 5)} ${assetSymbol(debt.asset_id)}` : "—",
+                ]
+              })}
             />
           </Section>
         </>
