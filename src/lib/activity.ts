@@ -147,7 +147,7 @@ export async function fetchLargeTransfers(): Promise<LargeTransfersData> {
     const pay = money(object)
     if (!pay?.asset_id || object.from == null || object.to == null) continue
     const opNum = src.operation_id_num
-    const key = src.block_data?.trx_id || (opNum != null ? String(opNum) : hit._id) || `${src.block_data?.block_num}-${object.from}-${object.to}`
+    const key = (opNum != null ? String(opNum) : src.block_data?.trx_id) || hit._id || `${src.block_data?.block_num}-${object.from}-${object.to}`
     if (seen.has(key)) continue
     seen.add(key)
     const opId = src.account_history?.operation_id || (opNum != null ? `1.11.${opNum}` : "")
