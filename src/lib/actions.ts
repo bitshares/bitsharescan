@@ -6,6 +6,7 @@ import {
   asAmount,
   creditRepayBits,
   flashRepayBits,
+  formatResultBits,
   genericSummaryBits,
   moneyBits,
   namedAmountBits,
@@ -62,8 +63,14 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
         sell: moneyBits(b.amount_to_sell),
         receive: moneyBits(b.min_to_receive),
       })
-    case 2:
-      return phrase("{who} cancelled limit order {order}", { who: whoBit(b.fee_paying_account), order: whoBit(b.order) })
+    case 2: {
+      const bits = phrase("{who} cancelled limit order {order}", { who: whoBit(b.fee_paying_account), order: whoBit(b.order) })
+      const refund = formatResultBits(op.result)
+      // limit_order_cancel result is the refunded asset amount. The summary
+      // sentence already appends it with an arrow; keep the action sentence in step.
+      if (!refund.length) return bits
+      return [...bits, { kind: "arrow" }, ...refund]
+    }
     case 3:
       return phrase("{who} adjusted a margin position: collateral {collateral}, debt {debt}", {
         who: whoBit(b.funding_account),
