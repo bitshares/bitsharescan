@@ -270,8 +270,7 @@ export default function AccountPage() {
                 </Dropdown>
               </InfoRow>
             </InfoCard>
-            <div className="grid gap-3">
-              <InfoCard title={t("More Info")}>
+            <InfoCard title={t("More Info")}>
                 <InfoRow label={t("Registrar")}>
                   <AccountLink id={full.registrar_name || full.account.registrar} />
                 </InfoRow>
@@ -285,7 +284,19 @@ export default function AccountPage() {
                   <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
                 </InfoRow>
               </InfoCard>
-              <InfoCard title={t("Fee Allocation")}>
+            <InfoCard title={t("Activity")}>
+              <InfoRow label={t("Operations")}>{formatInt(full.statistics?.total_ops ?? ops.data?.total ?? 0)}</InfoRow>
+              <InfoRow label={t("Created")}>{full.account.creation_time ? <FormatTime time={full.account.creation_time} /> : "—"}</InfoRow>
+              <InfoRow label={t("Creation block")}>
+                {full.account.creation_block_num ? <Link className={linkClass} to={`/block/${full.account.creation_block_num}`}>{formatInt(full.account.creation_block_num)}</Link> : "—"}
+              </InfoRow>
+              <InfoRow label={t("Lifetime fees")}>{`${formatRaw(full.statistics?.lifetime_fees_paid ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
+              <InfoRow label={t("Membership")}>{member.label}</InfoRow>
+            </InfoCard>
+          </div>
+          <div className="mb-4">
+            <InfoCard title={t("Fee Allocation")}>
+              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
                 <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
                   {formatFeePercent(fees.network_fee)}
                 </FeeAllocRow>
@@ -310,19 +321,16 @@ export default function AccountPage() {
                 <FeeAllocRow label={t("Membership Expiration")}>
                   {expirationLabel(t, expiration)}
                 </FeeAllocRow>
-              </InfoCard>
-            </div>
-            <InfoCard title={t("Activity")}>
-              <InfoRow label={t("Operations")}>{formatInt(full.statistics?.total_ops ?? ops.data?.total ?? 0)}</InfoRow>
-              <InfoRow label={t("Created")}>{full.account.creation_time ? <FormatTime time={full.account.creation_time} /> : "—"}</InfoRow>
-              <InfoRow label={t("Creation block")}>
-                {full.account.creation_block_num ? <Link className={linkClass} to={`/block/${full.account.creation_block_num}`}>{formatInt(full.account.creation_block_num)}</Link> : "—"}
-              </InfoRow>
-              <InfoRow label={t("Lifetime fees")}>{`${formatRaw(full.statistics?.lifetime_fees_paid ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
-              <InfoRow label={t("Pending fees")}>{`${formatRaw(full.statistics?.pending_fees ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
-              <InfoRow label={t("Pending vested fees")}>{`${formatRaw(full.statistics?.pending_vested_fees ?? 0, 5)} ${coreSymbol()}`}</InfoRow>
-              <InfoRow label={t("Removed operations")}>{formatInt(full.statistics?.removed_ops ?? 0)}</InfoRow>
-              <InfoRow label={t("Membership")}>{member.label}</InfoRow>
+                <FeeAllocRow label={t("Pending fees")}>
+                  {`${formatRaw(full.statistics?.pending_fees ?? 0, 5)} ${coreSymbol()}`}
+                </FeeAllocRow>
+                <FeeAllocRow label={t("Pending vested fees")}>
+                  {`${formatRaw(full.statistics?.pending_vested_fees ?? 0, 5)} ${coreSymbol()}`}
+                </FeeAllocRow>
+                <FeeAllocRow label={t("Removed operations")}>
+                  {formatInt(full.statistics?.removed_ops ?? 0)}
+                </FeeAllocRow>
+              </div>
             </InfoCard>
           </div>
           <Panel>
