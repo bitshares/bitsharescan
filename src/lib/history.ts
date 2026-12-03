@@ -205,14 +205,17 @@ async function accountOpsBySequence(
   return data
 }
 
-/** Transactions whose id starts with `prefix`, newest month first. Looks only at the last two monthly indexes to stay fast. */
+/**
+ * Transactions whose id starts with `prefix`. The last two monthly indexes are searched first;
+ * when nothing matches and the prefix is at least 8 characters, every index is searched (about 2 s).
+ */
 export async function searchTxIdPrefix(prefix: string, limit = 5): Promise<string[]> {
   const id = prefix.toLowerCase().replace(/^0x/, "")
   if (!/^[0-9a-f]{4,39}$/.test(id)) return []
   const now = new Date()
   const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))
-  try {
-    const data = await esSearch<{ block_data?: { trx_id?: string } }>(monthIndexes(start, now), {
+  const run = async (index: string) => {
+    const data = await esSearch<{ block_data?: { trx_id?: string } }>(index, {
       size: limit,
       _source: ["block_data.trx_id"],
       query: { prefix: { "block_data.trx_id": id } },
@@ -220,6 +223,11 @@ export async function searchTxIdPrefix(prefix: string, limit = 5): Promise<strin
     })
     const ids = (data.hits?.hits ?? []).map((hit) => hit._source?.block_data?.trx_id ?? "").filter(Boolean)
     return [...new Set(ids)]
+  }
+  try {
+    const recent = await run(monthIndexes(start, now))
+    if (recent.length || id.length < 8) return recent
+    return await run(allOpIndexes())
   } catch (error) {
     if (isIndexUnavailable(error)) return []
     throw error

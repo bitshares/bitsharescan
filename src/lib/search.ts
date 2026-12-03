@@ -1,7 +1,7 @@
 import { lookupAccountPrefix, lookupAssetPrefix, lookupKey } from "./chain.ts"
 import { searchTxIdPrefix } from "./history.ts"
 import { knownAccountsMatching } from "./labels.ts"
-import { accountLabel, peekAsset, resolveAccounts } from "./directory.ts"
+import { accountLabel, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { addressPrefix } from "./network.ts"
 import { db } from "./node.ts"
 import { routeForObject } from "./utils.ts"
@@ -42,7 +42,10 @@ export async function searchDirectory(raw: string) {
     q ? lookupAssetPrefix(q, 12) : Promise.resolve([]),
     isPublicKey(q) ? lookupKey(q) : Promise.resolve([]),
   ])
-  await resolveAccounts(accounts.map((row) => row[1]))
+  await Promise.all([
+    resolveAccounts(accounts.map((row) => row[1])),
+    resolveAssets(assets.map((asset) => asset.id)),
+  ])
   return {
     accounts: accounts.filter(([name]) => name.startsWith(q.toLowerCase())),
     assets: assets.filter((asset) => peekAsset(asset.id)?.symbol),
