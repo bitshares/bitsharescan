@@ -294,45 +294,6 @@ export default function AccountPage() {
               <InfoRow label={t("Membership")}>{member.label}</InfoRow>
             </InfoCard>
           </div>
-          <div className="mb-4">
-            <InfoCard title={t("Fee Allocation")}>
-              <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
-                <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
-                  {formatFeePercent(fees.network_fee)}
-                </FeeAllocRow>
-                <FeeAllocRow
-                  label={t("Lifetime Referrer")}
-                  account={<AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />}
-                >
-                  {formatFeePercent(fees.lifetime_fee)}
-                </FeeAllocRow>
-                <FeeAllocRow
-                  label={feeAllocLabel(t, "Registrar (fee allocation)", "Registrar")}
-                  account={<AccountLink id={full.registrar_name || full.account.registrar} />}
-                >
-                  {formatFeePercent(fees.registrar_fee)}
-                </FeeAllocRow>
-                <FeeAllocRow
-                  label={t("Affiliate Referrer")}
-                  account={<AccountLink id={full.referrer_name || full.account.referrer} />}
-                >
-                  {formatFeePercent(fees.referrer_fee)}
-                </FeeAllocRow>
-                <FeeAllocRow label={t("Membership Expiration")}>
-                  {expirationLabel(t, expiration)}
-                </FeeAllocRow>
-                <FeeAllocRow label={t("Pending fees")}>
-                  {`${formatRaw(full.statistics?.pending_fees ?? 0, 5)} ${coreSymbol()}`}
-                </FeeAllocRow>
-                <FeeAllocRow label={t("Pending vested fees")}>
-                  {`${formatRaw(full.statistics?.pending_vested_fees ?? 0, 5)} ${coreSymbol()}`}
-                </FeeAllocRow>
-                <FeeAllocRow label={t("Removed operations")}>
-                  {formatInt(full.statistics?.removed_ops ?? 0)}
-                </FeeAllocRow>
-              </div>
-            </InfoCard>
-          </div>
           <Panel>
             <Tabs value={tab} onValueChange={setTab}>
               <TabsList className="flex-wrap gap-1.5 border-b border-line px-3 py-3">
@@ -396,6 +357,44 @@ export default function AccountPage() {
                 />
               </TabsContent>
               <TabsContent value="analytics" className="pt-0">
+                <div className="border-b border-line px-4 py-4">
+                  <h3 className="mb-3 text-sm font-semibold text-ink">{t("Fee Allocation")}</h3>
+                  <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-5">
+                      <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
+                        {formatFeePercent(fees.network_fee)}
+                      </FeeAllocRow>
+                      <FeeAllocRow
+                        label={t("Lifetime Referrer")}
+                        account={<AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />}
+                      >
+                        {formatFeePercent(fees.lifetime_fee)}
+                      </FeeAllocRow>
+                      <FeeAllocRow
+                        label={feeAllocLabel(t, "Registrar (fee allocation)", "Registrar")}
+                        account={<AccountLink id={full.registrar_name || full.account.registrar} />}
+                      >
+                        {formatFeePercent(fees.registrar_fee)}
+                      </FeeAllocRow>
+                      <FeeAllocRow
+                        label={t("Affiliate Referrer")}
+                        account={<AccountLink id={full.referrer_name || full.account.referrer} />}
+                      >
+                        {formatFeePercent(fees.referrer_fee)}
+                      </FeeAllocRow>
+                      <FeeAllocRow label={t("Membership Expiration")}>
+                        {expirationLabel(t, expiration)}
+                      </FeeAllocRow>
+                      <FeeAllocRow label={t("Pending fees")}>
+                        {`${formatRaw(full.statistics?.pending_fees ?? 0, 5)} ${coreSymbol()}`}
+                      </FeeAllocRow>
+                      <FeeAllocRow label={t("Pending vested fees")}>
+                        {`${formatRaw(full.statistics?.pending_vested_fees ?? 0, 5)} ${coreSymbol()}`}
+                      </FeeAllocRow>
+                      <FeeAllocRow label={t("Removed operations")}>
+                        {formatInt(full.statistics?.removed_ops ?? 0)}
+                      </FeeAllocRow>
+                  </div>
+                </div>
                 <AccountHeatmap accountId={full.account.id} />
               </TabsContent>
               <TabsContent value="orders">
