@@ -92,18 +92,8 @@ export default function NodeTracker() {
   const online = (probes ?? []).filter((row) => row.online)
   const latency = online.length ? Math.round(online.reduce((sum, row) => sum + (row.latency ?? 0), 0) / online.length) : null
   const byNode = new Map((probes ?? []).map((row) => [row.url, row]))
-  // Online first, then nodes still being checked, then offline. Keep the listed order inside each group.
-  const orderedApiNodes = apiNodes
-    .map((node, index) => ({ node, index }))
-    .sort((a, b) => {
-      const rank = (url: string) => {
-        const probe = byNode.get(url)
-        if (!probe) return 1
-        return probe.online ? 0 : 2
-      }
-      return rank(a.node.url) - rank(b.node.url) || a.index - b.index
-    })
-    .map((row) => row.node)
+  // Hide API nodes that are offline or still being checked. Keep the listed order.
+  const visibleApiNodes = apiNodes.filter((node) => byNode.get(node.url)?.online)
   const versions = tally(online.map((row) => row.version || t("Unknown")))
   const countries = tally(apiNodes.map((node) => places[hostnameOf(node.url)]?.country || t("Unknown")))
 
@@ -147,7 +137,7 @@ export default function NodeTracker() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
-                {orderedApiNodes.map((node) => {
+                {visibleApiNodes.map((node) => {
                   const probe = byNode.get(node.url)
                   return (
                     <tr key={node.url}>
