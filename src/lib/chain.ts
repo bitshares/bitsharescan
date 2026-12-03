@@ -550,6 +550,8 @@ export type WorkerRow = {
   funding: "funded" | "partial" | "unfunded"
   funded: boolean
   vestingId: string
+  /** Refund and burn workers: core asset burned so far (raw, 5 decimals). */
+  burned?: string | number
   voteFor: string
   voteAgainst: string
 }
@@ -621,7 +623,7 @@ export async function fetchWorkers(): Promise<WorkerPage> {
     const endMs = parseChainTime(end)
     const state: WorkerRow["state"] = now < beginMs ? "pending" : now > endMs ? "expired" : "active"
     const variant = Array.isArray(row.worker) ? Number(row.worker[0]) : 0
-    const body = Array.isArray(row.worker) ? (row.worker[1] as { balance?: string } | undefined) : undefined
+    const body = Array.isArray(row.worker) ? (row.worker[1] as { balance?: string; total_burned?: string | number } | undefined) : undefined
     const net = asBig(row.total_votes_for as string | number) - asBig(row.total_votes_against as string | number)
     return {
       id: String(row.id),
@@ -640,6 +642,7 @@ export async function fetchWorkers(): Promise<WorkerPage> {
       funding: "unfunded" as WorkerRow["funding"],
       funded: false,
       vestingId: typeof body?.balance === "string" ? body.balance : "",
+      burned: body?.total_burned,
       voteFor: typeof row.vote_for === "string" ? row.vote_for : "",
       voteAgainst: typeof row.vote_against === "string" ? row.vote_against : "",
     }

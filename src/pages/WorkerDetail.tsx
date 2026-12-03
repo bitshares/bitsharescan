@@ -56,6 +56,7 @@ export default function WorkerDetail() {
               { label: "Status", value: statusText(row, t) },
               { label: "Pay threshold", value: query.data?.threshold == null ? "—" : `${formatStake(query.data.threshold)} ${core}` },
               { label: "Type", value: t(row.type) },
+              ...(row.burned != null ? [{ label: "Total burned", value: `${formatRaw(row.burned, 5)} ${core}` }] : []),
               { label: "Vesting balance", value: row.vestingId ? <Link to={`/object/${row.vestingId}`} className={`${linkClass} font-mono text-xs`}>{row.vestingId}</Link> : "—" },
               { label: "Vote for", value: <span className="font-mono text-xs">{row.voteFor || "—"}</span> },
               { label: "Vote against", value: <span className="font-mono text-xs">{row.voteAgainst || "—"}</span> },
