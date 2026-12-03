@@ -1,5 +1,6 @@
 import { Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchDynamic, fetchGlobal } from "../lib/chain.ts"
+import type { ReactNode } from "react"
 import { FormatTime } from "../components/Now.tsx"
 import { asBig, formatDuration, formatInt, formatRaw, percentFromScale } from "../lib/format.ts"
 import { opLabel } from "../lib/ops.ts"
@@ -47,6 +48,14 @@ export default function Network() {
                 { label: "Active witnesses", value: query.data.global.active_witnesses.length },
                 { label: "Active committee", value: query.data.global.active_committee_members.length },
                 { label: "Witness budget left", value: `${formatRaw(query.data.dynamic.witness_budget ?? 0, 5)} BTS` },
+                { label: "Last budget time", hint: "When the chain last refilled the witness and worker budgets from the reserve (once per maintenance interval).", value: timeOrDash(query.data.dynamic.last_budget_time) },
+                { label: "Last vote tally time", hint: "When votes were last counted at maintenance.", value: timeOrDash(query.data.dynamic.last_vote_tally_time) },
+                { label: "Accounts registered this interval", value: formatInt(query.data.dynamic.accounts_registered_this_interval ?? 0) },
+                { label: "Recently missed blocks", hint: "The chain's running count of recently missed blocks; it rises on a miss and falls as blocks are produced.", value: formatInt(query.data.dynamic.recently_missed_count ?? 0) },
+                { label: "Current absolute slot", hint: "Slots since genesis, counting slots with and without a block.", value: formatInt(query.data.dynamic.current_aslot ?? 0) },
+                { label: "Recent slots filled", hint: "How many of the last 128 block slots produced a block.", value: slotsFilled(query.data.dynamic.recent_slots_filled) },
+                { label: "Total PoB", hint: "Chain-wide total of BTS in proof-of-burn (permanent lock) tickets.", value: `${formatRaw(query.data.dynamic.total_pob ?? 0, 5)} BTS` },
+                { label: "Total inactive", hint: "Chain-wide total of inactive BTS in voting tickets (total_inactive).", value: `${formatRaw(query.data.dynamic.total_inactive ?? 0, 5)} BTS` },
               ]}
             />
           </Panel>
@@ -56,6 +65,11 @@ export default function Network() {
               value: formatParam(key, value),
             }))} />
           </Panel>
+          {extensionRows(params.extensions).length ? (
+            <Panel title="Parameter extensions">
+              <KeyValue rows={extensionRows(params.extensions)} />
+            </Panel>
+          ) : null}
           <Panel title={t("Fee schedule · scale {scale}", { scale: String(fees?.scale ?? "—") })}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-start text-sm">
@@ -130,4 +144,56 @@ function formatLtmFee(amount: unknown, scale: number, networkPercent: number, op
     ? (scaled * (10000n + share)) / (20000n)
     : (scaled * share) / 10000n
   return `${formatRaw(residual, 5)} BTS`
+}
+
+function timeOrDash(time: string | undefined): ReactNode {
+  return time && Date.parse(`${time}Z`) > 0 ? <FormatTime time={time} /> : "—"
+}
+
+function slotsFilled(value: string | number | undefined): string {
+  if (value == null || value === "") return "—"
+  let bits: bigint
+  try {
+    bits = BigInt(String(value))
+  } catch {
+    return String(value)
+  }
+  let count = 0
+  for (let i = 0; i < 128; i += 1) if ((bits >> BigInt(i)) & 1n) count += 1
+  return `${count} / 128 (${((count / 128) * 100).toFixed(2)}%)`
+}
+
+const EXTENSION_LABELS: Record<string, string> = {
+  "updatable_htlc_options.max_timeout_secs": "HTLC maximum timeout",
+  "updatable_htlc_options.max_preimage_size": "HTLC maximum preimage size",
+  maker_fee_discount_percent: "Maker fee discount",
+  market_fee_network_percent: "Market fee network share",
+}
+
+function extensionValue(key: string, value: unknown): string {
+  if (typeof value === "number" && /(_secs|_seconds|_lifetime|_period)$/.test(key)) return formatDuration(value)
+  if (typeof value === "number" && /_size$/.test(key)) return `${formatInt(value)} B`
+  if (typeof value === "number" && /_percent$/.test(key)) return percentFromScale(value)
+  if (typeof value === "number" || typeof value === "string" || typeof value === "boolean") return String(value)
+  return JSON.stringify(value)
+}
+
+/** Flatten the optional global-parameter extensions (HTLC limits, maker fee discount, ...). */
+function extensionRows(extensions: unknown): Array<{ label: string; value: ReactNode; hint?: string }> {
+  if (!extensions || typeof extensions !== "object" || Array.isArray(extensions)) return []
+  const rows: Array<{ label: string; value: ReactNode; hint?: string }> = []
+  const walk = (prefix: string, value: unknown) => {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      for (const [key, inner] of Object.entries(value)) walk(prefix ? `${prefix}.${key}` : key, inner)
+      return
+    }
+    const leaf = prefix.split(".").pop() ?? prefix
+    rows.push({
+      label: EXTENSION_LABELS[prefix] ?? prefix.replaceAll("_", " "),
+      hint: prefix,
+      value: <span className="font-mono tabular-nums" dir="ltr">{extensionValue(leaf, value)}</span>,
+    })
+  }
+  walk("", extensions)
+  return rows
 }

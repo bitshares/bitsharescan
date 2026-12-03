@@ -2,7 +2,7 @@ import { fetchDailyCloses, fetchGlobal } from "./chain.ts"
 import { accountLabel, assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { db } from "./node.ts"
 import { fetchDefiStats } from "./defi.ts"
-import { esSearch, monthIndexes, opIndexPrefix, yearOpIndexes } from "./es.ts"
+import { esSearch, monthIndexes, objectIndex, opIndexPrefix, yearOpIndexes } from "./es.ts"
 import { compactNumber, toFloat } from "./format.ts"
 import { coreSymbol, currentNetwork, networkHasEs } from "./network.ts"
 import { fetchBtsUsd } from "./usd.ts"
@@ -48,6 +48,8 @@ export const CHARTS: ChartDef[] = [
   { id: "active-accounts", category: "Network", title: "Daily active accounts", description: "Accounts that appear in at least one operation that day.", unit: "accounts", digits: 0 },
   { id: "new-accounts", category: "Network", title: "Daily new accounts", description: "Account create operations per day.", unit: "accounts", digits: 0 },
   { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.", unit: "BTS", digits: 2 },
+  { id: "bts-supply", category: "Network", title: "BTS supply and reserve", description: "Current BTS supply and the reserve pool (maximum supply minus current supply), from the chain's hourly budget records (2.13.x). Each day shows the last record of that day, UTC.", unit: "BTS", digits: 0 },
+  { id: "bts-budget", category: "Network", title: "Daily budget and supply change", description: "Daily sums of the chain's hourly budget records (2.13.x): witness budget, worker budget, fees returned to the reserve, and the net supply change (witness and worker budgets minus returned fees, unused witness budget, and leftover worker funds).", unit: "BTS", digits: 2 },
   { id: "daily-margin-call-fees", category: "Network", title: "Daily margin-call fees / margin-call count", description: "BTS fees charged on margin-call fills (BSIP-74, call orders 1.8.x, collateral in BTS), summed once per fill when the indexed account is the fee payer. The second series is the daily number of distinct margin-call fills, including fills whose fee is not in BTS. Force settlements (1.4.x) are excluded.", unit: "BTS", digits: 2 },
   { id: "transfers", category: "Market Data", title: "Daily transfers", description: "Unique transfer operations per day.", unit: "transfers", digits: 0 },
   { id: "transfer-volume", category: "Market Data", title: "Daily BTS transfer volume", description: "Sum of transfer amounts denominated in BTS, counted once per operation.", unit: "BTS", digits: 0 },
@@ -568,6 +570,7 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
     const buckets = await histogram(range, [{ term: { operation_type: 72 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
     return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
+  if (id === "bts-supply" || id === "bts-budget") return loadBudget(id, range)
   if (id === "daily-fees") {
     const buckets = await histogram(
       range,
@@ -670,4 +673,73 @@ export async function loadSnapshots(): Promise<Snapshots> {
 async function coreSupply() {
   const rows = await db<Array<{ current_supply?: string | number } | null>>("get_objects", [["2.3.0"]])
   return rows?.[0]?.current_supply ?? 0
+}
+
+type BudgetBucket = {
+  key_as_string?: string
+  doc_count?: number
+  supply?: { value?: number | null }
+  reserve?: { value?: number | null }
+  witness?: { value?: number }
+  worker?: { value?: number }
+  fees?: { value?: number }
+  delta?: { value?: number }
+}
+
+/** BTS supply and budget history from the hourly budget records in `objects-budget`. */
+async function loadBudget(id: "bts-supply" | "bts-budget", range: RangeId): Promise<ChartData> {
+  const window = range === "all"
+    ? { start: new Date("2015-10-13T00:00:00Z"), end: lastFullUtcDay().lastFull }
+    : rangeWindow(range)
+  const precision = peekAsset("1.3.0")?.precision ?? 5
+  const scale = 10 ** precision
+  const data = await esSearch<unknown>(objectIndex("budget"), {
+    size: 0,
+    track_total_hits: false,
+    query: { range: { time: { gte: window.start.toISOString(), lte: window.end.toISOString() } } },
+    aggs: {
+      per_day: {
+        date_histogram: { field: "time", calendar_interval: "day", min_doc_count: 1 },
+        aggs: id === "bts-supply"
+          ? {
+              // The day's last hourly record; top_metrics is much lighter than top_hits over years of buckets.
+              supply: { top_metrics: { metrics: [{ field: "record.current_supply" }, { field: "record.max_supply" }], sort: { time: "desc" } } },
+            }
+          : {
+              witness: { sum: { field: "record.witness_budget" } },
+              worker: { sum: { field: "record.worker_budget" } },
+              fees: { sum: { field: "record.from_accumulated_fees" } },
+              delta: { sum: { field: "record.supply_delta" } },
+            },
+      },
+    },
+  })
+  type TopBucket = BudgetBucket & { supply?: { top?: Array<{ metrics?: Record<string, number | null> }> } }
+  const buckets = ((data.aggregations as { per_day?: { buckets?: TopBucket[] } } | undefined)?.per_day?.buckets ?? []).filter((bucket) => bucket.key_as_string)
+  const day = (bucket: BudgetBucket) => (bucket.key_as_string ?? "").slice(0, 10)
+  if (id === "bts-supply") {
+    const supply: Point[] = []
+    const reserve: Point[] = []
+    for (const bucket of buckets) {
+      const metrics = bucket.supply?.top?.[0]?.metrics ?? {}
+      const current = Number(metrics["record.current_supply"])
+      const max = Number(metrics["record.max_supply"])
+      if (!Number.isFinite(current) || current <= 0) continue
+      supply.push({ date: day(bucket), value: current / scale })
+      reserve.push({ date: day(bucket), value: Number.isFinite(max) && max > 0 ? (max - current) / scale : 0 })
+    }
+    const series: LineSeries[] = [
+      { id: "supply", label: "Current supply", points: supply, unit: "BTS", digits: 0, axis: "left" },
+      { id: "reserve", label: "Reserve pool", points: reserve, unit: "BTS", digits: 0, axis: "right" },
+    ]
+    return { points: supply, series, bucket: "day", monthlyUnique: false }
+  }
+  const pick = (get: (bucket: BudgetBucket) => number | undefined) => buckets.map((bucket) => ({ date: day(bucket), value: (get(bucket) ?? 0) / scale }))
+  const series: LineSeries[] = [
+    { id: "witness", label: "Witness budget", points: pick((bucket) => bucket.witness?.value), unit: "BTS", digits: 2 },
+    { id: "worker", label: "Worker budget", points: pick((bucket) => bucket.worker?.value), unit: "BTS", digits: 2 },
+    { id: "fees", label: "Fees returned to reserve", points: pick((bucket) => bucket.fees?.value), unit: "BTS", digits: 2 },
+    { id: "delta", label: "Net supply change", points: pick((bucket) => bucket.delta?.value), unit: "BTS", digits: 2 },
+  ]
+  return { points: series[0]!.points, series, bucket: "day", monthlyUnique: false }
 }

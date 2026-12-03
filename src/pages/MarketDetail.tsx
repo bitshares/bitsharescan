@@ -1,7 +1,9 @@
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LineChart, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
-import { fetchCandles, fetchFills, fetchOrderBook, fetchTicker } from "../lib/chain.ts"
+import { CANDLE_BUCKETS, fetchCandles, fetchFills, fetchMarketCandles, fetchOrderBook, fetchTicker, type CandleBucket } from "../lib/chain.ts"
+import { CandleChart, Segmented, type Candle } from "../components/PriceCharts.tsx"
+import { useState } from "react"
 import { peekAsset } from "../lib/directory.ts"
 import { columnFractionDigits, formatFixed, priceFractionDigits, toFloat } from "../lib/format.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -112,13 +114,7 @@ export default function MarketDetail() {
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {data ? (
         <div className="space-y-4">
-          <Panel title="Daily close · 30 days">
-            {candles.length ? (
-              <LineChart unit={right} points={candles} />
-            ) : (
-              <p className="px-4 py-8 text-center text-sm text-muted">{t("No daily candles in the last 30 days. The order book below is still live.")}</p>
-            )}
-          </Panel>
+          <MarketCandles base={baseSymbol} quote={quoteSymbol} flipped={flipped} unit={right} fallback={candles} />
           <div className="grid gap-4 lg:grid-cols-2">
             <Panel title="Order book">
               <table className="w-full text-start text-sm">
@@ -187,5 +183,40 @@ export default function MarketDetail() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+const BUCKET_LABELS: Record<CandleBucket, string> = { 60: "1m", 300: "5m", 900: "15m", 3600: "1h", 14400: "4h", 86400: "1d", 604800: "1w" }
+
+function MarketCandles({ base, quote, flipped, unit, fallback }: { base: string; quote: string; flipped: boolean; unit: string; fallback: Array<{ date: string; value: number }> }) {
+  const { t } = useI18n()
+  const [bucket, setBucket] = useState<CandleBucket>(3600)
+  const query = useQuery(() => fetchMarketCandles(base, quote, bucket), [base, quote, bucket])
+  const candles: Candle[] = (query.data ?? []).flatMap((row) => {
+    if (!flipped) return [{ time: row.time, open: row.open, high: row.high, low: row.low, close: row.close, volume: row.baseVolume }]
+    const open = invertNumber(row.open)
+    const close = invertNumber(row.close)
+    const high = invertNumber(row.low)
+    const low = invertNumber(row.high)
+    if (open == null || close == null || high == null || low == null) return []
+    return [{ time: row.time, open, high, low, close, volume: row.quoteVolume }]
+  })
+  return (
+    <Panel
+      title={t("Price · {interval} candles", { interval: BUCKET_LABELS[bucket] })}
+      extra={<Segmented label={t("Candle interval")} value={bucket} options={CANDLE_BUCKETS.map((value) => ({ value, label: BUCKET_LABELS[value] }))} onChange={setBucket} />}
+    >
+      {query.loading && !query.data ? <div className="p-4"><LoadingBlock lines={4} /></div> : null}
+      {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
+      {query.data && candles.length ? <CandleChart candles={candles} unit={unit} volumeUnit={unit} /> : null}
+      {query.data && !candles.length ? (
+        fallback.length && bucket === 86400 ? (
+          <LineChart unit={unit} points={fallback} />
+        ) : (
+          <p className="px-4 py-8 text-center text-sm text-muted">{t("No trades in this window. The order book below is still live.")}</p>
+        )
+      ) : null}
+      <p className="border-t border-line px-4 py-2 text-xs text-muted">{t("Up to 200 candles from the node's market history. Volume is in {unit}.", { unit })}</p>
+    </Panel>
   )
 }

@@ -16,6 +16,7 @@ import {
   TypeBadge,
 } from "../components/widgets.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
+import { TxNetFlow } from "../components/TxNetFlow.tsx"
 import { blockFeeText, feeTotalsForOps, fetchDynamic } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
 import { formatInt, formatUsdParen, shortHash, toFloat } from "../lib/format.ts"
@@ -177,6 +178,7 @@ export default function TxDetail() {
               ]}
             />
           </Panel>
+          {!(allTransfers && data.ops.length === 1) ? <TxNetFlow ops={data.ops} /> : null}
           {!allTransfers ? (
             <Panel title="Transaction Action" className="mb-4">
               <ul className="divide-y divide-line">

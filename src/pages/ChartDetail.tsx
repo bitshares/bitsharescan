@@ -432,7 +432,7 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
     const hi = Math.max(...values)
     const lo = Math.min(...values)
     const cushion = hi === lo ? Math.abs(hi) * 0.08 || 1 : (hi - lo) * 0.08
-    const min = lo > 0 && lo > hi * 0.35 ? lo - cushion : 0
+    const min = lo < 0 ? lo - cushion : lo > 0 && lo > hi * 0.35 ? lo - cushion : 0
     const max = hi + cushion
     const span = Math.max(max - min, 1e-9)
     return {

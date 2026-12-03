@@ -598,3 +598,127 @@ export async function fetchAccountActiveYears(accountId: string, zone: string): 
     .filter((year) => Number.isFinite(year) && year > 2000)
     .sort((a, b) => b - a)
 }
+
+/**
+ * Every create, fill, update and cancel of one limit order (1.7.x), oldest first. The node drops
+ * the order object once it is filled, canceled or expired; the operation index keeps its history.
+ */
+export async function fetchOrderHistory(orderId: string, limit = 300): Promise<OpView[]> {
+  const data = await esSearch<EsOp>(allOpIndexes(), {
+    size: limit,
+    track_total_hits: false,
+    query: {
+      bool: {
+        filter: [{ terms: { operation_type: [1, 2, 4, 77] } }],
+        should: [
+          { term: { "operation_history.operation_result_object.data_string.keyword": orderId } },
+          { term: { "operation_history.op_object.order_id.keyword": orderId } },
+          { term: { "operation_history.op_object.order.keyword": orderId } },
+        ],
+        minimum_should_match: 1,
+      },
+    },
+    collapse: { field: "operation_id_num" },
+    sort: [{ operation_id_num: "asc" }],
+    _source: SOURCE,
+  })
+  const rows = dedupeOps(rowsFrom(data))
+  await hydrateOps(rows)
+  return rows
+}
+
+export type FeedWindow = "1d" | "7d" | "30d" | "1y"
+
+export const FEED_WINDOWS: FeedWindow[] = ["1d", "7d", "30d", "1y"]
+
+const FEED_WINDOW_SPEC: Record<FeedWindow, { ms: number; interval: string }> = {
+  "1d": { ms: 86400000, interval: "1h" },
+  "7d": { ms: 7 * 86400000, interval: "4h" },
+  "30d": { ms: 30 * 86400000, interval: "1d" },
+  "1y": { ms: 365 * 86400000, interval: "7d" },
+}
+
+export type FeedBucket = { time: string; median: number; low: number; high: number; count: number }
+
+/** Settlement price as raw core units per raw asset unit, whichever way the feed was published. */
+const FEED_PRICE_SCRIPT = [
+  "def b=doc['operation_history.op_object.feed.settlement_price.base.amount'];",
+  "def q=doc['operation_history.op_object.feed.settlement_price.quote.amount'];",
+  "if (b.size()==0 || q.size()==0) return null;",
+  "double ba=b.value; double qa=q.value; if (ba<=0 || qa<=0) return null;",
+  "def id=doc['operation_history.op_object.feed.settlement_price.base.asset_id.keyword'];",
+  "if (id.size()!=0 && id.value==params.asset) return qa/ba; return ba/qa;",
+].join(" ")
+
+function feedFilter(assetId: string, start: Date): unknown[] {
+  return [
+    { term: { operation_type: 19 } },
+    { term: { "operation_history.op_object.asset_id.keyword": assetId } },
+    { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
+  ]
+}
+
+/**
+ * Feed prices of one smart asset over a recent window, bucketed in Elasticsearch so a busy asset
+ * (1.3.113 has millions of feeds) never pulls raw rows. Prices are in the backing asset per
+ * 1 unit of this asset; `scale` converts raw units (10^(assetPrecision - backingPrecision)).
+ */
+export async function fetchFeedHistory(assetId: string, window: FeedWindow, scale: number): Promise<{ buckets: FeedBucket[]; total: number; publishers: number }> {
+  const spec = FEED_WINDOW_SPEC[window]
+  const end = new Date()
+  const start = new Date(end.getTime() - spec.ms)
+  const script = { source: FEED_PRICE_SCRIPT, params: { asset: assetId } }
+  const data = await esSearch<never>(monthIndexes(start, end), {
+    size: 0,
+    track_total_hits: false,
+    query: { bool: { filter: feedFilter(assetId, start) } },
+    aggs: {
+      ops: { cardinality: { field: "operation_id_num" } },
+      publishers: { cardinality: { field: "operation_history.op_object.publisher.keyword" } },
+      per: {
+        date_histogram: { field: "block_data.block_time", fixed_interval: spec.interval, min_doc_count: 1 },
+        aggs: {
+          mid: { percentiles: { percents: [50], script } },
+          lo: { min: { script } },
+          hi: { max: { script } },
+          n: { cardinality: { field: "operation_id_num" } },
+        },
+      },
+    },
+  })
+  type Agg = {
+    ops?: { value?: number }
+    publishers?: { value?: number }
+    per?: { buckets?: Array<{ key_as_string?: string; mid?: { values?: Record<string, number | null> }; lo?: { value?: number | null }; hi?: { value?: number | null }; n?: { value?: number } }> }
+  }
+  const aggs = data.aggregations as unknown as Agg | undefined
+  const buckets = (aggs?.per?.buckets ?? []).flatMap((bucket) => {
+    const median = Number(bucket.mid?.values?.["50.0"])
+    const low = Number(bucket.lo?.value)
+    const high = Number(bucket.hi?.value)
+    if (!bucket.key_as_string || !Number.isFinite(median) || median <= 0) return []
+    return [{ time: bucket.key_as_string.slice(0, 19), median: median * scale, low: low * scale, high: high * scale, count: bucket.n?.value ?? 0 }]
+  })
+  return { buckets, total: Number(aggs?.ops?.value ?? 0), publishers: Number(aggs?.publishers?.value ?? 0) }
+}
+
+/** One page of the newest publish-feed operations of an asset inside the same window. */
+export async function fetchFeedOps(assetId: string, window: FeedWindow, page: number, pageSize = 25): Promise<OpPage> {
+  const spec = FEED_WINDOW_SPEC[window]
+  const end = new Date()
+  const start = new Date(end.getTime() - spec.ms)
+  const from = Math.min((page - 1) * pageSize, MAX_RESULT_WINDOW - pageSize)
+  const data = await esSearch<EsOp>(monthIndexes(start, end), {
+    from,
+    size: pageSize,
+    track_total_hits: MAX_RESULT_WINDOW,
+    sort: [{ "block_data.block_time": "desc" }, { operation_id_num: "desc" }],
+    query: { bool: { filter: feedFilter(assetId, start) } },
+    collapse: { field: "operation_id_num" },
+    _source: SOURCE,
+  })
+  const rows = dedupeOps(rowsFrom(data))
+  await hydrateOps(rows)
+  const total = esTotal(data)
+  return { rows, total: Math.min(total.value, MAX_RESULT_WINDOW), relation: total.value >= MAX_RESULT_WINDOW ? "gte" : total.relation }
+}

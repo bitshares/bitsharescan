@@ -26,6 +26,13 @@ export type DynamicGlobal = {
   witness_budget?: string | number
   recently_missed_count?: number
   accounts_registered_this_interval?: number
+  last_budget_time?: string
+  last_vote_tally_time?: string
+  current_aslot?: number
+  recent_slots_filled?: string | number
+  dynamic_flags?: number
+  total_pob?: string | number
+  total_inactive?: string | number
 }
 
 export type GlobalProps = {
@@ -409,6 +416,19 @@ export type FullAccount = {
     removed_ops?: number
     pending_fees?: string | number
     pending_vested_fees?: string | number
+    is_voting?: boolean
+    last_vote_time?: string
+    vote_tally_time?: string
+    vp_all?: string | number
+    vp_active?: string | number
+    vp_committee?: string | number
+    vp_witness?: string | number
+    vp_worker?: string | number
+    total_core_pob?: string | number
+    total_core_pol?: string | number
+    total_pob_value?: string | number
+    total_pol_value?: string | number
+    total_core_inactive?: string | number
   }
   registrar_name?: string
   referrer_name?: string
@@ -416,10 +436,11 @@ export type FullAccount = {
   balances: Array<{ asset_type: string; balance: string | number }>
   limit_orders: LimitOrder[]
   call_orders?: Array<{ id?: string; collateral?: string | number; debt?: string | number; call_price?: { base?: { asset_id?: string }; quote?: { asset_id?: string } } }>
-  vesting_balances?: Array<{ id: string; balance?: { amount: string | number | bigint; asset_id: string }; policy?: [number, { vesting_seconds?: number }] }>
+  vesting_balances?: Array<{ id: string; owner?: string; balance_type?: string; balance?: { amount: string | number | bigint; asset_id: string }; policy?: [number, { vesting_seconds?: number; start_claim?: string; coin_seconds_earned?: string | number; coin_seconds_earned_last_update?: string; begin_timestamp?: string; vesting_cliff_seconds?: number; vesting_duration_seconds?: number; begin_balance?: string | number }] }>
+  settle_orders?: Array<{ id: string; owner?: string; balance?: Amount; settlement_date?: string }>
   votes?: unknown[]
   assets?: string[]
-  proposals?: unknown[]
+  proposals?: Array<{ id: string; [key: string]: unknown }>
   more_data_available?: boolean | Record<string, boolean>
 }
 
@@ -904,6 +925,81 @@ export async function fetchCandles(base: string, quote: string): Promise<CandleP
   const end = new Date()
   const start = new Date(Date.now() - 30 * 86400000)
   return fetchDailyCloses(base, quote, start, end)
+}
+
+export const CANDLE_BUCKETS = [60, 300, 900, 3600, 14400, 86400, 604800] as const
+export type CandleBucket = (typeof CANDLE_BUCKETS)[number]
+
+export type OhlcCandle = {
+  time: string
+  open: number
+  high: number
+  low: number
+  close: number
+  /** Volume in the `base` asset and in the `quote` asset of the request. */
+  baseVolume: number
+  quoteVolume: number
+}
+
+type FullMarketBucket = MarketBucket & {
+  key: MarketBucket["key"] & { seconds?: number }
+  open_base: string | number
+  open_quote: string | number
+  high_base: string | number
+  high_quote: string | number
+  low_base: string | number
+  low_quote: string | number
+  base_volume: string | number
+  quote_volume: string | number
+}
+
+/**
+ * OHLC candles for one pair from the node's market history plugin, newest window of up to
+ * 200 buckets (the API maximum per call). Prices are `base` per 1 `quote`, like the ticker.
+ */
+export async function fetchMarketCandles(base: string, quote: string, bucket: CandleBucket): Promise<OhlcCandle[]> {
+  await resolveAssets([base, quote])
+  const baseAsset = peekAsset(base)
+  const quoteAsset = peekAsset(quote)
+  if (!baseAsset?.id || !quoteAsset?.id) return []
+  const end = new Date()
+  const start = new Date(end.getTime() - bucket * 1000 * 200)
+  const rows = await hist<FullMarketBucket[]>("get_market_history", [
+    baseAsset.id,
+    quoteAsset.id,
+    bucket,
+    start.toISOString().slice(0, 19),
+    end.toISOString().slice(0, 19),
+  ])
+  if (!Array.isArray(rows)) return []
+  return rows.flatMap((row) => {
+    const histBaseIsBase = row.key.base === baseAsset.id
+    const bPrec = histBaseIsBase ? baseAsset.precision : quoteAsset.precision
+    const qPrec = histBaseIsBase ? quoteAsset.precision : baseAsset.precision
+    const price = (b: string | number, q: string | number) => {
+      const bv = toFloat(b, bPrec)
+      const qv = toFloat(q, qPrec)
+      if (!bv || !qv) return Number.NaN
+      return histBaseIsBase ? bv / qv : qv / bv
+    }
+    const open = price(row.open_base, row.open_quote)
+    const close = price(row.close_base, row.close_quote)
+    const a = price(row.high_base, row.high_quote)
+    const b = price(row.low_base, row.low_quote)
+    const values = [open, close, a, b].filter((value) => Number.isFinite(value) && value > 0)
+    if (!values.length || !Number.isFinite(open) || !Number.isFinite(close)) return []
+    const histBaseVol = toFloat(row.base_volume, bPrec)
+    const histQuoteVol = toFloat(row.quote_volume, qPrec)
+    return [{
+      time: row.key.open,
+      open,
+      close,
+      high: Math.max(...values),
+      low: Math.min(...values),
+      baseVolume: histBaseIsBase ? histBaseVol : histQuoteVol,
+      quoteVolume: histBaseIsBase ? histQuoteVol : histBaseVol,
+    }]
+  })
 }
 
 function candlePrice(row: MarketBucket, base: AssetInfo, quote: AssetInfo): number {

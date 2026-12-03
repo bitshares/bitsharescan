@@ -14,17 +14,35 @@ import {
   type Htlc,
   poolTvlBts,
 } from "../lib/defi.ts"
-import { assetSymbol, peekAsset, resolveAssets } from "../lib/directory.ts"
-import { feeRatePercent, formatDuration, formatRaw, protocolPercent } from "../lib/format.ts"
+import { assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
+import { feeRatePercent, formatDuration, formatInt, formatRaw, protocolPercent } from "../lib/format.ts"
 import type { Amount } from "../lib/directory.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery } from "../hooks/useQuery.ts"
-import { translate, useI18n } from "../lib/i18n.tsx"
+import { useI18n } from "../lib/i18n.tsx"
+import { opLabel } from "../lib/ops.ts"
+import { vestingClaimable, vestingPolicyLabel, vestingTypeLabel, type VestingObject } from "./VestingDetail.tsx"
 
-type Vesting = {
+type Vesting = VestingObject
+
+export type AccountProposal = {
   id: string
+  expiration_time?: string
+  review_period_time?: string
+  proposer?: string
+  proposed_transaction?: { operations?: Array<[number, Record<string, unknown>]> }
+  required_active_approvals?: string[]
+  available_active_approvals?: string[]
+  required_owner_approvals?: string[]
+  available_owner_approvals?: string[]
+  available_key_approvals?: string[]
+}
+
+export type SettleOrder = {
+  id: string
+  owner?: string
   balance?: Amount
-  policy?: [number, { vesting_seconds?: number }]
+  settlement_date?: string
 }
 
 type CallOrder = {
@@ -45,10 +63,14 @@ export function AccountPositions({
   accountId,
   vesting,
   callOrders,
+  proposals = [],
+  settleOrders = [],
 }: {
   accountId: string
   vesting: Vesting[]
   callOrders: CallOrder[]
+  proposals?: AccountProposal[]
+  settleOrders?: SettleOrder[]
 }) {
   const { t } = useI18n()
   const query = useQuery(async () => {
@@ -61,9 +83,16 @@ export function AccountPositions({
       fetchAccountHtlcs(accountId),
       fetchAccountWithdrawPermissions(accountId),
     ])
-    await resolveAssets(callOrders.flatMap((row) => [row.call_price?.base?.asset_id, row.call_price?.quote?.asset_id]))
+    await Promise.all([
+      resolveAssets([
+        ...callOrders.flatMap((row) => [row.call_price?.base?.asset_id, row.call_price?.quote?.asset_id]),
+        ...settleOrders.map((row) => row.balance?.asset_id),
+        ...vesting.map((row) => row.balance?.asset_id),
+      ]),
+      resolveAccounts(proposals.flatMap((row) => [row.proposer, ...(row.required_active_approvals ?? []), ...(row.required_owner_approvals ?? [])])),
+    ])
     return { pools, offers, deals, funds, tickets, htlcs, permissions }
-  }, [accountId, callOrders.map((row) => row.id).join(",")])
+  }, [accountId, callOrders.map((row) => row.id).join(","), settleOrders.map((row) => row.id).join(","), proposals.map((row) => row.id).join(",")])
   const data = query.data
 
   return (
@@ -128,11 +157,51 @@ export function AccountPositions({
           </Section>
           <Section title={t("Vesting balances")} empty={!vesting.length} emptyText={t("No vesting balances.")}>
             <SimpleTable
-              headers={[t("Balance"), t("Amount"), t("Policy")]}
-              rows={vesting.map((row) => [
-                <span key="id" className="font-mono text-xs">{row.id}</span>,
+              headers={[t("Balance"), t("Vesting type"), t("Amount"), t("Policy"), t("Claimable now"), t("Coin-seconds earned"), t("Start claim")]}
+              rows={vesting.map((row) => {
+                const precision = peekAsset(row.balance?.asset_id)?.precision ?? 5
+                const symbol = assetSymbol(row.balance?.asset_id)
+                const claim = vestingClaimable(row)
+                const data = row.policy?.[0] === 1 ? row.policy[1] : null
+                const start = data?.start_claim && Date.parse(`${data.start_claim}Z`) > 0 ? data.start_claim : null
+                return [
+                  <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/object/${row.id}`}>{row.id}</Link>,
+                  vestingTypeLabel(row.balance_type),
+                  `${formatRaw(row.balance?.amount, precision)} ${symbol}`,
+                  vestingPolicyLabel(row.policy),
+                  claim == null ? "—" : `${formatRaw(claim, precision)} ${symbol}`,
+                  data ? <span key="cs" className="font-mono text-xs" dir="ltr">{formatInt(data.coin_seconds_earned ?? 0)}</span> : "—",
+                  start ? <FormatTime key="start" time={start} /> : t("Any time"),
+                ]
+              })}
+            />
+            <p className="mt-2 text-xs text-muted">{t("Claimable now")}: {t("Estimated from the vesting policy and the browser clock; the chain updates coin-seconds only when the balance changes.")}</p>
+          </Section>
+          <Section title={t("Pending proposals")} empty={!proposals.length} emptyText={t("No pending proposals that involve this account.")}>
+            <SimpleTable
+              headers={[t("Proposal"), t("Proposer"), t("Operations"), t("Approvals"), t("Review period"), t("Expires")]}
+              rows={proposals.map((row) => {
+                const ops = row.proposed_transaction?.operations ?? []
+                const required = (row.required_active_approvals?.length ?? 0) + (row.required_owner_approvals?.length ?? 0)
+                const available = (row.available_active_approvals?.length ?? 0) + (row.available_owner_approvals?.length ?? 0) + (row.available_key_approvals?.length ?? 0)
+                return [
+                  <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/proposal/${row.id}`}>{row.id}</Link>,
+                  <AccountLink key="who" id={row.proposer} />,
+                  ops.length ? [...new Set(ops.map((op) => opLabel(op[0])))].join(", ") : "—",
+                  t("{available} given · {required} required", { available, required }),
+                  row.review_period_time ? <FormatTime key="review" time={row.review_period_time} /> : "—",
+                  row.expiration_time ? <FormatTime key="exp" time={row.expiration_time} /> : "—",
+                ]
+              })}
+            />
+          </Section>
+          <Section title={t("Force settlements")} empty={!settleOrders.length} emptyText={t("No pending force-settlement orders.")}>
+            <SimpleTable
+              headers={[t("Order"), t("Amount"), t("Settles at")]}
+              rows={settleOrders.map((row) => [
+                <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/object/${row.id}`}>{row.id}</Link>,
                 `${formatRaw(row.balance?.amount, peekAsset(row.balance?.asset_id)?.precision ?? 5)} ${assetSymbol(row.balance?.asset_id)}`,
-                vestingPolicy(row.policy),
+                row.settlement_date ? <FormatTime key="date" time={row.settlement_date} /> : "—",
               ])}
             />
           </Section>
@@ -199,14 +268,6 @@ function htlcHash(lock: NonNullable<Htlc["conditions"]>["hash_lock"]): ReactNode
       <span className="ms-1 font-mono text-xs text-muted">{hex.length > 16 ? `${hex.slice(0, 8)}…${hex.slice(-6)}` : hex}</span>
     </span>
   )
-}
-
-function vestingPolicy(policy: Vesting["policy"]): string {
-  if (!policy) return "—"
-  const [which, data] = policy
-  const seconds = data?.vesting_seconds
-  const name = which === 1 ? translate("CDD") : which === 0 ? translate("Linear") : `${which}`
-  return seconds ? `${name} · ${formatDuration(seconds)}` : name
 }
 
 function Section({ title, empty, emptyText, children }: { title: string; empty: boolean; emptyText: string; children: ReactNode }) {

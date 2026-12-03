@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { FormatTime, TimeAgo } from "../components/Now.tsx"
-import { AccountPositions } from "../components/AccountPositions.tsx"
+import { AccountPositions, type AccountProposal } from "../components/AccountPositions.tsx"
 import { AccountWhitelist } from "../components/AccountWhitelist.tsx"
 import { AccountRelations } from "../components/AccountRelations.tsx"
 import { AccountHeatmap } from "../components/AccountHeatmap.tsx"
@@ -403,6 +403,7 @@ export default function AccountPage() {
               <TabsContent value="votes">
                 {voteError ? <div className="p-4"><ErrorBox message={voteError} /></div> : null}
                 {!votes && !voteError ? <LoadingBlock /> : null}
+                <VotingSummary full={full} />
                 {votes ? <VoteTable votes={full.account.options.votes} map={votes} /> : null}
               </TabsContent>
               <TabsContent value="registered">
@@ -412,6 +413,7 @@ export default function AccountPage() {
                 <AccountRelations accountId={full.account.id} field="referrer" kind="referred" />
               </TabsContent>
               <TabsContent value="proxies">
+                <ProxyLine full={full} />
                 <AccountRelations accountId={full.account.id} field="options.voting_account" kind="proxies" />
               </TabsContent>
               <TabsContent value="positions">
@@ -419,6 +421,8 @@ export default function AccountPage() {
                   accountId={full.account.id}
                   vesting={full.vesting_balances ?? []}
                   callOrders={full.call_orders ?? []}
+                  proposals={(full.proposals ?? []) as AccountProposal[]}
+                  settleOrders={full.settle_orders ?? []}
                 />
               </TabsContent>
               <TabsContent value="whitelist" className="pt-4">
@@ -672,6 +676,49 @@ function AuthorityCard({ title, authority }: { title: string; authority: Authori
           <li className="px-3 py-3 text-sm text-muted">{t("No keys or accounts.")}</li>
         ) : null}
       </ul>
+    </div>
+  )
+}
+
+/** GRAPHENE_PROXY_TO_SELF_ACCOUNT: the account votes with its own vote list. */
+const PROXY_TO_SELF = "1.2.5"
+
+function ProxyLine({ full }: { full: FullAccount }) {
+  const { t } = useI18n()
+  const proxy = full.account.options.voting_account
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 text-sm">
+      <span className="text-muted">{t("This account's voting proxy")}:</span>
+      {!proxy || proxy === PROXY_TO_SELF ? <span>{t("None · votes with its own list")}</span> : <AccountLink id={proxy} />}
+    </div>
+  )
+}
+
+function VotingSummary({ full }: { full: FullAccount }) {
+  const { t } = useI18n()
+  const stats = full.statistics ?? {}
+  const core = coreSymbol()
+  const stake = (value: string | number | undefined) => (value == null ? "—" : `${formatRaw(value, 5)} ${core}`)
+  const proxy = full.account.options.voting_account
+  const rows: Array<{ label: string; value: ReactNode; hint?: string }> = [
+    { label: t("Voting proxy"), value: !proxy || proxy === PROXY_TO_SELF ? t("None · votes with its own list") : <AccountLink id={proxy} /> },
+    { label: t("Voting"), value: stats.is_voting == null ? "—" : stats.is_voting ? t("Yes") : t("No") },
+    { label: t("Last vote time"), value: stats.last_vote_time && Date.parse(`${stats.last_vote_time}Z`) > 0 ? <FormatTime time={stats.last_vote_time} /> : "—" },
+    { label: t("Voting power (all)"), value: stake(stats.vp_all), hint: t("Stake counted for this account's votes, including stake proxied to it, before the inactivity discount.") },
+    { label: t("Voting power (active)"), value: stake(stats.vp_active), hint: t("Voting power after the discount for accounts that have not voted recently.") },
+    { label: t("Witness voting power"), value: stake(stats.vp_witness) },
+    { label: t("Committee voting power"), value: stake(stats.vp_committee) },
+    { label: t("Worker voting power"), value: stake(stats.vp_worker) },
+    { label: t("Vote tally time"), value: stats.vote_tally_time ? <FormatTime time={stats.vote_tally_time} /> : "—" },
+  ]
+  return (
+    <div className="grid gap-x-6 gap-y-4 border-b border-line px-4 py-4 sm:grid-cols-2 lg:grid-cols-3" data-voting-summary="">
+      {rows.map(({ label, value, hint }) => (
+        <div key={label} className="min-w-0">
+          <div className="mb-0.5 text-[11px] font-medium uppercase tracking-wide text-muted" title={hint}>{label}</div>
+          <div className="text-sm text-ink">{value}</div>
+        </div>
+      ))}
     </div>
   )
 }

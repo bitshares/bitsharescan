@@ -1,13 +1,15 @@
 import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
-import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
+import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, OpTable, Pager, Panel, TxLink } from "../components/widgets.tsx"
+import { BandChart, formatPrice, Segmented } from "../components/PriceCharts.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { fetchAssetPage, formatCallPrice, formatCollateralRatio, globallySettled, individuallySettled, priceText, settled } from "../lib/assetPage.ts"
 import type { AssetPageData, CallRow } from "../lib/assetPage.ts"
 import { assetSymbol, flagNames, peekAsset, resolveAccounts, supplyShare } from "../lib/directory.ts"
-import { FormatTime } from "../components/Now.tsx"
+import { FormatTime, TimeAgo, TimeHead } from "../components/Now.tsx"
 import { asBig, compactNumber, compactUsd, formatDecimal, formatDuration, formatRaw, parseChainTime, percentFromScale, toFloat } from "../lib/format.ts"
-import { fetchAssetOps, fetchHolders } from "../lib/history.ts"
+import { FEED_WINDOWS, fetchAssetOps, fetchFeedHistory, fetchFeedOps, fetchHolders, type FeedWindow } from "../lib/history.ts"
+import { localeTag } from "../lib/locale.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -284,6 +286,96 @@ function Feeds({ data }: { data: AssetPageData }) {
         </table>
         {!bit.feeds?.length ? <p className="px-4 py-6 text-sm text-muted">{t("No feeds published.")}</p> : null}
       </div>
+      {backing ? <FeedHistory assetId={data.asset.id} backingId={backing} /> : null}
+    </div>
+  )
+}
+
+function feedRate(feed: unknown, assetId: string): number | null {
+  const price = (feed as { settlement_price?: { base?: { amount?: unknown; asset_id?: string }; quote?: { amount?: unknown; asset_id?: string } } } | undefined)?.settlement_price
+  if (!price?.base || !price.quote) return null
+  const base = toFloat(price.base.amount as string, peekAsset(price.base.asset_id)?.precision ?? 0)
+  const quote = toFloat(price.quote.amount as string, peekAsset(price.quote.asset_id)?.precision ?? 0)
+  if (!(base > 0) || !(quote > 0)) return null
+  return price.base.asset_id === assetId ? quote / base : base / quote
+}
+
+function FeedHistory({ assetId, backingId }: { assetId: string; backingId: string }) {
+  const { t } = useI18n()
+  const [range, setRange] = useState<FeedWindow>("7d")
+  const [page, setPage] = useState(1)
+  const asset = peekAsset(assetId)
+  const backing = peekAsset(backingId)
+  const scale = 10 ** ((asset?.precision ?? 0) - (backing?.precision ?? 0))
+  const history = useQuery(() => fetchFeedHistory(assetId, range, scale), [assetId, range, scale])
+  const ops = useQuery(() => fetchFeedOps(assetId, range, page), [assetId, range, page])
+  const unit = `${assetSymbol(backingId)}/${assetSymbol(assetId)}`
+  const windowLabel: Record<FeedWindow, string> = { "1d": t("24h"), "7d": t("7 days"), "30d": t("30 days"), "1y": t("1 year") }
+  return (
+    <div className="border-t border-line" data-feed-history="">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4">
+        <div>
+          <h3 className="text-sm font-semibold text-ink">{t("Feed price history")}</h3>
+          <p className="text-xs text-muted">
+            {t("Median, low, and high of published settlement prices per bucket, in {unit}.", { unit })}
+            {history.data ? ` ${t("{n} feeds from {p} publishers in this window.", { n: history.data.total.toLocaleString(localeTag()), p: history.data.publishers })}` : ""}
+          </p>
+        </div>
+        <Segmented
+          label={t("Time window")}
+          value={range}
+          options={FEED_WINDOWS.map((value) => ({ value, label: windowLabel[value] }))}
+          onChange={(value) => {
+            setRange(value)
+            setPage(1)
+          }}
+        />
+      </div>
+      {history.loading && !history.data ? <div className="p-4"><LoadingBlock lines={3} /></div> : null}
+      {history.error ? <div className="p-4"><ErrorBox message={history.error} onRetry={history.reload} /></div> : null}
+      {history.data ? (
+        <BandChart unit={unit} points={history.data.buckets.map((bucket) => ({ time: bucket.time, value: bucket.median, low: bucket.low, high: bucket.high, count: bucket.count }))} />
+      ) : null}
+      <div className="overflow-x-auto border-t border-line">
+        <table className="w-full min-w-[720px] text-start text-sm">
+          <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
+            <tr>
+              <th className="px-4 py-2 font-medium">{t("Publisher")}</th>
+              <th className="px-4 py-2 text-end font-medium">{t("Feed price")} ({unit})</th>
+              <th className="px-4 py-2 font-medium">{t("MCR")}</th>
+              <th className="px-4 py-2 font-medium">{t("MSSR")}</th>
+              <th className="px-4 py-2 font-medium"><TimeHead /></th>
+              <th className="px-4 py-2 font-medium">{t("Txn")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {(ops.data?.rows ?? []).map((op) => {
+              const feed = op.body.feed as { maintenance_collateral_ratio?: number; maximum_short_squeeze_ratio?: number } | undefined
+              const rate = feedRate(feed, assetId)
+              return (
+                <tr key={op.key}>
+                  <td className="px-4 py-2"><AccountLink id={op.body.publisher as string} /></td>
+                  <td className="px-4 py-2 text-end font-mono tabular-nums">{rate == null ? "—" : formatPrice(rate)}</td>
+                  <td className="px-4 py-2 font-mono">{ratio(feed?.maintenance_collateral_ratio)}</td>
+                  <td className="px-4 py-2 font-mono">{ratio(feed?.maximum_short_squeeze_ratio)}</td>
+                  <td className="px-4 py-2 text-muted"><TimeAgo time={op.time} /></td>
+                  <td className="px-4 py-2"><TxLink id={op.trxId} /></td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {ops.loading && !ops.data ? <div className="p-4"><LoadingBlock lines={3} /></div> : null}
+        {ops.error ? <div className="p-4"><ErrorBox message={ops.error} onRetry={ops.reload} /></div> : null}
+        {ops.data && !ops.data.rows.length ? <p className="px-4 py-6 text-sm text-muted">{t("No feeds published in this window.")}</p> : null}
+      </div>
+      <Pager
+        page={page}
+        hasPrev={page > 1}
+        hasNext={Boolean(ops.data && page * 25 < ops.data.total)}
+        onPage={setPage}
+        totalLabel={ops.data ? t("{n} feeds", { n: `${ops.data.total.toLocaleString(localeTag())}${ops.data.relation === "gte" ? "+" : ""}` }) : undefined}
+      />
     </div>
   )
 }

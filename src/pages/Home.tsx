@@ -225,11 +225,13 @@ export default function Home() {
                 hint={price == null ? null : priceHint(quoteInfo, t)}
               />
             </Link>
-            <Stat
-              label={t("Market cap")}
-              value={marketCap == null ? "—" : compactUsd(marketCap)}
-              hint={supplyWhole == null ? null : t("{n} {sym} supply", { n: formatInt(supplyWhole), sym: core })}
-            />
+            <Link to="/charts/bts-supply" className="group block min-w-0 cursor-pointer" title={t("BTS supply and reserve")}>
+              <Stat
+                label={t("Market cap")}
+                value={marketCap == null ? "—" : compactUsd(marketCap)}
+                hint={supplyWhole == null ? null : t("{n} {sym} supply", { n: formatInt(supplyWhole), sym: core })}
+              />
+            </Link>
           </div>
           <div className="divide-y divide-line">
             <div className="flex items-start justify-between gap-4 px-4 py-3">
