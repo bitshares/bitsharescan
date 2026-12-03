@@ -1164,9 +1164,9 @@ export const ko: Record<string, string> = {
   "📢 Data may be delayed, block data may not be up to date": "📢 데이터가 지연될 수 있습니다. 블록 데이터가 최신이 아닐 수 있습니다",
   "Dismiss notice": "공지 닫기",
 
-  "Search suggestions": "검색 제안",
+  "Search suggestions": "검색 후보",
   "Searching": "검색 중",
-  "No suggestions": "제안 없음",
+  "No suggestions": "후보 없음",
   "Show QR code": "QR 코드 표시",
   "Account QR code": "계정 QR 코드",
   "Scan to get this account name and ID. The code is made in your browser.": "스캔하면 이 계정 이름과 ID를 확인할 수 있습니다. 코드는 브라우저에서 생성됩니다.",
