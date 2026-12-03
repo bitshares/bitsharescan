@@ -75,7 +75,8 @@ export function formatSignificant(value: number, digits = 8): string {
 
 /** Decimal places for one market price: about six significant digits, with an extra place from 100 to 9,999. */
 export function priceFractionDigits(typical: number, assetPrecision = 8): number {
-  const cap = Math.max(8, Math.max(0, assetPrecision))
+  // A price is a ratio of two amounts, so tiny prices (BTS in BTC is 1.6e-8) need more places than either precision.
+  const cap = Math.max(14, Math.max(0, assetPrecision))
   if (!(typical > 0) || !Number.isFinite(typical)) return Math.min(4, cap)
   const mag = Math.floor(Math.log10(typical))
   const sig = typical >= 100 && typical < 10_000 ? 7 : 6
@@ -94,7 +95,7 @@ export function columnFractionDigits(precision: number, typical: number, mode: "
 export function formatFixed(value: number | null | undefined, digits: number): string {
   const n = typeof value === "number" ? value : Number(value)
   if (!Number.isFinite(n)) return "—"
-  const places = Math.max(0, Math.min(12, digits))
+  const places = Math.max(0, Math.min(14, digits))
   return n.toLocaleString(numberLocale(), { minimumFractionDigits: places, maximumFractionDigits: places })
 }
 

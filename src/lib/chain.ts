@@ -747,16 +747,25 @@ type RawFill = {
   }
 }
 
+/**
+ * Every match produces two fill_order operations (maker and taker). Keep the taker side so a
+ * trade is listed once; fall back to the raw list if no row is marked as the taker.
+ */
+function oneRowPerTrade(rows: NormalizedFill[], limit: number): NormalizedFill[] {
+  const takers = rows.filter((row) => !row.maker)
+  return (takers.length ? takers : rows).slice(0, limit)
+}
+
 export async function fetchFills(base: string, quote: string, limit = 25): Promise<NormalizedFill[]> {
   await resolveAssets([base, quote])
   const baseAsset = peekAsset(base)
   const quoteAsset = peekAsset(quote)
   try {
-    const rows = await hist<RawFill[]>("get_fill_order_history", [base, quote, limit])
+    const rows = await hist<RawFill[]>("get_fill_order_history", [base, quote, limit * 2])
     if (Array.isArray(rows)) {
       const ids = rows.map((row) => row.op.account_id).filter((id): id is string => !!id)
       await resolveAccounts(ids)
-      return rows.map((row) => ({
+      return oneRowPerTrade(rows.map((row) => ({
         id: row.id ?? row.time,
         time: row.time,
         account: row.op.account_id ?? "",
@@ -764,13 +773,13 @@ export async function fetchFills(base: string, quote: string, limit = 25): Promi
         receives: row.op.receives,
         maker: Boolean(row.op.is_maker),
         price: tradePrice(row.op.pays, row.op.receives, baseAsset?.id ?? "", quoteAsset?.id ?? ""),
-      }))
+      })), limit)
     }
   } catch {
     /* Elasticsearch keeps the same fill_order history when the node socket is down. */
   }
   if (!baseAsset?.id || !quoteAsset?.id) return []
-  const fills = await fetchEsFills(baseAsset.id, quoteAsset.id, limit)
+  const fills = oneRowPerTrade(await fetchEsFills(baseAsset.id, quoteAsset.id, limit * 2), limit)
   await resolveAccounts(fills.map((row) => row.account))
   return fills
 }
