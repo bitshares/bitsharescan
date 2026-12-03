@@ -99,6 +99,14 @@ export function formatFixed(value: number | null | undefined, digits: number): s
   return n.toLocaleString(numberLocale(), { minimumFractionDigits: places, maximumFractionDigits: places })
 }
 
+/** Fixed decimals up to `maxDigits`, dropping trailing zeros but never fewer than `minDigits` places. */
+export function formatTrimmed(value: number | null | undefined, maxDigits: number, minDigits = 2): string {
+  const n = typeof value === "number" ? value : Number(value)
+  if (!Number.isFinite(n)) return "—"
+  const max = Math.max(0, Math.min(14, maxDigits))
+  return n.toLocaleString(numberLocale(), { minimumFractionDigits: Math.min(minDigits, max), maximumFractionDigits: max })
+}
+
 export function formatDecimal(value: string | number | null | undefined, maxDigits = 8): string {
   const n = typeof value === "number" ? value : Number(value)
   if (!Number.isFinite(n)) return "—"

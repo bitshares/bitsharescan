@@ -98,9 +98,13 @@ export default function MarketDetail() {
         {data ? (
           <div className="text-end">
             <div className="font-mono text-2xl font-semibold tabular-nums">{shown(data.ticker.latest) == null ? "—" : formatFixed(shown(data.ticker.latest), priceDp)} {right}</div>
-            <div className={change >= 0 ? "text-sm text-success" : "text-sm text-danger"}>
-              {Number.isFinite(change) ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%` : "—"} · {t("24h volume")} {volume == null ? "—" : formatFixed(Number(volume), volumeDp)} {volumeAsset}
-            </div>
+            {Number(volume) > 0 ? (
+              <div className={change >= 0 ? "text-sm text-success" : "text-sm text-danger"}>
+                {Number.isFinite(change) ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%` : "—"} · {t("24h volume")} {volume == null ? "—" : formatFixed(Number(volume), volumeDp)} {volumeAsset}
+              </div>
+            ) : (
+              <div className="text-sm text-muted">{t("No trades in the last 24 hours; the last price may be old.")}</div>
+            )}
           </div>
         ) : null}
       </div>

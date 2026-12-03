@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { peekAsset, resolveAssets } from "../lib/directory.ts"
-import { compactUsd, formatFixed, formatInt, priceFractionDigits } from "../lib/format.ts"
+import { compactUsd, formatFixed, formatInt, formatTrimmed, priceFractionDigits } from "../lib/format.ts"
 import { db } from "../lib/node.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
@@ -128,18 +128,19 @@ export default function MarketOverview() {
                     const priceDigits = priceFractionDigits(row.price ?? 0, otherInfo?.precision ?? 8)
                     const volumeDigits = row.volume >= 1000 ? 2 : Math.min(8, data.precision)
                     const turnoverDigits = row.turnover >= 1000 ? 2 : Math.min(8, otherInfo?.precision ?? 8)
+                    const idle = !(row.volume > 0)
                     return (
                       <tr key={`${row.base}-${row.quote}`} className="hover:bg-row">
                         <td className="px-4 py-3">
                           <Link to={`/market/${encodeURIComponent(row.other)}/${encodeURIComponent(symbol)}`} className="font-medium text-link hover:underline">{symbol}/{row.other}</Link>
                         </td>
-                        <td className={cell}>{row.price == null ? "—" : formatFixed(row.price, priceDigits)}</td>
-                        <td className={`${cell} ${row.change == null ? "text-muted" : row.change >= 0 ? "text-success" : "text-danger"}`}>
-                          {row.change == null ? "—" : `${row.change >= 0 ? "+" : ""}${row.change.toFixed(2)}%`}
+                        <td className={`${cell}${idle ? " text-muted" : ""}`} title={idle ? t("No trades in the last 24 hours; the last price may be old.") : undefined}>{row.price == null ? "—" : formatFixed(row.price, priceDigits)}</td>
+                        <td className={`${cell} ${row.change == null || idle ? "text-muted" : row.change >= 0 ? "text-success" : "text-danger"}`}>
+                          {row.change == null || idle ? "—" : `${row.change >= 0 ? "+" : ""}${row.change.toFixed(2)}%`}
                         </td>
-                        <td className={cell}>{formatFixed(row.volume, volumeDigits)}</td>
+                        <td className={cell}>{idle ? <span className="text-muted">{t("No trades 24h")}</span> : formatTrimmed(row.volume, volumeDigits)}</td>
                         <td className={cell}>
-                          {formatFixed(row.turnover, turnoverDigits)}{" "}
+                          {idle ? "—" : formatTrimmed(row.turnover, turnoverDigits)}{" "}
                           <Link to={`/asset/${row.other}`} className={`${linkClass} font-sans`}>{row.other}</Link>
                         </td>
                       </tr>

@@ -70,19 +70,22 @@ export default function Markets() {
                 const anchor = [last, bid, ask].find((value) => value != null && value > 0) ?? 0
                 const digits = priceFractionDigits(anchor, peekAsset(right)?.precision ?? 8)
                 const cell = "px-4 py-3 text-end font-mono tabular-nums"
+                // No trades in 24 h: the last price is whatever traded last, possibly months ago.
+                const idle = !(Number(volume) > 0)
+                const stale = idle ? " text-muted" : ""
                 return (
                   <tr key={`${row.base}-${row.quote}`} className="hover:bg-row">
                     <td className="px-4 py-3">
                       <Link to={`/market/${row.base}/${row.quote}`} className="font-medium text-link hover:underline">{left}/{right}</Link>
                       <button type="button" onClick={() => invert.togglePair(row.base, row.quote)} className="ms-2 text-xs text-muted hover:text-link">{t("Invert")}</button>
                     </td>
-                    <td className={cell}>{last == null || !Number.isFinite(last) ? "—" : formatFixed(last, digits)}</td>
+                    <td className={`${cell}${stale}`} title={idle ? t("No trades in the last 24 hours; the last price may be old.") : undefined}>{last == null || !Number.isFinite(last) ? "—" : formatFixed(last, digits)}</td>
                     <td className={cell}>{bid == null || !Number.isFinite(bid) ? "—" : formatFixed(bid, digits)}</td>
                     <td className={cell}>{ask == null || !Number.isFinite(ask) ? "—" : formatFixed(ask, digits)}</td>
-                    <td className={`${cell} ${change >= 0 ? "text-success" : "text-danger"}`}>
-                      {Number.isFinite(change) ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%` : "—"}
+                    <td className={`${cell} ${idle || !Number.isFinite(change) ? "text-muted" : change >= 0 ? "text-success" : "text-danger"}`}>
+                      {idle ? "—" : Number.isFinite(change) ? `${change >= 0 ? "+" : ""}${change.toFixed(2)}%` : "—"}
                     </td>
-                    <td className={`${cell} text-muted`}>{volume == null ? "—" : `${formatFixed(Number(volume), priceFractionDigits(Number(volume) || 0, 4))} ${volumeAsset}`}</td>
+                    <td className={`${cell} text-muted`}>{volume == null ? "—" : idle ? t("No trades 24h") : `${formatFixed(Number(volume), priceFractionDigits(Number(volume) || 0, 4))} ${volumeAsset}`}</td>
                   </tr>
                 )
               })}
