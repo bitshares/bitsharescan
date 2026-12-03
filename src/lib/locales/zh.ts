@@ -536,6 +536,7 @@ export const zh: Record<string, string> = {
   "Witness signature": "见证人签名",
   "Indexed operations": "已索引操作",
   "This block has no signed transactions.": "该区块没有已签名交易。",
+  "This block has no virtual operations.": "该区块没有虚拟操作。",
   "Virtual operations": "虚拟操作",
   "Expires {time}": "过期时间 {time}",
   "Signature": "签名",

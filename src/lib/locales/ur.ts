@@ -507,6 +507,7 @@ export const ur: Record<string, string> = {
   "Witness signature": "گواہ دستخط",
   "Indexed operations": "انڈیکس شدہ آپریشنز",
   "This block has no signed transactions.": "اس بلاک میں کوئی دستخط شدہ لین دین نہیں ہے۔",
+  "This block has no virtual operations.": "اس بلاک میں کوئی مجازی آپریشن نہیں ہے۔",
   "Virtual operations": "مجازی آپریشنز",
   "Expires {time}": "میعاد ختم {time}",
   "Signature": "دستخط",

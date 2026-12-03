@@ -507,6 +507,7 @@ export const fa: Record<string, string> = {
   "Witness signature": "امضای شاهد",
   "Indexed operations": "عملیات نمایه‌شده",
   "This block has no signed transactions.": "این بلاک تراکنش امضاشده‌ای ندارد.",
+  "This block has no virtual operations.": "این بلاک عملیات مجازی ندارد.",
   "Virtual operations": "عملیات مجازی",
   "Expires {time}": "انقضا {time}",
   "Signature": "امضا",

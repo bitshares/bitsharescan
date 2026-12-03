@@ -507,6 +507,7 @@ export const bn: Record<string, string> = {
   "Witness signature": "সাক্ষী স্বাক্ষর",
   "Indexed operations": "সূচিভুক্ত অপারেশন",
   "This block has no signed transactions.": "এই ব্লকে কোনো স্বাক্ষরিত লেনদেন নেই।",
+  "This block has no virtual operations.": "এই ব্লকে কোনো ভার্চুয়াল অপারেশন নেই।",
   "Virtual operations": "ভার্চুয়াল অপারেশন",
   "Expires {time}": "মেয়াদ শেষ {time}",
   "Signature": "স্বাক্ষর",

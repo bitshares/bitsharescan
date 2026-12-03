@@ -507,6 +507,7 @@ export const uk: Record<string, string> = {
   "Witness signature": "Підпис свідка",
   "Indexed operations": "Індексовані операції",
   "This block has no signed transactions.": "У цьому блоці немає підписаних транзакцій.",
+  "This block has no virtual operations.": "У цьому блоці немає віртуальних операцій.",
   "Virtual operations": "Віртуальні операції",
   "Expires {time}": "Закінчується {time}",
   "Signature": "Підпис",

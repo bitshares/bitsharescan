@@ -507,6 +507,7 @@ export const tr: Record<string, string> = {
   "Witness signature": "Tanık imzası",
   "Indexed operations": "İndekslenen işlemler",
   "This block has no signed transactions.": "Bu blokta imzalı işlem yok.",
+  "This block has no virtual operations.": "Bu blokta sanal işlem yok.",
   "Virtual operations": "Sanal işlemler",
   "Expires {time}": "Sona erme {time}",
   "Signature": "İmza",

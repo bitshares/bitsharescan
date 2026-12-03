@@ -507,6 +507,7 @@ export const de: Record<string, string> = {
   "Witness signature": "Zeugensignatur",
   "Indexed operations": "Indexierte Operationen",
   "This block has no signed transactions.": "Dieser Block enthält keine signierten Transaktionen.",
+  "This block has no virtual operations.": "Dieser Block enthält keine virtuellen Operationen.",
   "Virtual operations": "Virtuelle Operationen",
   "Expires {time}": "Läuft ab {time}",
   "Signature": "Signatur",

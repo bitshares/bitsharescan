@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useEffect } from "react"
-import { Link, useNavigate, useParams } from "react-router-dom"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { TimeDetail, useFormatTime } from "../components/Now.tsx"
 import { BetaBadge, BlockActions } from "../components/BlockActions.tsx"
 import {
@@ -18,6 +18,7 @@ import {
   TxLink,
   TypeBadge,
 } from "../components/widgets.tsx"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
 import { blockFeeText, fetchBlock, fetchDynamic, signedOpsForBlock } from "../lib/chain.ts"
 import { formatInt, shortHash } from "../lib/format.ts"
 import { fetchBlockOps } from "../lib/history.ts"
@@ -25,9 +26,26 @@ import { cn, linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
+const BLOCK_TABS = ["overview", "transactions", "virtuals"] as const
+type BlockTab = (typeof BLOCK_TABS)[number]
+
+const PILL =
+  "rounded-lg border-0 px-3 py-1.5 text-sm font-medium text-muted hover:bg-line/50 hover:text-ink data-[state=active]:bg-link data-[state=active]:text-white data-[state=active]:hover:bg-link"
+
+function parseTab(value: string | null): BlockTab {
+  return BLOCK_TABS.includes(value as BlockTab) ? (value as BlockTab) : "overview"
+}
+
+function blockHref(num: number, search: URLSearchParams) {
+  const qs = search.toString()
+  return qs ? `/block/${num}?${qs}` : `/block/${num}`
+}
+
 export default function BlockDetail() {
   const { num = "" } = useParams()
   const blockNum = Number(num)
+  const [search, setSearch] = useSearchParams()
+  const tab = parseTab(search.get("tab"))
   const { t } = useI18n()
   const formatTime = useFormatTime()
   useTitle(Number.isFinite(blockNum) ? t("Block {n}", { n: formatInt(blockNum) }) : t("Block"))
@@ -49,6 +67,13 @@ export default function BlockDetail() {
   const hasPrev = Boolean(block && block.num > 1)
   const hasNext = Boolean(block && dgp && block.num < dgp.head_block_number)
 
+  function setTab(next: string) {
+    const copy = new URLSearchParams(search)
+    if (next === "overview") copy.delete("tab")
+    else copy.set("tab", next)
+    setSearch(copy, { replace: true })
+  }
+
   // Left / Right arrow keys step through blocks, like the buttons next to the height.
   useEffect(() => {
     if (!block) return
@@ -56,12 +81,12 @@ export default function BlockDetail() {
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
       const target = event.target as HTMLElement | null
       if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return
-      if (event.key === "ArrowLeft" && hasPrev) navigate(`/block/${block.num - 1}`)
-      else if (event.key === "ArrowRight" && hasNext) navigate(`/block/${block.num + 1}`)
+      if (event.key === "ArrowLeft" && hasPrev) navigate(blockHref(block.num - 1, search))
+      else if (event.key === "ArrowRight" && hasNext) navigate(blockHref(block.num + 1, search))
     }
     window.addEventListener("keydown", onKey)
     return () => window.removeEventListener("keydown", onKey)
-  }, [block, hasPrev, hasNext, navigate])
+  }, [block, hasPrev, hasNext, navigate, search])
 
   return (
     <div>
@@ -73,95 +98,108 @@ export default function BlockDetail() {
       {query.loading ? <LoadingBlock lines={8} /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {block && dgp ? (
-        <>
-          <Panel className="mb-4">
-            <KeyValue
-              rows={[
-                {
-                  label: "Block height",
-                  value: (
-                    <span className="inline-flex items-center gap-2">
-                      <span>{formatInt(block.num)}</span>
-                      <BlockStep to={hasPrev ? `/block/${block.num - 1}` : undefined} label={t("Previous block")} disabledLabel={t("Genesis")} dir="prev" />
-                      <BlockStep to={hasNext ? `/block/${block.num + 1}` : undefined} label={t("Next block")} disabledLabel={t("This is the latest block")} dir="next" />
-                    </span>
-                  ),
-                },
-                { label: "Timestamp", value: <TimeDetail time={block.time} /> },
-                { label: "Confirmations", value: `${formatInt(confirmations)} · ${t("Head block")} ${formatInt(dgp.head_block_number)}` },
-                {
-                  label: "Witness",
-                  value: (
-                    <span className="inline-flex flex-wrap items-center gap-2">
-                      <span>{block.witnessName}</span>
-                      <Link to={`/object/${block.witness}`} className={`${linkClass} font-mono text-xs`}>{block.witness}</Link>
-                    </span>
-                  ),
-                },
-                {
-                  label: "Previous block",
-                  value: block.num > 1 ? <Link to={`/block/${block.num - 1}`} className={linkClass}>#{formatInt(block.num - 1)}</Link> : t("Genesis"),
-                },
-                { label: "Previous id", value: <MonoCopy value={block.previous} /> },
-                { label: "Merkle root", value: <MonoCopy value={block.merkle} /> },
-                { label: "Witness signature", value: <MonoCopy value={block.signature} /> },
-                { label: "Transactions", value: formatInt(block.txCount) },
-                { label: "Total fees", value: blockFeeText(block), hint: t("Sum of the fees of every operation in the block. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).") },
-                { label: "Indexed operations", value: formatInt(data.esOps.length) },
-                {
-                  label: "Transaction Actions",
-                  hint: "Visual overview of operations in this block",
-                  badge: <BetaBadge />,
-                  valueClassName: "break-normal",
-                  value: <BlockActions transactions={data.grouped.transactions} />,
-                },
-              ]}
-            />
-          </Panel>
-          <Panel title={t("Transactions")} className="mb-4">
-            {data.grouped.transactions.length ? (
-              <div className="divide-y divide-line">
-                {data.grouped.transactions.map((tx) => (
-                  <article key={tx.index} className="px-4 py-4">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-sm">
-                        <span className="text-muted">#{tx.index}</span>
-                        <TxLink id={tx.trxId} />
+        <Panel>
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="flex-wrap gap-1.5 border-b border-line px-3 py-3">
+              {([
+                ["overview", t("Overview")],
+                ["transactions", t("Transactions")],
+                ["virtuals", t("Virtual operations")],
+              ] as const).map(([value, label]) => (
+                <TabsTrigger key={value} value={value} className={PILL}>{label}</TabsTrigger>
+              ))}
+            </TabsList>
+            <TabsContent value="overview" className="pt-0">
+              <KeyValue
+                rows={[
+                  {
+                    label: "Block height",
+                    value: (
+                      <span className="inline-flex items-center gap-2">
+                        <span>{formatInt(block.num)}</span>
+                        <BlockStep to={hasPrev ? blockHref(block.num - 1, search) : undefined} label={t("Previous block")} disabledLabel={t("Genesis")} dir="prev" />
+                        <BlockStep to={hasNext ? blockHref(block.num + 1, search) : undefined} label={t("Next block")} disabledLabel={t("This is the latest block")} dir="next" />
+                      </span>
+                    ),
+                  },
+                  { label: "Timestamp", value: <TimeDetail time={block.time} /> },
+                  { label: "Confirmations", value: `${formatInt(confirmations)} · ${t("Head block")} ${formatInt(dgp.head_block_number)}` },
+                  {
+                    label: "Witness",
+                    value: (
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <span>{block.witnessName}</span>
+                        <Link to={`/object/${block.witness}`} className={`${linkClass} font-mono text-xs`}>{block.witness}</Link>
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Previous block",
+                    value: block.num > 1 ? <Link to={blockHref(block.num - 1, search)} className={linkClass}>#{formatInt(block.num - 1)}</Link> : t("Genesis"),
+                  },
+                  { label: "Previous id", value: <MonoCopy value={block.previous} /> },
+                  { label: "Merkle root", value: <MonoCopy value={block.merkle} /> },
+                  { label: "Witness signature", value: <MonoCopy value={block.signature} /> },
+                  { label: "Transactions", value: formatInt(block.txCount) },
+                  { label: "Total fees", value: blockFeeText(block), hint: t("Sum of the fees of every operation in the block. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).") },
+                  { label: "Indexed operations", value: formatInt(data.esOps.length) },
+                  {
+                    label: "Transaction Actions",
+                    hint: "Visual overview of operations in this block",
+                    badge: <BetaBadge />,
+                    valueClassName: "break-normal",
+                    value: <BlockActions transactions={data.grouped.transactions} />,
+                  },
+                ]}
+              />
+            </TabsContent>
+            <TabsContent value="transactions" className="pt-0">
+              {data.grouped.transactions.length ? (
+                <div className="divide-y divide-line">
+                  {data.grouped.transactions.map((tx) => (
+                    <article key={tx.index} className="px-4 py-4">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 text-sm">
+                          <span className="text-muted">#{tx.index}</span>
+                          <TxLink id={tx.trxId} />
+                        </div>
+                        <span className="text-xs text-muted">{t("Expires {time}", { time: formatTime(tx.expiration) })}</span>
                       </div>
-                      <span className="text-xs text-muted">{t("Expires {time}", { time: formatTime(tx.expiration) })}</span>
-                    </div>
-                    <ul className="space-y-2">
-                      {tx.ops.map((op) => (
-                        <li key={op.key} className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-canvas px-3 py-2">
-                          <div className="min-w-0">
-                            <TypeBadge type={op.type} orderId={op.body.order_id} />
-                            <p className="mt-1 text-sm"><OpAction op={op} /></p>
-                            <p className="text-xs text-muted">
-                              {t("From")} <AccountLink id={op.feePayer} />
-                            </p>
-                          </div>
-                          <div className="text-sm"><AmountView value={op.fee} /></div>
-                        </li>
-                      ))}
-                    </ul>
-                    {tx.signatures.length ? (
-                      <p className="mt-2 truncate font-mono text-xs text-muted" title={tx.signatures.join("\n")}>
-                        {t("Signature")} {shortHash(tx.signatures[0] ?? "", 16, 10)}
-                      </p>
-                    ) : null}
-                  </article>
-                ))}
-              </div>
-            ) : (
-              <p className="px-4 py-8 text-center text-sm text-muted">{t("This block has no signed transactions.")}</p>
-            )}
-          </Panel>
-          {data.grouped.virtuals.length ? (
-            <Panel title={t("Virtual operations")}>
-              <OpTable rows={data.grouped.virtuals} />
-            </Panel>
-          ) : null}
-        </>
+                      <ul className="space-y-2">
+                        {tx.ops.map((op) => (
+                          <li key={op.key} className="flex flex-wrap items-start justify-between gap-2 rounded-lg bg-canvas px-3 py-2">
+                            <div className="min-w-0">
+                              <TypeBadge type={op.type} orderId={op.body.order_id} />
+                              <p className="mt-1 text-sm"><OpAction op={op} /></p>
+                              <p className="text-xs text-muted">
+                                {t("From")} <AccountLink id={op.feePayer} />
+                              </p>
+                            </div>
+                            <div className="text-sm"><AmountView value={op.fee} /></div>
+                          </li>
+                        ))}
+                      </ul>
+                      {tx.signatures.length ? (
+                        <p className="mt-2 truncate font-mono text-xs text-muted" title={tx.signatures.join("\n")}>
+                          {t("Signature")} {shortHash(tx.signatures[0] ?? "", 16, 10)}
+                        </p>
+                      ) : null}
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="px-4 py-8 text-center text-sm text-muted">{t("This block has no signed transactions.")}</p>
+              )}
+            </TabsContent>
+            <TabsContent value="virtuals" className="pt-0">
+              {data.grouped.virtuals.length ? (
+                <OpTable rows={data.grouped.virtuals} />
+              ) : (
+                <p className="px-4 py-8 text-center text-sm text-muted">{t("This block has no virtual operations.")}</p>
+              )}
+            </TabsContent>
+          </Tabs>
+        </Panel>
       ) : null}
     </div>
   )

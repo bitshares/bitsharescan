@@ -507,6 +507,7 @@ export const hi: Record<string, string> = {
   "Witness signature": "साक्षी हस्ताक्षर",
   "Indexed operations": "अनुक्रमित संक्रियाएँ",
   "This block has no signed transactions.": "इस ब्लॉक में कोई हस्ताक्षरित लेन-देन नहीं है।",
+  "This block has no virtual operations.": "इस ब्लॉक में कोई आभासी संक्रिया नहीं है।",
   "Virtual operations": "आभासी संक्रियाएँ",
   "Expires {time}": "समाप्त होता है {time}",
   "Signature": "हस्ताक्षर",

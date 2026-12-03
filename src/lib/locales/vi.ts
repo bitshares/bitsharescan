@@ -507,6 +507,7 @@ export const vi: Record<string, string> = {
   "Witness signature": "Chữ ký nhân chứng",
   "Indexed operations": "Thao tác đã lập chỉ mục",
   "This block has no signed transactions.": "Khối này không có giao dịch đã ký.",
+  "This block has no virtual operations.": "Khối này không có thao tác ảo.",
   "Virtual operations": "Thao tác ảo",
   "Expires {time}": "Hết hạn {time}",
   "Signature": "Chữ ký",

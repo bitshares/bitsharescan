@@ -507,6 +507,7 @@ export const ru: Record<string, string> = {
   "Witness signature": "Подпись свидетеля",
   "Indexed operations": "Индексированные операции",
   "This block has no signed transactions.": "В этом блоке нет подписанных транзакций.",
+  "This block has no virtual operations.": "В этом блоке нет виртуальных операций.",
   "Virtual operations": "Виртуальные операции",
   "Expires {time}": "Истекает {time}",
   "Signature": "Подпись",

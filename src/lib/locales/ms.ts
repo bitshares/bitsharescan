@@ -507,6 +507,7 @@ export const ms: Record<string, string> = {
   "Witness signature": "Tanda tangan saksi",
   "Indexed operations": "Operasi terindeks",
   "This block has no signed transactions.": "Blok ini tidak mempunyai transaksi bertanda tangan.",
+  "This block has no virtual operations.": "Blok ini tidak mempunyai operasi virtual.",
   "Virtual operations": "Operasi virtual",
   "Expires {time}": "Kedaluwarsa {time}",
   "Signature": "Tanda tangan",

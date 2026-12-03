@@ -507,6 +507,7 @@ export const ja: Record<string, string> = {
   "Witness signature": "証人署名",
   "Indexed operations": "索引済みオペレーション",
   "This block has no signed transactions.": "このブロックには署名済みトランザクションがありません。",
+  "This block has no virtual operations.": "このブロックには仮想オペレーションがありません。",
   "Virtual operations": "仮想オペレーション",
   "Expires {time}": "期限 {time}",
   "Signature": "署名",

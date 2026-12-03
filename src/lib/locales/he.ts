@@ -507,6 +507,7 @@ export const he: Record<string, string> = {
   "Witness signature": "חתימת עד",
   "Indexed operations": "פעולות באינדקס",
   "This block has no signed transactions.": "בבלוק זה אין עסקאות חתומות.",
+  "This block has no virtual operations.": "בבלוק זה אין פעולות וירטואליות.",
   "Virtual operations": "פעולות וירטואליות",
   "Expires {time}": "פג תוקף {time}",
   "Signature": "חתימה",

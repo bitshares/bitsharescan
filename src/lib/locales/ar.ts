@@ -507,6 +507,7 @@ export const ar: Record<string, string> = {
   "Witness signature": "توقيع الشاهد",
   "Indexed operations": "العمليات المفهرسة",
   "This block has no signed transactions.": "هذه الكتلة بلا معاملات موقَّعة.",
+  "This block has no virtual operations.": "هذه الكتلة بلا عمليات افتراضية.",
   "Virtual operations": "العمليات الافتراضية",
   "Expires {time}": "ينتهي في {time}",
   "Signature": "التوقيع",

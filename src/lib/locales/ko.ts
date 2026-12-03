@@ -507,6 +507,7 @@ export const ko: Record<string, string> = {
   "Witness signature": "증인 서명",
   "Indexed operations": "인덱스된 작업",
   "This block has no signed transactions.": "이 블록에는 서명된 트랜잭션이 없습니다.",
+  "This block has no virtual operations.": "이 블록에는 가상 작업이 없습니다.",
   "Virtual operations": "가상 작업",
   "Expires {time}": "만료 {time}",
   "Signature": "서명",

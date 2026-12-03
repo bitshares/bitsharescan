@@ -507,6 +507,7 @@ export const nl: Record<string, string> = {
   "Witness signature": "Getuigenhandtekening",
   "Indexed operations": "Geïndexeerde bewerkingen",
   "This block has no signed transactions.": "Dit blok bevat geen ondertekende transacties.",
+  "This block has no virtual operations.": "Dit blok bevat geen virtuele bewerkingen.",
   "Virtual operations": "Virtuele bewerkingen",
   "Expires {time}": "Verloopt {time}",
   "Signature": "Handtekening",

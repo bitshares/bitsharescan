@@ -507,6 +507,7 @@ export const th: Record<string, string> = {
   "Witness signature": "ลายเซ็นพยาน",
   "Indexed operations": "ปฏิบัติการที่จัดทำดัชนี",
   "This block has no signed transactions.": "บล็อกนี้ไม่มีธุรกรรมที่ลงนาม",
+  "This block has no virtual operations.": "บล็อกนี้ไม่มีปฏิบัติการเสมือน",
   "Virtual operations": "ปฏิบัติการเสมือน",
   "Expires {time}": "หมดอายุ {time}",
   "Signature": "ลายเซ็น",
