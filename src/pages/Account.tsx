@@ -270,46 +270,48 @@ export default function AccountPage() {
                 </Dropdown>
               </InfoRow>
             </InfoCard>
-            <InfoCard title={t("More Info")}>
-              <InfoRow label={t("Registrar")}>
-                <AccountLink id={full.registrar_name || full.account.registrar} />
-              </InfoRow>
-              <InfoRow label={t("Referrer")}>
-                <AccountLink id={full.referrer_name || full.account.referrer} />
-              </InfoRow>
-              <InfoRow label={t("Lifetime referrer")}>
-                <AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />
-              </InfoRow>
-              <InfoRow label={t("Memo key")}>
-                <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
-              </InfoRow>
-            </InfoCard>
-            <InfoCard title={t("Fee Allocation")}>
-              <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
-                {formatFeePercent(fees.network_fee)}
-              </FeeAllocRow>
-              <FeeAllocRow
-                label={t("Lifetime Referrer")}
-                account={<AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />}
-              >
-                {formatFeePercent(fees.lifetime_fee)}
-              </FeeAllocRow>
-              <FeeAllocRow
-                label={feeAllocLabel(t, "Registrar (fee allocation)", "Registrar")}
-                account={<AccountLink id={full.registrar_name || full.account.registrar} />}
-              >
-                {formatFeePercent(fees.registrar_fee)}
-              </FeeAllocRow>
-              <FeeAllocRow
-                label={t("Affiliate Referrer")}
-                account={<AccountLink id={full.referrer_name || full.account.referrer} />}
-              >
-                {formatFeePercent(fees.referrer_fee)}
-              </FeeAllocRow>
-              <FeeAllocRow label={t("Membership Expiration")}>
-                {expirationLabel(t, expiration)}
-              </FeeAllocRow>
-            </InfoCard>
+            <div className="grid gap-3">
+              <InfoCard title={t("More Info")}>
+                <InfoRow label={t("Registrar")}>
+                  <AccountLink id={full.registrar_name || full.account.registrar} />
+                </InfoRow>
+                <InfoRow label={t("Referrer")}>
+                  <AccountLink id={full.referrer_name || full.account.referrer} />
+                </InfoRow>
+                <InfoRow label={t("Lifetime referrer")}>
+                  <AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />
+                </InfoRow>
+                <InfoRow label={t("Memo key")}>
+                  <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
+                </InfoRow>
+              </InfoCard>
+              <InfoCard title={t("Fee Allocation")}>
+                <FeeAllocRow label={feeAllocLabel(t, "Network (fee allocation)", "Network")}>
+                  {formatFeePercent(fees.network_fee)}
+                </FeeAllocRow>
+                <FeeAllocRow
+                  label={t("Lifetime Referrer")}
+                  account={<AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />}
+                >
+                  {formatFeePercent(fees.lifetime_fee)}
+                </FeeAllocRow>
+                <FeeAllocRow
+                  label={feeAllocLabel(t, "Registrar (fee allocation)", "Registrar")}
+                  account={<AccountLink id={full.registrar_name || full.account.registrar} />}
+                >
+                  {formatFeePercent(fees.registrar_fee)}
+                </FeeAllocRow>
+                <FeeAllocRow
+                  label={t("Affiliate Referrer")}
+                  account={<AccountLink id={full.referrer_name || full.account.referrer} />}
+                >
+                  {formatFeePercent(fees.referrer_fee)}
+                </FeeAllocRow>
+                <FeeAllocRow label={t("Membership Expiration")}>
+                  {expirationLabel(t, expiration)}
+                </FeeAllocRow>
+              </InfoCard>
+            </div>
             <InfoCard title={t("Activity")}>
               <InfoRow label={t("Operations")}>{formatInt(full.statistics?.total_ops ?? ops.data?.total ?? 0)}</InfoRow>
               <InfoRow label={t("Created")}>{full.account.creation_time ? <FormatTime time={full.account.creation_time} /> : "—"}</InfoRow>
