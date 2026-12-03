@@ -93,7 +93,7 @@ export default function AccountPage() {
     if (!full || !balances || !orders) return
     let cancel = false
     const priced = new Set(balances.filter((row) => row.usd != null && asBig(row.raw) !== 0n).map((row) => row.asset.id))
-    void fetchBtsUsd().catch(() => ({ price: null })).then((quote) => fetchAccountExtras(full.account.id, full.balances, orders, quote.price ?? Number.NaN, priced)).then((next) => {
+    void fetchBtsUsd().catch(() => ({ price: null })).then((quote) => fetchAccountExtras(full.account.id, full.balances, orders, full, quote.price ?? Number.NaN, priced)).then((next) => {
       if (!cancel) setExtras(next)
     }).catch(() => undefined)
     return () => {
@@ -137,8 +137,12 @@ export default function AccountPage() {
     ["shares", t("LP shares")],
     ["tickets", t("Locked tickets")],
     ["credit", t("Credit lent")],
+    ["vesting", t("Vesting balances")],
+    ["collateral", t("Margin collateral")],
+    ["funds", t("Flash-loan pools")],
+    ["debt", t("Margin debt")],
   ]
-  const totalUsd = walletUsd + (extras ? extraRows.reduce((sum, [key]) => sum + extras[key].usd, 0) : 0)
+  const totalUsd = walletUsd + (extras ? extraRows.reduce((sum, [key]) => sum + (key === "debt" ? -extras[key].usd : extras[key].usd), 0) : 0)
   const unpricedAssets = extras ? [...new Set(extraRows.flatMap(([key]) => extras[key].unpriced))] : []
 
   function setTab(next: string) {
@@ -180,7 +184,7 @@ export default function AccountPage() {
               </InfoRow>
               <InfoRow label={t("Estimated value")}>
                 {balances ? compactUsd(totalUsd) : "…"}
-                <div className="text-xs text-muted">{extras ? t("Wallet, orders, LP shares, tickets and Credit lent · priced assets only") : t("Priced balances only")}</div>
+                <div className="text-xs text-muted">{extras ? t("Wallet and locked assets, minus margin debt · priced assets only") : t("Priced balances only")}</div>
                 {balances ? (
                   <div className="mt-2"><Dropdown label={t("Breakdown")}>
                     <table className="w-full text-start text-sm">
@@ -195,7 +199,7 @@ export default function AccountPage() {
                               {label}
                               {extras && extras[key].unpriced.length ? <div className="text-xs text-muted">{t("{n} unpriced", { n: extras[key].unpriced.length })}: {extras[key].unpriced.slice(0, 4).join(", ")}</div> : null}
                             </td>
-                            <td className="px-3 py-2 text-end text-muted">{extras ? compactUsd(extras[key].usd) : "…"}</td>
+                            <td className="px-3 py-2 text-end text-muted">{extras ? (key === "debt" && extras[key].usd > 0 ? `−${compactUsd(extras[key].usd)}` : compactUsd(extras[key].usd)) : "…"}</td>
                           </tr>
                         ))}
                         <tr>

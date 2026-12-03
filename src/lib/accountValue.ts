@@ -1,12 +1,12 @@
-import { priceOfAssetInBts, type LimitOrder } from "./chain.ts"
-import type { CreditDeal, CreditOffer, Ticket } from "./defi.ts"
+import { priceOfAssetInBts, type FullAccount, type LimitOrder } from "./chain.ts"
+import type { CreditDeal, CreditOffer, SametFund, Ticket } from "./defi.ts"
 import { peekAsset, resolveAssets } from "./directory.ts"
 import { asBig } from "./format.ts"
 import { coreSymbol } from "./network.ts"
 import { db } from "./node.ts"
 import { pool } from "./utils.ts"
 
-export type ExtraCategory = "orders" | "shares" | "tickets" | "credit"
+export type ExtraCategory = "orders" | "shares" | "tickets" | "credit" | "vesting" | "collateral" | "debt" | "funds"
 
 export type ExtraValue = {
   /** BTS value of the rows that could be priced. */
@@ -91,6 +91,7 @@ export async function fetchAccountExtras(
   accountId: string,
   balances: BalanceRow[],
   orders: LimitOrder[],
+  position: Pick<FullAccount, 'vesting_balances' | 'call_orders'>,
   btsUsd: number,
   pricedAssets: Set<string>,
 ): Promise<AccountExtras> {
@@ -163,7 +164,38 @@ export async function fetchAccountExtras(
     creditTally.count += 1
   }
 
-  const tallies = { orders: orderTally, shares: shareTally, tickets: ticketTally, credit: creditTally }
+  // Vesting balances (1.13.x) are objects separate from the wallet; the whole unclaimed balance counts.
+  const vestingTally = new Tally()
+  let vesting = position.vesting_balances
+  if (!vesting) vesting = await db<NonNullable<FullAccount["vesting_balances"]>>("get_vesting_balances", [accountId]).catch(() => [])
+  for (const row of vesting ?? []) {
+    if (!row.balance) continue
+    vestingTally.add(row.balance.asset_id, Number(asBig(row.balance.amount)))
+    vestingTally.count += 1
+  }
+
+  // Margin positions (1.8.x): collateral is escrowed on the call order, in call_price.base; debt is owed in call_price.quote.
+  const collateralTally = new Tally()
+  const debtTally = new Tally()
+  for (const row of position.call_orders ?? []) {
+    const collateralAsset = row.call_price?.base?.asset_id
+    const debtAsset = row.call_price?.quote?.asset_id
+    if (!collateralAsset || !debtAsset) continue
+    collateralTally.add(collateralAsset, Number(asBig(row.collateral ?? 0)))
+    debtTally.add(debtAsset, Number(asBig(row.debt ?? 0)))
+    collateralTally.count += 1
+    debtTally.count += 1
+  }
+
+  // SameT funds: the fund object holds the balance. unpaid_amount is only non-zero inside a flash-loan transaction, so it is not an outstanding loan.
+  const fundTally = new Tally()
+  const funds = await db<SametFund[]>("get_samet_funds_by_owner", [accountId]).catch(() => [] as SametFund[])
+  for (const fund of funds ?? []) {
+    fundTally.add(fund.asset_type, Number(asBig(fund.balance)))
+    fundTally.count += 1
+  }
+
+  const tallies = { orders: orderTally, shares: shareTally, tickets: ticketTally, credit: creditTally, vesting: vestingTally, collateral: collateralTally, debt: debtTally, funds: fundTally }
   // Raw amounts are converted with each asset's precision after summing.
   const out = {} as AccountExtras
   await pool(Object.entries(tallies) as Array<[ExtraCategory, Tally]>, 4, async ([key, tally]) => {
