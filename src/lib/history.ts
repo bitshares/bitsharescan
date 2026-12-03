@@ -109,7 +109,7 @@ export async function fetchDailyOps(days = 14): Promise<{ date: string; ops: num
   }))
 }
 
-const TOTAL_KEY = "bitscan.op-total"
+const TOTAL_KEY = "bitscan.op-total.v2"
 
 /** Cache key per network, so testnet never shows the mainnet total (or the reverse). */
 function totalKey() {
@@ -125,18 +125,21 @@ export async function fetchOperationTotal(): Promise<number | null> {
     const raw = sessionStorage.getItem(totalKey())
     if (raw) {
       const saved = JSON.parse(raw) as { at?: number; value?: number; network?: string }
-      if (saved.at && saved.network === network && typeof saved.value === "number" && Date.now() - saved.at < 30 * 60_000) return saved.value
+      if (saved.at && saved.network === network && typeof saved.value === "number" && Date.now() - saved.at < 5 * 60_000) return saved.value
     }
   } catch {
     /* ignore a full or private session store */
   }
+  // Operation ids (1.11.x) are issued one per operation, real or virtual, starting at 0, so the newest id plus one
+  // is the exact all-time count. A distinct count over the whole index took ~45 s and was approximate.
   const data = await esSearch<EsOp>(allOpIndexes(), {
     size: 0,
-    query: { bool: { must_not: [{ term: { "operation_history.is_virtual": true } }] } },
-    aggs: { ops: { cardinality: { field: "operation_id_num", precision_threshold: 40000 } } },
+    track_total_hits: false,
+    aggs: { newest: { max: { field: "operation_id_num" } } },
   })
-  const value = data.aggregations?.ops?.value
-  if (typeof value !== "number") return null
+  const newest = (data.aggregations as { newest?: { value?: number } } | undefined)?.newest?.value
+  if (typeof newest !== "number") return null
+  const value = newest + 1
   try {
     sessionStorage.setItem(totalKey(), JSON.stringify({ at: Date.now(), value, network }))
   } catch {
