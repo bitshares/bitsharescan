@@ -175,10 +175,8 @@ export default function Home() {
   const marketCap = btsFloat != null && price != null ? btsFloat * price : null
   const today = chart.at(-1)
   const historyGap = !networkHasEs()
-  const dayStart = new Date()
-  dayStart.setUTCHours(0, 0, 0, 0)
-  const elapsed = Math.max(1, (Date.now() - dayStart.getTime()) / 1000)
-  const opsRate = today ? today.ops / elapsed : null
+  // `today` is the last complete UTC day, so its rate is spread over the whole day.
+  const opsRate = today ? today.ops / 86400 : null
   const blockInterval = global?.parameters.block_interval
   const transferRaw = transferBaseFee(global)
   const transferCore = transferRaw == null ? null : toFloat(transferRaw, 5)
