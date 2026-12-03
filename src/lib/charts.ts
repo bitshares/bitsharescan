@@ -46,7 +46,7 @@ export const CHARTS: ChartDef[] = [
   { id: "ops-per-block", category: "Blockchain Data", title: "Average operations per block", description: "Unique operations divided by distinct blocks that day.", unit: "operations", digits: 2 },
   { id: "active-accounts", category: "Network", title: "Daily active accounts", description: "Accounts that appear in at least one operation that day.", unit: "accounts", digits: 0 },
   { id: "new-accounts", category: "Network", title: "Daily new accounts", description: "Account create operations per day.", unit: "accounts", digits: 0 },
-  { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS fees summed once per operation, only when the indexed account is the fee payer.", unit: "BTS", digits: 2 },
+  { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.", unit: "BTS", digits: 2 },
   { id: "transfers", category: "Market Data", title: "Daily transfers", description: "Unique transfer operations per day.", unit: "transfers", digits: 0 },
   { id: "transfer-volume", category: "Market Data", title: "Daily BTS transfer volume", description: "Sum of transfer amounts denominated in BTS, counted once per operation.", unit: "BTS", digits: 0 },
   { id: "fills", category: "Market Data", title: "Daily DEX fills", description: "Unique fill-order operations per day.", unit: "fills", digits: 0 },
@@ -57,7 +57,7 @@ export const CHARTS: ChartDef[] = [
   { id: "ops-heatmap", category: "Blockchain Data", title: "Operations by hour", description: "Unique operations per hour over the last 7 days, UTC.", unit: "operations", digits: 0, view: "heatmap" },
   { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations. All uses the past year.", unit: "operations", digits: 0, view: "rank" },
   { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar. All uses the past year.", unit: "accounts", digits: 0, view: "rank" },
-  { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
+  { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
   { id: "top-assets", category: "Market Data", title: "Top assets transferred", description: "Transfer amounts by asset, counted once for the fee payer. All uses the past year.", unit: "amount", digits: 2, view: "rank" },
   { id: "fills-by-pair", category: "Market Data", title: "Fills by market", description: "Unique fill operations by the asset paid and the asset received. All uses the past year.", unit: "fills", digits: 0, view: "rank" },
   { id: "defi-activity", category: "DeFi", title: "Pool and credit activity", description: "Liquidity pool, credit, and SameT operations. All uses the past year.", unit: "operations", digits: 0, view: "rank" },
@@ -73,6 +73,8 @@ const TYPES = [
   { id: "pool", label: "Pool exchanges", type: 63 },
   { id: "credit", label: "Credit offers accepted", type: 72 },
 ]
+
+const REAL = { term: { "operation_history.is_virtual": false } }
 
 const PAYER = {
   script: {
@@ -250,10 +252,16 @@ function trimLeadingZeros(points: Point[]): Point[] {
   return start <= 0 ? points : points.slice(start)
 }
 
-function finish(points: Point[], series?: LineSeries[]): ChartData {
+// Only the All view drops the empty days before an index starts. Fixed windows keep every day,
+// and every series of a multi-series chart is cut at the same date so they stay aligned.
+function finish(range: RangeId, points: Point[], series?: LineSeries[]): ChartData {
+  if (range !== "all") return { points, series, bucket: "day", monthlyUnique: false }
+  const first = (rows: Point[]) => rows.findIndex((point) => point.value > 0)
+  const starts = [first(points), ...(series ?? []).map((row) => first(row.points))].filter((i) => i >= 0)
+  const cut = starts.length ? Math.min(...starts) : 0
   return {
-    points: trimLeadingZeros(points),
-    series: series?.map((row) => ({ ...row, points: trimLeadingZeros(row.points) })),
+    points: points.slice(cut),
+    series: series?.map((row) => ({ ...row, points: row.points.slice(cut) })),
     bucket: "day",
     monthlyUnique: false,
   }
@@ -351,14 +359,14 @@ async function loadRank(id: string, range: RangeId): Promise<ChartData> {
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }
   }
   if (id === "registrars") {
-    const data = await termAgg(range, [{ term: { operation_type: 5 } }], { rows: { terms: { field: "operation_history.op_object.registrar.keyword", size: 10 } } })
+    const data = await termAgg(range, [{ term: { operation_type: 5 } }], { rows: { terms: { field: "operation_history.op_object.registrar.keyword", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num", ...card } } } } })
     const buckets = data.rows?.buckets ?? []
     await resolveAccounts(buckets.map((bucket) => String(bucket.key)))
-    return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.doc_count ?? 0 })) }
+    return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }
   }
   if (id === "fees-by-type") {
-    const data = await termAgg(range, [PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }], {
-      rows: { terms: { field: "operation_type", size: 8 }, aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } } },
+    const data = await termAgg(range, [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }], {
+      rows: { terms: { field: "operation_type", size: 8, order: { fee: "desc" } }, aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } } },
     })
     return {
       ...empty,
@@ -499,15 +507,15 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
   if (chartById(id)?.view && chartById(id)?.view !== "line") return loadRank(id, range)
   if (id === "daily-ops" || id === "blocks-per-day" || id === "ops-per-block") {
     const buckets = await loadChainBuckets(range)
-    if (id === "blocks-per-day") return finish(pointsFrom(buckets, (bucket) => bucket.blocks?.value ?? 0))
+    if (id === "blocks-per-day") return finish(range, pointsFrom(buckets, (bucket) => bucket.blocks?.value ?? 0))
     if (id === "ops-per-block") {
-      return finish(pointsFrom(buckets, (bucket) => {
+      return finish(range, pointsFrom(buckets, (bucket) => {
         const blocks = bucket.blocks?.value ?? 0
         const ops = bucket.ops?.value ?? 0
         return blocks ? ops / blocks : 0
       }))
     }
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "ops-by-type") {
     const filters: Record<string, { term: { operation_type: number } }> = {}
@@ -520,39 +528,39 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       label: row.label,
       points: buckets.map((bucket) => ({ date: (bucket.key_as_string ?? "").slice(0, 10), value: bucket.kinds?.buckets?.[row.id]?.ops?.value ?? 0 })),
     }))
-    return finish(series[0]?.points ?? [], series)
+    return finish(range, series[0]?.points ?? [], series)
   }
   if (id === "active-accounts") {
     const buckets = await histogram(range, [], { accts: { cardinality: { field: "account_history.account.keyword", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.accts?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.accts?.value ?? 0))
   }
   if (id === "new-accounts") {
     const buckets = await histogram(range, [{ term: { operation_type: 5 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "transfers") {
     const buckets = await histogram(range, [{ term: { operation_type: 0 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "fills") {
     const buckets = await histogram(range, [{ term: { operation_type: 4 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "pool-exchanges") {
     const buckets = await histogram(range, [{ term: { operation_type: 63 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "credit-deals") {
     const buckets = await histogram(range, [{ term: { operation_type: 72 } }], { ops: { cardinality: { field: "operation_id_num", ...card } } })
-    return finish(pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
+    return finish(range, pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0))
   }
   if (id === "daily-fees") {
     const buckets = await histogram(
       range,
-      [PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }],
+      [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }],
       { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
     )
-    return finish(pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
+    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   if (id === "transfer-volume") {
     const buckets = await histogram(
@@ -560,7 +568,7 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
       [PAYER, { term: { operation_type: 0 } }, { term: { "operation_history.op_object.amount_.asset_id": "1.3.0" } }],
       { metric: { sum: { field: "operation_history.op_object.amount_.amount" } } },
     )
-    return finish(pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
+    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   throw new Error("Unknown chart")
 }

@@ -3,7 +3,7 @@
 (server-side; CMC data-api has no CORS allow-origin so the browser can't call it).
 Pages backwards in 400-day windows (the endpoint caps at ~400 daily points per call).
 Writes public/data/bts-price-history.json."""
-import json, time, urllib.request, datetime, os, sys
+import calendar, json, time, urllib.request, datetime, os, sys
 
 CMC_ID = 463        # BitShares
 CONVERT = 2781      # USD
@@ -67,7 +67,9 @@ def main():
         sys.stderr.write(f"window {i}: {len(quotes)} pts, earliest {earliest}\n")
         if earliest is None or earliest <= GENESIS:
             break
-        new_end = int(time.mktime((earliest - datetime.timedelta(days=1)).timetuple()))
+        # UTC midnight of the earliest day: the window then still contains the previous day's 00:00 UTC quote
+        # (the old local-time mktime of earliest-1 dropped that boundary day on every page)
+        new_end = calendar.timegm(earliest.timetuple())
         if new_end >= ts_end:
             break
         ts_end = new_end
