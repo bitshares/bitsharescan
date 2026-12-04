@@ -287,7 +287,7 @@ export const bn: Record<string, string> = {
   "Operations by hour": "ঘণ্টা অনুযায়ী অপারেশন",
   "Unique operations per hour over the last 7 days, UTC.": "গত 7 দিনের প্রতি ঘণ্টার অনন্য অপারেশন, UTC।",
   "Top accounts by operations": "অপারেশন অনুযায়ী শীর্ষ অ্যাকাউন্ট",
-  "Accounts that appear in the most operations. All uses the past year.": "যে অ্যাকাউন্টগুলো সবচেয়ে বেশি অপারেশনে দেখা যায়। সব গত বছর ব্যবহার করে।",
+  "Accounts that appear in the most operations.": "যে অ্যাকাউন্টগুলো সবচেয়ে বেশি অপারেশনে দেখা যায়।",
   "Account creations by registrar": "রেজিস্ট্রার অনুযায়ী অ্যাকাউন্ট তৈরি",
   "Account create operations grouped by registrar.": "রেজিস্ট্রার অনুযায়ী গোষ্ঠীবদ্ধ অ্যাকাউন্ট তৈরি অপারেশন।",
   "Fees by operation type": "অপারেশন ধরন অনুযায়ী ফি",

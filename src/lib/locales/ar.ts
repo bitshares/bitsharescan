@@ -287,7 +287,7 @@ export const ar: Record<string, string> = {
   "Operations by hour": "العمليات حسب الساعة",
   "Unique operations per hour over the last 7 days, UTC.": "العمليات الفريدة في الساعة خلال آخر 7 أيام، بالتوقيت العالمي.",
   "Top accounts by operations": "أبرز الحسابات حسب العمليات",
-  "Accounts that appear in the most operations. All uses the past year.": "الحسابات التي تظهر في أكبر عدد من العمليات. «الكل» يستخدم السنة الماضية.",
+  "Accounts that appear in the most operations.": "الحسابات التي تظهر في أكبر عدد من العمليات.",
   "Account creations by registrar": "إنشاء الحسابات حسب المسجِّل",
   "Account create operations grouped by registrar.": "عمليات إنشاء الحساب مجمعة حسب المسجِّل.",
   "Fees by operation type": "الرسوم حسب نوع العملية",

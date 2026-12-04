@@ -287,7 +287,7 @@ export const vi: Record<string, string> = {
   "Operations by hour": "Thao tác theo giờ",
   "Unique operations per hour over the last 7 days, UTC.": "Số thao tác duy nhất mỗi giờ trong 7 ngày gần đây, UTC.",
   "Top accounts by operations": "Tài khoản hàng đầu theo thao tác",
-  "Accounts that appear in the most operations. All uses the past year.": "Các tài khoản xuất hiện trong nhiều thao tác nhất. Tất cả dùng dữ liệu năm qua.",
+  "Accounts that appear in the most operations.": "Các tài khoản xuất hiện trong nhiều thao tác nhất.",
   "Account creations by registrar": "Tạo tài khoản theo registrar",
   "Account create operations grouped by registrar.": "Thao tác tạo tài khoản nhóm theo registrar.",
   "Fees by operation type": "Phí theo loại thao tác",

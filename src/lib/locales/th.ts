@@ -287,7 +287,7 @@ export const th: Record<string, string> = {
   "Operations by hour": "ปฏิบัติการตามชั่วโมง",
   "Unique operations per hour over the last 7 days, UTC.": "ปฏิบัติการที่ไม่ซ้ำต่อชั่วโมงในช่วง 7 วันที่ผ่านมา UTC",
   "Top accounts by operations": "บัญชีสูงสุดตามปฏิบัติการ",
-  "Accounts that appear in the most operations. All uses the past year.": "บัญชีที่ปรากฏในปฏิบัติการมากที่สุด ทั้งหมดใช้ปีที่ผ่านมา",
+  "Accounts that appear in the most operations.": "บัญชีที่ปรากฏในปฏิบัติการมากที่สุด",
   "Account creations by registrar": "การสร้างบัญชีตามผู้ลงทะเบียน",
   "Account create operations grouped by registrar.": "ปฏิบัติการสร้างบัญชีจัดกลุ่มตามผู้ลงทะเบียน",
   "Fees by operation type": "ค่าธรรมเนียมตามประเภทปฏิบัติการ",

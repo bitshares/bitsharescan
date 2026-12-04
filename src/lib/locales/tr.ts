@@ -287,7 +287,7 @@ export const tr: Record<string, string> = {
   "Operations by hour": "Saate göre işlemler",
   "Unique operations per hour over the last 7 days, UTC.": "Son 7 günün saatlik benzersiz işlemleri, UTC.",
   "Top accounts by operations": "İşlem sayısına göre önde gelen hesaplar",
-  "Accounts that appear in the most operations. All uses the past year.": "En çok işlemde görünen hesaplar. Tümü son bir yılı kullanır.",
+  "Accounts that appear in the most operations.": "En çok işlemde görünen hesaplar.",
   "Account creations by registrar": "Kaydediciye göre hesap oluşturmaları",
   "Account create operations grouped by registrar.": "Kaydediciye göre gruplanmış hesap oluşturma işlemleri.",
   "Fees by operation type": "İşlem türüne göre ücretler",

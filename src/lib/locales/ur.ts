@@ -287,7 +287,7 @@ export const ur: Record<string, string> = {
   "Operations by hour": "گھنٹے کے لحاظ سے آپریشنز",
   "Unique operations per hour over the last 7 days, UTC.": "پچھلے 7 دنوں کے فی گھنٹہ منفرد آپریشنز، UTC۔",
   "Top accounts by operations": "آپریشنز کے لحاظ سے اعلیٰ اکاؤنٹس",
-  "Accounts that appear in the most operations. All uses the past year.": "وہ اکاؤنٹس جو سب سے زیادہ آپریشنز میں نظر آتے ہیں۔ تمام پچھلے سال کا استعمال کرتا ہے۔",
+  "Accounts that appear in the most operations.": "وہ اکاؤنٹس جو سب سے زیادہ آپریشنز میں نظر آتے ہیں۔",
   "Account creations by registrar": "رجسٹرار کے لحاظ سے اکاؤنٹ تخلیق",
   "Account create operations grouped by registrar.": "رجسٹرار کے لحاظ سے گروپ شدہ اکاؤنٹ تخلیق آپریشنز۔",
   "Fees by operation type": "آپریشن کی قسم کے لحاظ سے فیس",

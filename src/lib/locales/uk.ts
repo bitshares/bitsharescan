@@ -287,7 +287,7 @@ export const uk: Record<string, string> = {
   "Operations by hour": "Операції за годиною",
   "Unique operations per hour over the last 7 days, UTC.": "Унікальні операції за годину за останні 7 днів, UTC.",
   "Top accounts by operations": "Топові рахунки за операціями",
-  "Accounts that appear in the most operations. All uses the past year.": "Рахунки, що найчастіше з’являються в операціях. «Увесь час» використовує минулий рік.",
+  "Accounts that appear in the most operations.": "Рахунки, що найчастіше з’являються в операціях.",
   "Account creations by registrar": "Створення рахунків за registrar",
   "Account create operations grouped by registrar.": "Операції створення рахунків, згруповані за registrar.",
   "Fees by operation type": "Комісії за типом операції",

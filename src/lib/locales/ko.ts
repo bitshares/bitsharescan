@@ -287,7 +287,7 @@ export const ko: Record<string, string> = {
   "Operations by hour": "시간별 작업",
   "Unique operations per hour over the last 7 days, UTC.": "최근 7일간 시간당 고유 작업 수(UTC)입니다.",
   "Top accounts by operations": "작업이 많은 계정",
-  "Accounts that appear in the most operations. All uses the past year.": "가장 많은 작업에 등장하는 계정입니다. 전체 범위는 지난 1년을 사용합니다.",
+  "Accounts that appear in the most operations.": "가장 많은 작업에 등장하는 계정입니다.",
   "Account creations by registrar": "등록자별 계정 생성",
   "Account create operations grouped by registrar.": "등록자별로 묶은 계정 생성 작업입니다.",
   "Fees by operation type": "작업 유형별 수수료",

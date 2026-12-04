@@ -2,7 +2,7 @@ import { fetchDailyCloses, fetchGlobal } from "./chain.ts"
 import { accountLabel, assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { db } from "./node.ts"
 import { fetchDefiStats } from "./defi.ts"
-import { esSearch, monthIndexes, objectIndex, opIndexPrefix, yearOpIndexes } from "./es.ts"
+import { esSearch, monthIndex, monthIndexes, objectIndex, opIndexPrefix, yearOpIndexes } from "./es.ts"
 import { compactNumber, toFloat } from "./format.ts"
 import { coreSymbol, currentNetwork, networkHasEs } from "./network.ts"
 import { fetchBtsUsd } from "./usd.ts"
@@ -59,7 +59,7 @@ export const CHARTS: ChartDef[] = [
   { id: "credit-deals", category: "DeFi", title: "Daily credit offers accepted", description: "Unique credit-offer accept operations per day. That is when a new credit deal opens.", unit: "deals", digits: 0 },
   { id: "op-type-share", category: "Blockchain Data", title: "Operation type share", description: "Share of unique operations by type. All uses the past year.", unit: "operations", digits: 0, view: "share" },
   { id: "ops-heatmap", category: "Blockchain Data", title: "Operations by hour", description: "Unique operations per hour over the last 7 days, UTC.", unit: "operations", digits: 0, view: "heatmap" },
-  { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations. All uses the past year.", unit: "operations", digits: 0, view: "rank" },
+  { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations.", unit: "operations", digits: 0, view: "rank" },
   { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar.", unit: "accounts", digits: 0, view: "rank" },
   { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
   { id: "top-assets", category: "Market Data", title: "Top assets transferred", description: "Transfer amounts by asset, counted once for the fee payer. All uses the past year.", unit: "amount", digits: 2, view: "rank" },
@@ -335,6 +335,80 @@ function typeLabel(type: number) {
 
 const DEFI_TYPES = OPERATIONS.map((op, type) => ({ type, slug: op.slug })).filter((op) => /^(liquidity_pool_|credit_|samet_)/.test(op.slug)).map((op) => op.type)
 
+
+async function accountTermBuckets(index: string, query?: unknown) {
+  const body: Record<string, unknown> = {
+    size: 0,
+    track_total_hits: false,
+    aggs: { rows: { terms: { field: "account_history.account.keyword", size: 50 } } },
+  }
+  if (query) body.query = query
+  const data = await esSearch<unknown>(index, body)
+  return ((data.aggregations as { rows?: { buckets?: TermsBucket[] } } | undefined)?.rows?.buckets ?? [])
+}
+
+function untilLastFull(end: Date) {
+  return { bool: { filter: [{ range: { "block_data.block_time": { lte: end.toISOString() } } }] } }
+}
+
+/** Years with hundreds of millions of operations time out as a single terms agg. */
+function heavyAccountYears() {
+  return currentNetwork() === "testnet" ? new Set<number>() : new Set([2018, 2019])
+}
+
+async function yearAccountTerms(year: number, lastFull: Date): Promise<TermsBucket[]> {
+  const query = year === lastFull.getUTCFullYear() ? untilLastFull(lastFull) : undefined
+  const months: Date[] = []
+  for (let month = 0; month < 12; month += 1) {
+    const start = new Date(Date.UTC(year, month, 1))
+    if (start > lastFull) break
+    months.push(start)
+  }
+  const byMonth = async () => {
+    const parts = await mapPool(months, 4, async (start) => {
+      const lastMonth = start.getUTCFullYear() === lastFull.getUTCFullYear() && start.getUTCMonth() === lastFull.getUTCMonth()
+      try {
+        return await accountTermBuckets(monthIndex(start), lastMonth ? untilLastFull(lastFull) : undefined)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : ""
+        if (/index_not_found|no such index/i.test(message)) return [] as TermsBucket[]
+        throw error
+      }
+    })
+    return parts.flat()
+  }
+  if (heavyAccountYears().has(year)) return byMonth()
+  try {
+    return await accountTermBuckets(yearOpIndexes(year), query)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    if (/index_not_found|no such index/i.test(message)) return []
+    return byMonth()
+  }
+}
+
+/** Full-history top accounts cannot be queried in one ES request (the gateway times out
+ *  on bitshares-*). Years are aggregated separately and merged; document counts are
+ *  summed because one operation lives in a single year index. */
+async function loadTopAccountsFullHistory(): Promise<ChartData> {
+  const empty = { points: [] as Point[], bucket: "day" as const, monthlyUnique: false }
+  const { lastFull } = lastFullUtcDay()
+  const startYear = currentNetwork() === "testnet" ? 2016 : 2015
+  const endYear = lastFull.getUTCFullYear()
+  const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index)
+  const parts = await mapPool(years, 2, (year) => yearAccountTerms(year, lastFull))
+  const totals = new Map<string, number>()
+  for (const buckets of parts) {
+    for (const bucket of buckets) {
+      const key = String(bucket.key)
+      totals.set(key, (totals.get(key) ?? 0) + (bucket.doc_count ?? 0))
+    }
+  }
+  const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
+  await resolveAccounts(top.map(([id]) => id))
+  return { ...empty, rows: top.map(([key, value]) => ({ key, label: accountLabel(key), value })) }
+}
+
 async function loadRank(id: string, range: RangeId): Promise<ChartData> {
   const empty = { points: [] as Point[], bucket: "day" as const, monthlyUnique: false }
   if (id === "ops-heatmap") {
@@ -369,7 +443,8 @@ async function loadRank(id: string, range: RangeId): Promise<ChartData> {
     return { ...empty, rows }
   }
   if (id === "top-accounts") {
-    const data = await termAgg(range, [], { rows: { terms: { field: "account_history.account.keyword", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num" } } } } })
+    if (range === "all") return loadTopAccountsFullHistory()
+    const data = await termAgg(range, [], { rows: { terms: { field: "account_history.account.keyword", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num", ...card } } } } })
     const buckets = data.rows?.buckets ?? []
     await resolveAccounts(buckets.map((bucket) => String(bucket.key)))
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }

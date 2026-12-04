@@ -287,7 +287,7 @@ export const ms: Record<string, string> = {
   "Operations by hour": "Operasi per jam",
   "Unique operations per hour over the last 7 days, UTC.": "Operasi unik per jam selama 7 hari terakhir, UTC.",
   "Top accounts by operations": "Akaun teratas menurut operasi",
-  "Accounts that appear in the most operations. All uses the past year.": "Akaun yang paling sering muncul dalam operasi. Semua menggunakan tahun lalu.",
+  "Accounts that appear in the most operations.": "Akaun yang paling sering muncul dalam operasi.",
   "Account creations by registrar": "Pembuatan akaun menurut registrar",
   "Account create operations grouped by registrar.": "Operasi pembuatan akaun dikelompokkan menurut registrar.",
   "Fees by operation type": "Yuran menurut jenis operasi",

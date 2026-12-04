@@ -287,7 +287,7 @@ export const ru: Record<string, string> = {
   "Operations by hour": "Операции по часам",
   "Unique operations per hour over the last 7 days, UTC.": "Уникальные операции за час за последние 7 дней, UTC.",
   "Top accounts by operations": "Топ аккаунтов по операциям",
-  "Accounts that appear in the most operations. All uses the past year.": "Аккаунты, которые чаще всего встречаются в операциях. Диапазон «все» использует прошедший год.",
+  "Accounts that appear in the most operations.": "Аккаунты, которые чаще всего встречаются в операциях.",
   "Account creations by registrar": "Создания аккаунтов по регистратору",
   "Account create operations grouped by registrar.": "Операции создания аккаунтов, сгруппированные по регистратору.",
   "Fees by operation type": "Комиссии по типу операции",

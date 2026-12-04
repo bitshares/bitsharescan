@@ -316,7 +316,7 @@ export const zhTW: Record<string, string> = {
   "Operations by hour": "每小時操作數",
   "Unique operations per hour over the last 7 days, UTC.": "最近 7 天每小時的去重操作數，UTC。",
   "Top accounts by operations": "操作最多的帳戶",
-  "Accounts that appear in the most operations. All uses the past year.": "出現在最多操作中的帳戶。全部範圍使用過去一年。",
+  "Accounts that appear in the most operations.": "出現在最多操作中的帳戶。",
   "Account creations by registrar": "按註冊人的新帳戶",
   "Account create operations grouped by registrar.": "按註冊人分組的建立帳戶操作。",
   "Fees by operation type": "按操作類型的手續費",

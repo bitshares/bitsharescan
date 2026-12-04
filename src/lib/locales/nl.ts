@@ -287,7 +287,7 @@ export const nl: Record<string, string> = {
   "Operations by hour": "Bewerkingen per uur",
   "Unique operations per hour over the last 7 days, UTC.": "Unieke bewerkingen per uur over de laatste 7 dagen, UTC.",
   "Top accounts by operations": "Topaccounts op bewerkingen",
-  "Accounts that appear in the most operations. All uses the past year.": "Accounts die in de meeste bewerkingen voorkomen. Alle gebruikt het afgelopen jaar.",
+  "Accounts that appear in the most operations.": "Accounts die in de meeste bewerkingen voorkomen.",
   "Account creations by registrar": "Accountaanmaak per registrar",
   "Account create operations grouped by registrar.": "Accountaanmaakbewerkingen gegroepeerd per registrar.",
   "Fees by operation type": "Vergoedingen per bewerkingstype",

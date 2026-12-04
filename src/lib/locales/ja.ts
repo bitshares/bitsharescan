@@ -287,7 +287,7 @@ export const ja: Record<string, string> = {
   "Operations by hour": "時間別オペレーション",
   "Unique operations per hour over the last 7 days, UTC.": "直近 7 日間の 1 時間あたりユニークオペレーション数（UTC）です。",
   "Top accounts by operations": "オペレーションが多いアカウント",
-  "Accounts that appear in the most operations. All uses the past year.": "最も多くのオペレーションに現れるアカウントです。「すべて」は過去 1 年を使います。",
+  "Accounts that appear in the most operations.": "最も多くのオペレーションに現れるアカウントです。",
   "Account creations by registrar": "登録者別の新規アカウント",
   "Account create operations grouped by registrar.": "登録者ごとに集計したアカウント作成オペレーションです。",
   "Fees by operation type": "オペレーション種類別の手数料",

@@ -287,7 +287,7 @@ export const he: Record<string, string> = {
   "Operations by hour": "פעולות לפי שעה",
   "Unique operations per hour over the last 7 days, UTC.": "פעולות ייחודיות לשעה ב-7 הימים האחרונים, UTC.",
   "Top accounts by operations": "חשבונות מובילים לפי פעולות",
-  "Accounts that appear in the most operations. All uses the past year.": "חשבונות שמופיעים בהכי הרבה פעולות. הכל משתמש בשנה האחרונה.",
+  "Accounts that appear in the most operations.": "חשבונות שמופיעים בהכי הרבה פעולות.",
   "Account creations by registrar": "יצירות חשבון לפי רושם",
   "Account create operations grouped by registrar.": "פעולות יצירת חשבון מקובצות לפי רושם.",
   "Fees by operation type": "עמלות לפי סוג פעולה",

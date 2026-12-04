@@ -287,7 +287,7 @@ export const fa: Record<string, string> = {
   "Operations by hour": "عملیات بر اساس ساعت",
   "Unique operations per hour over the last 7 days, UTC.": "عملیات یکتا در هر ساعت در 7 روز گذشته، به وقت UTC.",
   "Top accounts by operations": "برترین حساب‌ها بر اساس عملیات",
-  "Accounts that appear in the most operations. All uses the past year.": "حساب‌هایی که در بیشترین عملیات ظاهر می‌شوند. «همه» از سال گذشته استفاده می‌کند.",
+  "Accounts that appear in the most operations.": "حساب‌هایی که در بیشترین عملیات ظاهر می‌شوند.",
   "Account creations by registrar": "ایجاد حساب بر اساس registrar",
   "Account create operations grouped by registrar.": "عملیات ایجاد حساب گروه‌بندی‌شده بر اساس registrar.",
   "Fees by operation type": "کارمزد بر اساس نوع عملیات",

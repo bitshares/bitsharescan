@@ -287,7 +287,7 @@ export const de: Record<string, string> = {
   "Operations by hour": "Operationen nach Stunde",
   "Unique operations per hour over the last 7 days, UTC.": "Eindeutige Operationen pro Stunde der letzten 7 Tage, UTC.",
   "Top accounts by operations": "Top-Konten nach Operationen",
-  "Accounts that appear in the most operations. All uses the past year.": "Konten, die in den meisten Operationen erscheinen. „Alle“ verwendet das letzte Jahr.",
+  "Accounts that appear in the most operations.": "Konten, die in den meisten Operationen erscheinen.",
   "Account creations by registrar": "Kontoerstellungen nach Registrar",
   "Account create operations grouped by registrar.": "Kontoerstellungsoperationen gruppiert nach Registrar.",
   "Fees by operation type": "Gebühren nach Operationstyp",
