@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
-import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, OpTable, Pager, Panel, TxLink } from "../components/widgets.tsx"
+import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, Pager, Panel, TxLink } from "../components/widgets.tsx"
 import { BandChart, formatPrice, Segmented } from "../components/PriceCharts.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { fetchAssetPage, formatCallPrice, formatCollateralRatio, globallySettled, individuallySettled, priceText, settled } from "../lib/assetPage.ts"
@@ -8,13 +8,14 @@ import type { AssetPageData, CallRow } from "../lib/assetPage.ts"
 import { assetSymbol, flagNames, peekAsset, resolveAccounts, supplyShare } from "../lib/directory.ts"
 import { FormatTime, TimeAgo, TimeHead } from "../components/Now.tsx"
 import { asBig, compactNumber, compactUsd, formatDecimal, formatDuration, formatRaw, parseChainTime, percentFromScale, toFloat } from "../lib/format.ts"
-import { FEED_WINDOWS, fetchAssetOps, fetchFeedHistory, fetchFeedOps, fetchHolders, type FeedWindow } from "../lib/history.ts"
+import { FEED_WINDOWS, fetchFeedHistory, fetchFeedOps, fetchHolders, type FeedWindow } from "../lib/history.ts"
 import { localeTag } from "../lib/locale.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { AssetChangeHistory } from "../components/ChangeHistory.tsx"
+import { AssetOps, SettlementTimeline } from "../components/AssetHistory.tsx"
 
 const PAGE_SIZE = 25
 const BSRM = ["Global settlement", "No settlement", "Individual settlement to fund", "Individual settlement to order"]
@@ -38,7 +39,6 @@ export default function AssetDetail() {
     },
     [asset?.id, page],
   )
-  const ops = useQuery(() => (asset ? fetchAssetOps(asset.id, 40).catch(() => []) : Promise.resolve([])), [asset?.id])
   const smart = Boolean(data?.bitasset)
   const showPools = Boolean(data && (data.pools.length || data.offers.length || data.funds.length))
   const tabs = [
@@ -109,7 +109,7 @@ export default function AssetDetail() {
                 </button>
               ))}
             </div>
-            {tab === "transfers" ? <OpTable rows={ops.data ?? []} /> : null}
+            {tab === "transfers" ? <AssetOps key={asset.id} assetId={asset.id} /> : null}
             {tab === "holders" ? <Holders assetPrecision={asset.precision} supply={data.dynamic.current_supply ?? 0} page={page} holders={holders} onPage={(next) => {
               const copy = new URLSearchParams(params)
               copy.set("page", String(next))
@@ -131,7 +131,7 @@ export default function AssetDetail() {
 }
 
 function tabLabel(tab: string) {
-  if (tab === "transfers") return "Transfers"
+  if (tab === "transfers") return "Operations"
   if (tab === "holders") return "Holders"
   if (tab === "feeds") return "Feeds"
   if (tab === "positions") return "Margin positions"
@@ -491,6 +491,7 @@ function Settlements({ data }: { data: AssetPageData }) {
           ))}
         </ul>
       ) : <p className="px-4 pb-4 text-sm text-muted">{t("No collateral bids.")}</p>}
+      <SettlementTimeline assetId={data.asset.id} />
     </div>
   )
 }

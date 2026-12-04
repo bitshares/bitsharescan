@@ -61,6 +61,8 @@ export class NodeClient {
   private pending = new Map<number, Pending>()
   private dbApi = 0
   private historyApi = 2
+  /** Ids of optional plugin APIs (e.g. custom_operations) on the current connection. */
+  private pluginApis = new Map<string, Promise<number>>()
   private opened = false
   private connecting: Promise<void> | null = null
   private failedAt = 0
@@ -150,6 +152,7 @@ export class NodeClient {
     if (expected && chainId !== expected) throw new Error("Node is on a different chain")
     this.dbApi = typeof db === "number" ? db : 0
     this.historyApi = typeof history === "number" ? history : 2
+    this.pluginApis.clear()
     this.opened = true
     this.failedAt = 0
     this.setStatus("online")
@@ -304,6 +307,42 @@ export class NodeClient {
       }
       this.lastError = cleanError(error)
       if (this.status !== "online") this.setStatus("offline")
+      throw error
+    }
+  }
+
+  /**
+   * Call an optional plugin API by name (e.g. "custom_operations"). Over WebSocket the API id is
+   * requested once per connection; over HTTP the name is passed directly. Nodes without the
+   * plugin reject the call, which the caller should treat as "not available".
+   */
+  async pluginCall(name: string, method: string, params: unknown[] = []): Promise<unknown> {
+    const viaHttp = async () => {
+      if (!this.httpUrl) throw new Error(`${name} API is not available`)
+      const response = await fetch(this.httpUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: 1, jsonrpc: "2.0", method: "call", params: [name, method, params] }),
+      })
+      const msg = parseChainJson(await response.text()) as RpcMessage
+      if (!response.ok || msg.error) throw new Error(msg.error?.message || `HTTP RPC failed (${response.status})`)
+      return msg.result
+    }
+    if (this.failedAt && this.httpUrl && Date.now() - this.failedAt < 12000) return viaHttp()
+    try {
+      await this.ensure()
+      let id = this.pluginApis.get(name)
+      if (!id) {
+        id = this.raw(1, name, []).then((value) => {
+          if (typeof value !== "number") throw new Error(`${name} API is not available`)
+          return value
+        })
+        id.catch(() => this.pluginApis.delete(name))
+        this.pluginApis.set(name, id)
+      }
+      return await this.raw(await id, method, params)
+    } catch (error) {
+      if (this.httpUrl) return viaHttp()
       throw error
     }
   }

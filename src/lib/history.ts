@@ -442,36 +442,111 @@ export async function fetchWhitelistOps(accountId: string): Promise<OpView[]> {
   return rows
 }
 
-export async function fetchAssetOps(assetId: string, limit = 50): Promise<OpView[]> {
-  const fields = [
-    "operation_history.op_object.amount.asset_id",
-    "operation_history.op_object.amount_.asset_id",
-    "operation_history.op_object.amount_to_sell.asset_id",
-    "operation_history.op_object.min_to_receive.asset_id",
-    "operation_history.op_object.asset_to_issue.asset_id",
-    "operation_history.op_object.pays.asset_id",
-    "operation_history.op_object.receives.asset_id",
-    "operation_history.op_object.asset_id",
-    "operation_history.op_object.delta_collateral.asset_id",
-    "operation_history.op_object.delta_debt.asset_id",
-    "operation_history.op_object.amount_to_reserve.asset_id",
-    "operation_history.op_object.asset_to_update",
+/**
+ * Operation fields that can name an asset. Each is matched with a term query on its `.keyword`
+ * sub-field (the value is stored verbatim there). Transfers keep their amount under `amount_`
+ * in the index; other operations use `amount`.
+ */
+const ASSET_OP_FIELDS = [
+  "amount.asset_id",
+  "amount_.asset_id",
+  "amount_to_sell.asset_id",
+  "min_to_receive.asset_id",
+  "asset_to_issue.asset_id",
+  "pays.asset_id",
+  "receives.asset_id",
+  "asset_id",
+  "delta_collateral.asset_id",
+  "delta_debt.asset_id",
+  "amount_to_reserve.asset_id",
+  "asset_to_update",
+  // Global settlement (18), collateral bids (45), bid execution / revival (46), fee claims (43).
+  "asset_to_settle",
+  "debt_covered.asset_id",
+  "additional_collateral.asset_id",
+  "debt.asset_id",
+  "collateral.asset_id",
+  "amount_to_claim.asset_id",
+  // Liquidity pools, same-T funds, credit offers and deals.
+  "amount_a.asset_id",
+  "amount_b.asset_id",
+  "asset_type",
+  "borrow_amount.asset_id",
+  "repay_amount.asset_id",
+].map((field) => `operation_history.op_object.${field}.keyword`)
+
+export type AssetOpPage = {
+  rows: OpView[]
+  /** operation_id_num to pass as `before` for the next (older) page; null at the end of the index. */
+  next: number | null
+}
+
+/**
+ * One page of operations touching an asset, newest first, older than `before` (an
+ * operation_id_num). Paging uses an operation-number cursor instead of `from`, so it is not
+ * limited by the 10,000-hit window and reaches the first indexed operation. The recent monthly
+ * indexes are searched first and older ones only when the page is still short.
+ */
+export async function fetchAssetOps(assetId: string, limit = 25, before: number | null = null): Promise<AssetOpPage> {
+  const now = new Date()
+  const monthsAgo = (n: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - n, 1))
+  const groups = [
+    monthIndexes(monthsAgo(1), now),
+    monthIndexes(monthsAgo(13), monthsAgo(2)),
+    allOpIndexes(),
   ]
-  const end = new Date()
-  const start = new Date(end.getTime() - 14 * 86400000)
-  const data = await esSearch<EsOp>(monthIndexes(start, end), {
-    size: limit,
-    sort: [{ "block_data.block_time": "desc" }],
-    query: {
-      bool: {
-        should: fields.map((field) => ({ term: { [field]: assetId } })),
-        minimum_should_match: 1,
-      },
+  const should = ASSET_OP_FIELDS.map((field) => ({ term: { [field]: assetId } }))
+  const found: OpView[] = []
+  let cursor = before
+  for (const index of groups) {
+    const want = limit + 1 - found.length
+    if (want <= 0) break
+    const filter: unknown[] = [{ bool: { should, minimum_should_match: 1 } }]
+    if (cursor != null) filter.push({ range: { operation_id_num: { lt: cursor } } })
+    const data = await esSearch<EsOp>(index, {
+      size: want,
+      track_total_hits: false,
+      sort: [{ operation_id_num: "desc" }],
+      query: { bool: { filter } },
+      collapse: { field: "operation_id_num" },
+      _source: SOURCE,
+    })
+    const rows = rowsFrom(data)
+    found.push(...rows)
+    if (rows.length) cursor = rows[rows.length - 1]!.opNum
+  }
+  const unique = dedupeOps(found)
+  const rows = unique.slice(0, limit)
+  await hydrateOps(rows)
+  return { rows, next: unique.length > limit && rows.length ? rows[rows.length - 1]!.opNum : null }
+}
+
+/** Global settlement (18), collateral bid (45) and bid execution that revives the asset (46). */
+export const SETTLEMENT_TYPES = [18, 45, 46] as const
+
+/**
+ * Every indexed global-settlement, collateral-bid and bid-execution operation for a smart asset,
+ * oldest first. Feed-driven black swans have no operation, so they are not in this list.
+ */
+export async function fetchSettlementHistory(assetId: string): Promise<OpView[]> {
+  const query = {
+    bool: {
+      filter: [
+        { terms: { operation_type: [...SETTLEMENT_TYPES] } },
+        {
+          bool: {
+            should: [
+              { term: { "operation_history.op_object.asset_to_settle.keyword": assetId } },
+              { term: { "operation_history.op_object.debt_covered.asset_id.keyword": assetId } },
+              { term: { "operation_history.op_object.debt.asset_id.keyword": assetId } },
+            ],
+            minimum_should_match: 1,
+          },
+        },
+      ],
     },
-    collapse: { field: "operation_id_num" },
-    _source: SOURCE,
-  })
-  const rows = dedupeOps(rowsFrom(data))
+  }
+  const rows = dedupeOps(await fetchAllOps(allOpIndexes(), query))
   await hydrateOps(rows)
   return rows
 }

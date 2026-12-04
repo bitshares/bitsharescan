@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { FormatTime, TimeAgo } from "../components/Now.tsx"
 import { AccountPositions, type AccountProposal } from "../components/AccountPositions.tsx"
 import { AccountWhitelist } from "../components/AccountWhitelist.tsx"
+import { AccountStorage } from "../components/AccountStorage.tsx"
 import { AccountRelations } from "../components/AccountRelations.tsx"
 import { AccountHeatmap } from "../components/AccountHeatmap.tsx"
 import { AccountChangeHistory, ControlledAccounts, IssuedAssets } from "../components/AccountHistory.tsx"
@@ -308,6 +309,7 @@ export default function AccountPage() {
                   ["controlled", t("Controlled accounts")],
                   ["issued", t("Issued assets")],
                   ["whitelist", t("Whitelist")],
+                  ["storage", t("On-chain storage")],
                   ["positions", t("Positions")],
                   ["registered", t("Registered")],
                   ["referred", t("Referred")],
@@ -429,6 +431,9 @@ export default function AccountPage() {
                   proposals={(full.proposals ?? []) as AccountProposal[]}
                   settleOrders={full.settle_orders ?? []}
                 />
+              </TabsContent>
+              <TabsContent value="storage" className="pt-0">
+                <AccountStorage accountId={full.account.id} />
               </TabsContent>
               <TabsContent value="whitelist" className="pt-4">
                 <AccountWhitelist account={full.account} />
