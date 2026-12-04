@@ -79,7 +79,7 @@ export default function ChartDetail() {
   }, [chart, range, attempt])
 
   const view = chart?.view ?? "line"
-  const ranges = view === "heatmap" ? [] : view === "line" ? RANGES : RANGES.filter((item) => item !== "all")
+  const ranges = view === "heatmap" ? [] : view === "line" || chart?.id === "registrars" ? RANGES : RANGES.filter((item) => item !== "all")
 
   const visible = useMemo(() => {
     if (!series) return points ? [{ id: "value", label: chart?.unit ?? "", points }] : []

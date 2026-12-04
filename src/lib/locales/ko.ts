@@ -289,7 +289,7 @@ export const ko: Record<string, string> = {
   "Top accounts by operations": "작업이 많은 계정",
   "Accounts that appear in the most operations. All uses the past year.": "가장 많은 작업에 등장하는 계정입니다. 전체 범위는 지난 1년을 사용합니다.",
   "Account creations by registrar": "등록자별 계정 생성",
-  "Account create operations grouped by registrar. All uses the past year.": "등록자별로 묶은 계정 생성 작업입니다. 전체 범위는 지난 1년을 사용합니다.",
+  "Account create operations grouped by registrar.": "등록자별로 묶은 계정 생성 작업입니다.",
   "Fees by operation type": "작업 유형별 수수료",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "코어 자산 수수료를 작업당 한 번만 합산하며, 인덱스 계정이 납부자일 때만 포함합니다. 전체 범위는 지난 1년을 사용합니다.",
   "Top assets transferred": "송금이 많은 자산",

@@ -289,7 +289,7 @@ export const fa: Record<string, string> = {
   "Top accounts by operations": "برترین حساب‌ها بر اساس عملیات",
   "Accounts that appear in the most operations. All uses the past year.": "حساب‌هایی که در بیشترین عملیات ظاهر می‌شوند. «همه» از سال گذشته استفاده می‌کند.",
   "Account creations by registrar": "ایجاد حساب بر اساس registrar",
-  "Account create operations grouped by registrar. All uses the past year.": "عملیات ایجاد حساب گروه‌بندی‌شده بر اساس registrar. «همه» از سال گذشته استفاده می‌کند.",
+  "Account create operations grouped by registrar.": "عملیات ایجاد حساب گروه‌بندی‌شده بر اساس registrar.",
   "Fees by operation type": "کارمزد بر اساس نوع عملیات",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "کارمزد دارایی هسته یک‌بار به‌ازای هر عملیات جمع می‌شود، فقط وقتی حساب نمایه‌شده پرداخت‌کننده باشد. «همه» از سال گذشته استفاده می‌کند.",
   "Top assets transferred": "برترین دارایی‌های منتقل‌شده",

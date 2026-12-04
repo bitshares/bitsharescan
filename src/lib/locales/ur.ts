@@ -289,7 +289,7 @@ export const ur: Record<string, string> = {
   "Top accounts by operations": "آپریشنز کے لحاظ سے اعلیٰ اکاؤنٹس",
   "Accounts that appear in the most operations. All uses the past year.": "وہ اکاؤنٹس جو سب سے زیادہ آپریشنز میں نظر آتے ہیں۔ تمام پچھلے سال کا استعمال کرتا ہے۔",
   "Account creations by registrar": "رجسٹرار کے لحاظ سے اکاؤنٹ تخلیق",
-  "Account create operations grouped by registrar. All uses the past year.": "رجسٹرار کے لحاظ سے گروپ شدہ اکاؤنٹ تخلیق آپریشنز۔ تمام پچھلے سال کا استعمال کرتا ہے۔",
+  "Account create operations grouped by registrar.": "رجسٹرار کے لحاظ سے گروپ شدہ اکاؤنٹ تخلیق آپریشنز۔",
   "Fees by operation type": "آپریشن کی قسم کے لحاظ سے فیس",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "کور اثاثہ فیس فی آپریشن ایک بار جوڑی جاتی ہے، صرف جب انڈیکس شدہ اکاؤنٹ فیس ادا کنندہ ہو۔ تمام پچھلے سال کا استعمال کرتا ہے۔",
   "Top assets transferred": "سب سے زیادہ منتقل شدہ اثاثے",

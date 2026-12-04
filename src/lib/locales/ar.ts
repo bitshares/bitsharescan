@@ -289,7 +289,7 @@ export const ar: Record<string, string> = {
   "Top accounts by operations": "أبرز الحسابات حسب العمليات",
   "Accounts that appear in the most operations. All uses the past year.": "الحسابات التي تظهر في أكبر عدد من العمليات. «الكل» يستخدم السنة الماضية.",
   "Account creations by registrar": "إنشاء الحسابات حسب المسجِّل",
-  "Account create operations grouped by registrar. All uses the past year.": "عمليات إنشاء الحساب مجمعة حسب المسجِّل. «الكل» يستخدم السنة الماضية.",
+  "Account create operations grouped by registrar.": "عمليات إنشاء الحساب مجمعة حسب المسجِّل.",
   "Fees by operation type": "الرسوم حسب نوع العملية",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "رسوم الأصل الأساسي تُجمع مرة لكل عملية، فقط عندما يكون الحساب المفهرس هو دافع الرسوم. «الكل» يستخدم السنة الماضية.",
   "Top assets transferred": "أكثر الأصول تحويلًا",

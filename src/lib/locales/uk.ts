@@ -289,7 +289,7 @@ export const uk: Record<string, string> = {
   "Top accounts by operations": "Топові рахунки за операціями",
   "Accounts that appear in the most operations. All uses the past year.": "Рахунки, що найчастіше з’являються в операціях. «Увесь час» використовує минулий рік.",
   "Account creations by registrar": "Створення рахунків за registrar",
-  "Account create operations grouped by registrar. All uses the past year.": "Операції створення рахунків, згруповані за registrar. «Увесь час» використовує минулий рік.",
+  "Account create operations grouped by registrar.": "Операції створення рахунків, згруповані за registrar.",
   "Fees by operation type": "Комісії за типом операції",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Комісії core-активу підсумовуються один раз на операцію, лише якщо індексований рахунок є платником. «Увесь час» використовує минулий рік.",
   "Top assets transferred": "Топові активи за переказами",

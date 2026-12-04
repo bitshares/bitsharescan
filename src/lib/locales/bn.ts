@@ -289,7 +289,7 @@ export const bn: Record<string, string> = {
   "Top accounts by operations": "অপারেশন অনুযায়ী শীর্ষ অ্যাকাউন্ট",
   "Accounts that appear in the most operations. All uses the past year.": "যে অ্যাকাউন্টগুলো সবচেয়ে বেশি অপারেশনে দেখা যায়। সব গত বছর ব্যবহার করে।",
   "Account creations by registrar": "রেজিস্ট্রার অনুযায়ী অ্যাকাউন্ট তৈরি",
-  "Account create operations grouped by registrar. All uses the past year.": "রেজিস্ট্রার অনুযায়ী গোষ্ঠীবদ্ধ অ্যাকাউন্ট তৈরি অপারেশন। সব গত বছর ব্যবহার করে।",
+  "Account create operations grouped by registrar.": "রেজিস্ট্রার অনুযায়ী গোষ্ঠীবদ্ধ অ্যাকাউন্ট তৈরি অপারেশন।",
   "Fees by operation type": "অপারেশন ধরন অনুযায়ী ফি",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "কোর সম্পদ ফি প্রতি অপারেশনে একবার যোগ হয়, শুধু যখন সূচিভুক্ত অ্যাকাউন্ট ফি প্রদানকারী হয়। সব গত বছর ব্যবহার করে।",
   "Top assets transferred": "সবচেয়ে বেশি স্থানান্তরিত সম্পদ",

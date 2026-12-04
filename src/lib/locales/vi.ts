@@ -289,7 +289,7 @@ export const vi: Record<string, string> = {
   "Top accounts by operations": "Tài khoản hàng đầu theo thao tác",
   "Accounts that appear in the most operations. All uses the past year.": "Các tài khoản xuất hiện trong nhiều thao tác nhất. Tất cả dùng dữ liệu năm qua.",
   "Account creations by registrar": "Tạo tài khoản theo registrar",
-  "Account create operations grouped by registrar. All uses the past year.": "Thao tác tạo tài khoản nhóm theo registrar. Tất cả dùng dữ liệu năm qua.",
+  "Account create operations grouped by registrar.": "Thao tác tạo tài khoản nhóm theo registrar.",
   "Fees by operation type": "Phí theo loại thao tác",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Phí tài sản core cộng một lần cho mỗi thao tác, chỉ khi tài khoản được chỉ mục là người trả phí. Tất cả dùng dữ liệu năm qua.",
   "Top assets transferred": "Tài sản được chuyển nhiều nhất",

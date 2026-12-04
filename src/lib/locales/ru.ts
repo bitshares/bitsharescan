@@ -289,7 +289,7 @@ export const ru: Record<string, string> = {
   "Top accounts by operations": "Топ аккаунтов по операциям",
   "Accounts that appear in the most operations. All uses the past year.": "Аккаунты, которые чаще всего встречаются в операциях. Диапазон «все» использует прошедший год.",
   "Account creations by registrar": "Создания аккаунтов по регистратору",
-  "Account create operations grouped by registrar. All uses the past year.": "Операции создания аккаунтов, сгруппированные по регистратору. Диапазон «все» использует прошедший год.",
+  "Account create operations grouped by registrar.": "Операции создания аккаунтов, сгруппированные по регистратору.",
   "Fees by operation type": "Комиссии по типу операции",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Комиссии в core-активе суммируются один раз на операцию, только если индексированный аккаунт платит комиссию. Диапазон «все» использует прошедший год.",
   "Top assets transferred": "Топ переводимых активов",

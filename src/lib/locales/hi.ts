@@ -289,7 +289,7 @@ export const hi: Record<string, string> = {
   "Top accounts by operations": "संक्रियाओं के अनुसार शीर्ष खाते",
   "Accounts that appear in the most operations. All uses the past year.": "सबसे अधिक संक्रियाओं में दिखने वाले खाते। सभी पिछले वर्ष का उपयोग करता है।",
   "Account creations by registrar": "रजिस्ट्रार के अनुसार खाता निर्माण",
-  "Account create operations grouped by registrar. All uses the past year.": "रजिस्ट्रार के अनुसार समूहित खाता निर्माण संक्रियाएँ। सभी पिछले वर्ष का उपयोग करता है।",
+  "Account create operations grouped by registrar.": "रजिस्ट्रार के अनुसार समूहित खाता निर्माण संक्रियाएँ।",
   "Fees by operation type": "संक्रिया प्रकार के अनुसार शुल्क",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "कोर परिसंपत्ति शुल्क प्रति संक्रिया एक बार जोड़े जाते हैं, केवल जब अनुक्रमित खाता शुल्क भुगतानकर्ता हो। सभी पिछले वर्ष का उपयोग करता है।",
   "Top assets transferred": "सबसे अधिक स्थानांतरित परिसंपत्तियाँ",

@@ -60,7 +60,7 @@ export const CHARTS: ChartDef[] = [
   { id: "op-type-share", category: "Blockchain Data", title: "Operation type share", description: "Share of unique operations by type. All uses the past year.", unit: "operations", digits: 0, view: "share" },
   { id: "ops-heatmap", category: "Blockchain Data", title: "Operations by hour", description: "Unique operations per hour over the last 7 days, UTC.", unit: "operations", digits: 0, view: "heatmap" },
   { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations. All uses the past year.", unit: "operations", digits: 0, view: "rank" },
-  { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar. All uses the past year.", unit: "accounts", digits: 0, view: "rank" },
+  { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar.", unit: "accounts", digits: 0, view: "rank" },
   { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
   { id: "top-assets", category: "Market Data", title: "Top assets transferred", description: "Transfer amounts by asset, counted once for the fee payer. All uses the past year.", unit: "amount", digits: 2, view: "rank" },
   { id: "fills-by-pair", category: "Market Data", title: "Fills by market", description: "Unique fill operations by the asset paid and the asset received. All uses the past year.", unit: "fills", digits: 0, view: "rank" },
@@ -312,8 +312,8 @@ function rankWindow(range: RangeId) {
   return range === "all" ? rangeWindow("1y") : rangeWindow(range)
 }
 
-async function termAgg(range: RangeId, filters: unknown[], aggs: Record<string, unknown>) {
-  const window = rankWindow(range)
+async function termAgg(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, fullHistory = false) {
+  const window = range === "all" && !fullHistory ? rankWindow(range) : rangeWindow(range)
   const data = await esSearch<unknown>(window.index, {
     size: 0,
     query: {
@@ -375,7 +375,7 @@ async function loadRank(id: string, range: RangeId): Promise<ChartData> {
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }
   }
   if (id === "registrars") {
-    const data = await termAgg(range, [{ term: { operation_type: 5 } }], { rows: { terms: { field: "operation_history.op_object.registrar.keyword", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num", ...card } } } } })
+    const data = await termAgg(range, [{ term: { operation_type: 5 } }], { rows: { terms: { field: "operation_history.op_object.registrar.keyword", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num", ...card } } } } }, true)
     const buckets = data.rows?.buckets ?? []
     await resolveAccounts(buckets.map((bucket) => String(bucket.key)))
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }

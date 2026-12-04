@@ -289,7 +289,7 @@ export const tr: Record<string, string> = {
   "Top accounts by operations": "İşlem sayısına göre önde gelen hesaplar",
   "Accounts that appear in the most operations. All uses the past year.": "En çok işlemde görünen hesaplar. Tümü son bir yılı kullanır.",
   "Account creations by registrar": "Kaydediciye göre hesap oluşturmaları",
-  "Account create operations grouped by registrar. All uses the past year.": "Kaydediciye göre gruplanmış hesap oluşturma işlemleri. Tümü son bir yılı kullanır.",
+  "Account create operations grouped by registrar.": "Kaydediciye göre gruplanmış hesap oluşturma işlemleri.",
   "Fees by operation type": "İşlem türüne göre ücretler",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Çekirdek varlık ücretleri işlem başına bir kez toplanır, yalnızca indekslenen hesap ücret ödeyicisiyse. Tümü son bir yılı kullanır.",
   "Top assets transferred": "En çok transfer edilen varlıklar",

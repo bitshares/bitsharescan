@@ -289,7 +289,7 @@ export const th: Record<string, string> = {
   "Top accounts by operations": "บัญชีสูงสุดตามปฏิบัติการ",
   "Accounts that appear in the most operations. All uses the past year.": "บัญชีที่ปรากฏในปฏิบัติการมากที่สุด ทั้งหมดใช้ปีที่ผ่านมา",
   "Account creations by registrar": "การสร้างบัญชีตามผู้ลงทะเบียน",
-  "Account create operations grouped by registrar. All uses the past year.": "ปฏิบัติการสร้างบัญชีจัดกลุ่มตามผู้ลงทะเบียน ทั้งหมดใช้ปีที่ผ่านมา",
+  "Account create operations grouped by registrar.": "ปฏิบัติการสร้างบัญชีจัดกลุ่มตามผู้ลงทะเบียน",
   "Fees by operation type": "ค่าธรรมเนียมตามประเภทปฏิบัติการ",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "ค่าธรรมเนียมสินทรัพย์แกนรวมครั้งเดียวต่อปฏิบัติการ เฉพาะเมื่อบัญชีที่ถูกจัดทำดัชนีเป็นผู้จ่ายค่าธรรมเนียม ทั้งหมดใช้ปีที่ผ่านมา",
   "Top assets transferred": "สินทรัพย์ที่โอนมากที่สุด",

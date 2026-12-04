@@ -289,7 +289,7 @@ export const id: Record<string, string> = {
   "Top accounts by operations": "Akun teratas menurut operasi",
   "Accounts that appear in the most operations. All uses the past year.": "Akun yang paling sering muncul dalam operasi. Semua menggunakan tahun lalu.",
   "Account creations by registrar": "Pembuatan akun menurut registrar",
-  "Account create operations grouped by registrar. All uses the past year.": "Operasi pembuatan akun dikelompokkan menurut registrar. Semua menggunakan tahun lalu.",
+  "Account create operations grouped by registrar.": "Operasi pembuatan akun dikelompokkan menurut registrar.",
   "Fees by operation type": "Biaya menurut jenis operasi",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Biaya aset inti dijumlahkan sekali per operasi, hanya jika akun yang diindeks adalah pembayar biaya. Semua menggunakan tahun lalu.",
   "Top assets transferred": "Aset teratas yang ditransfer",

@@ -289,7 +289,7 @@ export const nl: Record<string, string> = {
   "Top accounts by operations": "Topaccounts op bewerkingen",
   "Accounts that appear in the most operations. All uses the past year.": "Accounts die in de meeste bewerkingen voorkomen. Alle gebruikt het afgelopen jaar.",
   "Account creations by registrar": "Accountaanmaak per registrar",
-  "Account create operations grouped by registrar. All uses the past year.": "Accountaanmaakbewerkingen gegroepeerd per registrar. Alle gebruikt het afgelopen jaar.",
+  "Account create operations grouped by registrar.": "Accountaanmaakbewerkingen gegroepeerd per registrar.",
   "Fees by operation type": "Vergoedingen per bewerkingstype",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Kern-assetvergoedingen één keer per bewerking opgeteld, alleen als het geïndexeerde account de vergoedingsbetaler is. Alle gebruikt het afgelopen jaar.",
   "Top assets transferred": "Meest overgedragen assets",

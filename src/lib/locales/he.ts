@@ -289,7 +289,7 @@ export const he: Record<string, string> = {
   "Top accounts by operations": "חשבונות מובילים לפי פעולות",
   "Accounts that appear in the most operations. All uses the past year.": "חשבונות שמופיעים בהכי הרבה פעולות. הכל משתמש בשנה האחרונה.",
   "Account creations by registrar": "יצירות חשבון לפי רושם",
-  "Account create operations grouped by registrar. All uses the past year.": "פעולות יצירת חשבון מקובצות לפי רושם. הכל משתמש בשנה האחרונה.",
+  "Account create operations grouped by registrar.": "פעולות יצירת חשבון מקובצות לפי רושם.",
   "Fees by operation type": "עמלות לפי סוג פעולה",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "עמלות נכס הליבה מסוכמות פעם אחת לפעולה, רק כאשר החשבון באינדקס הוא משלם העמלה. הכל משתמש בשנה האחרונה.",
   "Top assets transferred": "נכסים מועברים מובילים",

@@ -318,7 +318,7 @@ export const zh: Record<string, string> = {
   "Top accounts by operations": "操作最多的账户",
   "Accounts that appear in the most operations. All uses the past year.": "出现在最多操作中的账户。全部范围使用过去一年。",
   "Account creations by registrar": "按注册人的新账户",
-  "Account create operations grouped by registrar. All uses the past year.": "按注册人分组的创建账户操作。全部范围使用过去一年。",
+  "Account create operations grouped by registrar.": "按注册人分组的创建账户操作。",
   "Fees by operation type": "按操作类型的手续费",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "核心资产手续费按操作只计一次，且只在索引账户是付费者时计入。全部范围使用过去一年。",
   "Top assets transferred": "转账最多的资产",

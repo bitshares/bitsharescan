@@ -289,7 +289,7 @@ export const pl: Record<string, string> = {
   "Top accounts by operations": "Najaktywniejsze konta według operacji",
   "Accounts that appear in the most operations. All uses the past year.": "Konta pojawiające się w największej liczbie operacji. Wszystkie używa ostatniego roku.",
   "Account creations by registrar": "Tworzenie kont według rejestratora",
-  "Account create operations grouped by registrar. All uses the past year.": "Operacje tworzenia kont pogrupowane według rejestratora. Wszystkie używa ostatniego roku.",
+  "Account create operations grouped by registrar.": "Operacje tworzenia kont pogrupowane według rejestratora.",
   "Fees by operation type": "Opłaty według typu operacji",
   "Core-asset fees summed once per operation, only when the indexed account is the fee payer. All uses the past year.": "Opłaty aktywa bazowego sumowane raz na operację, tylko gdy indeksowane konto jest płatnikiem opłaty. Wszystkie używa ostatniego roku.",
   "Top assets transferred": "Najczęściej transferowane aktywa",
