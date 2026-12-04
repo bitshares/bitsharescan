@@ -1133,3 +1133,25 @@ export async function lookupKey(key: string): Promise<string[]> {
   await resolveAccounts(ids)
   return ids
 }
+
+/** Unclaimed balance object (1.15.x): mostly genesis allocations waiting for a balance_claim. */
+export type BalanceObject = {
+  id: string
+  owner: string
+  balance: { amount: string | number; asset_id: string }
+  last_claim_date?: string
+  vesting_policy?: {
+    begin_timestamp?: string
+    vesting_cliff_seconds?: number
+    vesting_duration_seconds?: number
+    begin_balance?: string | number
+  }
+}
+
+/** Balance objects (1.15.x) owned by an address. The node takes addresses, not public keys. */
+export async function lookupBalanceObjects(address: string): Promise<BalanceObject[]> {
+  const rows = await db<BalanceObject[]>("get_balance_objects", [[address]])
+  const list = (rows ?? []).filter((row) => row && typeof row.id === "string")
+  await resolveAssets(list.map((row) => row.balance?.asset_id))
+  return list
+}

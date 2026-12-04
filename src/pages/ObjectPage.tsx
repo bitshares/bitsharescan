@@ -1,12 +1,12 @@
 import { Link, useParams } from "react-router-dom"
-import { AccountLink, AmountView, Crumbs, ErrorBox, IdLink, JsonTree, KeyValue, LoadingBlock, OpSummary, Panel, TxLink, TypeBadge } from "../components/widgets.tsx"
+import { AccountLink, AmountView, AssetLink, CopyButton, Crumbs, ErrorBox, IdLink, JsonTree, KeyValue, LoadingBlock, OpSummary, Panel, TxLink, TypeBadge } from "../components/widgets.tsx"
 import { FormatTime, TimeAgo, TimeHead } from "../components/Now.tsx"
 import { VoterList, voterPage } from "../components/VoterList.tsx"
 import { VestingDetailRows, type VestingObject } from "../components/VestingDetail.tsx"
-import { fetchObject } from "../lib/chain.ts"
+import { fetchObject, lookupBalanceObjects, type BalanceObject } from "../lib/chain.ts"
 import { peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
 import type { Amount } from "../lib/directory.ts"
-import { asBig, formatInt, formatRaw, formatStake, toFloat } from "../lib/format.ts"
+import { asBig, formatDuration, formatInt, formatRaw, formatStake, parseChainTime, toFloat } from "../lib/format.ts"
 import { fetchOrderHistory } from "../lib/history.ts"
 import { asAmount } from "../lib/ops.ts"
 import type { OpView } from "../lib/ops.ts"
@@ -140,6 +140,9 @@ function ObjectBody({ id, value }: { id: string; value: Record<string, unknown> 
       </Panel>
     )
   }
+  if (/^1\.15\.\d+$/.test(id) && typeof value.owner === "string" && asAmount(value.balance)) {
+    return <BalanceObjectBody value={value as unknown as BalanceObject} />
+  }
   if (typeof value.owner === "string" && asAmount(value.balance) && Array.isArray(value.policy)) {
     return (
       <Panel title="Vesting balance">
@@ -155,6 +158,81 @@ function ObjectBody({ id, value }: { id: string; value: Record<string, unknown> 
     <Panel title={id}>
       <div className="px-4 py-4 font-mono text-xs"><JsonTree value={value} /></div>
     </Panel>
+  )
+}
+
+/**
+ * Claimable now under linear_vesting_policy (bitshares-core balance_object::available):
+ * vested = begin_balance × elapsed / duration once the cliff has passed; withdrawn so far = begin_balance − balance.
+ */
+function balanceAvailable(row: BalanceObject, now = Date.now()): bigint {
+  const balance = asBig(row.balance.amount)
+  const policy = row.vesting_policy
+  if (!policy) return balance
+  const begin = parseChainTime(policy.begin_timestamp)
+  const duration = Number(policy.vesting_duration_seconds ?? 0)
+  const cliff = Number(policy.vesting_cliff_seconds ?? 0)
+  const beginBalance = asBig(policy.begin_balance ?? 0)
+  const elapsed = Number.isFinite(begin) ? Math.max(0, Math.floor((now - begin) / 1000)) : 0
+  if (elapsed < cliff) return 0n
+  const vested = duration <= 0 || elapsed >= duration ? beginBalance : (beginBalance * BigInt(elapsed)) / BigInt(duration)
+  const withdrawn = beginBalance - balance
+  const allowed = vested - withdrawn
+  if (allowed <= 0n) return 0n
+  return allowed > balance ? balance : allowed
+}
+
+function BalanceObjectBody({ value }: { value: BalanceObject }) {
+  const { t } = useI18n()
+  const others = useQuery(() => lookupBalanceObjects(value.owner), [value.owner])
+  const policy = value.vesting_policy
+  const claimed = value.last_claim_date && !value.last_claim_date.startsWith("1970-01-01")
+  const amount = { amount: value.balance.amount, asset_id: value.balance.asset_id }
+  const available = { amount: balanceAvailable(value).toString(), asset_id: value.balance.asset_id }
+  const begin = parseChainTime(policy?.begin_timestamp)
+  const end = Number.isFinite(begin) ? new Date(begin + Number(policy?.vesting_duration_seconds ?? 0) * 1000).toISOString().slice(0, 19) : ""
+  const siblings = (others.data ?? []).filter((row) => row.id !== value.id)
+  return (
+    <>
+      <Panel title="Unclaimed balance" className="mb-4">
+        <p className="border-b border-line px-4 py-3 text-xs text-muted">{t("A balance object (1.15.x) holds funds for an address rather than an account, mostly genesis allocations. The owner of the address claims it into an account with balance_claim (operation 37); the object disappears once it is fully claimed.")}</p>
+        <div data-balance-object="">
+          <KeyValue rows={[
+            { label: "Owner address", value: <span className="inline-flex flex-wrap items-center gap-2"><Link className={`${linkClass} break-all font-mono text-xs`} to={`/search?q=${encodeURIComponent(value.owner)}`}>{value.owner}</Link><CopyButton value={value.owner} /></span> },
+            { label: "Amount", value: <AmountView value={amount} /> },
+            { label: "Asset", value: <AssetLink id={value.balance.asset_id} /> },
+            { label: "Claimable now", hint: "What balance_claim could take today under the vesting policy.", value: <AmountView value={available} /> },
+            { label: "Vesting policy", value: policy ? t("Linear vesting") : t("None (fully claimable)") },
+            ...(policy
+              ? [
+                  { label: "Vesting start", value: policy.begin_timestamp ? <FormatTime time={policy.begin_timestamp} /> : "—" },
+                  { label: "Vesting duration", value: formatDuration(Number(policy.vesting_duration_seconds ?? 0)) },
+                  { label: "Vesting cliff", value: formatDuration(Number(policy.vesting_cliff_seconds ?? 0)) },
+                  { label: "Fully vested", value: end ? <FormatTime time={end} /> : "—" },
+                  { label: "Starting balance", value: <AmountView value={{ amount: policy.begin_balance ?? 0, asset_id: value.balance.asset_id }} /> },
+                ]
+              : []),
+            { label: "Last claim", value: claimed ? <FormatTime time={value.last_claim_date!} /> : t("Never claimed") },
+          ]} />
+        </div>
+        <details className="border-t border-line px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-medium text-link">{t("Decoded object")}</summary>
+          <div className="mt-3 font-mono text-xs"><JsonTree value={value} /></div>
+        </details>
+      </Panel>
+      {siblings.length ? (
+        <Panel title={t("Other balances at this address ({n})", { n: siblings.length })} className="mb-4">
+          <ul className="divide-y divide-line">
+            {siblings.map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                <Link to={`/object/${row.id}`} className={`${linkClass} font-mono text-xs`}>{row.id}</Link>
+                <AmountView value={{ amount: row.balance.amount, asset_id: row.balance.asset_id }} />
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
+    </>
   )
 }
 

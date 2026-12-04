@@ -1,9 +1,9 @@
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel, SummaryBits, TypeBadge } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
-import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolHistory, poolPrice, poolTvlBts } from "../lib/defi.ts"
+import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolActivity, fetchPoolHistory, poolFeeYield, poolPrice, poolTvlBts, type Pool, type PoolActivity } from "../lib/defi.ts"
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
-import { compactNumber, compactUsd, formatDecimal, formatRaw, protocolPercent } from "../lib/format.ts"
+import { compactNumber, compactUsd, formatDecimal, formatInt, formatRaw, protocolPercent } from "../lib/format.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
 import { opSummaryBits } from "../lib/ops.ts"
 import type { OpView } from "../lib/ops.ts"
@@ -28,6 +28,7 @@ export default function PoolDetail() {
     const tvls = await fetchAllPools().then(estimatePoolTvls).catch(() => null)
     return { pool, history, swaps, tvl: tvls?.get(pool.id) ?? poolTvlBts(pool), btsUsd: quote.price ?? Number.NaN }
   }, [poolId])
+  const activity = useQuery(() => fetchPoolActivity(poolId), [poolId])
   const data = query.data
   const pool = data?.pool
   const precA = peekAsset(pool?.asset_a)?.precision ?? 5
@@ -56,6 +57,7 @@ export default function PoolDetail() {
               <Mini label={t("Swaps, 7 days")} value={data.swaps == null ? "—" : String(data.swaps)} hint={t("Indexed exchange ops")} />
             </div>
           </div>
+          <PoolActivityPanel pool={pool} tvl={tvl} btsUsd={Number.isFinite(data.btsUsd) ? data.btsUsd : null} activity={activity.data ?? null} loading={activity.loading} error={activity.error} onRetry={activity.reload} />
           <Panel title={t("Pool")} className="mb-4">
             <KeyValue rows={[
               { label: t("Asset A"), value: <><Link className={linkClass} to={`/asset/${assetSymbol(pool.asset_a)}`}>{assetSymbol(pool.asset_a)}</Link> · {formatRaw(pool.balance_a, precA)}</> },
@@ -103,5 +105,80 @@ function Mini({ label, value, hint }: { label: string; value: string; hint?: str
       <div className="truncate text-lg font-semibold">{value}</div>
       {hint ? <div className="truncate text-xs text-muted">{hint}</div> : null}
     </div>
+  )
+}
+
+function PoolActivityPanel({ pool, tvl, btsUsd, activity, loading, error, onRetry }: {
+  pool: Pool
+  tvl: number | null
+  btsUsd: number | null
+  activity: PoolActivity | null
+  loading: boolean
+  error: string | null
+  onRetry: () => void
+}) {
+  const { t } = useI18n()
+  const precision = (assetId: string) => peekAsset(assetId)?.precision ?? 5
+  const amount = (map: Map<string, bigint>, assetId: string) => `${formatRaw(map.get(assetId) ?? 0n, precision(assetId))} ${assetSymbol(assetId)}`
+  const label = (days: number) => (days === 1 ? t("24 hours") : t("{n} days", { n: days }))
+  return (
+    <Panel title={t("Volume and fee income")} className="mb-4" bodyClassName="">
+      <p className="border-b border-line px-4 py-3 text-xs text-muted">
+        {t("Pool exchanges (operation 63) from the operation index, one row per operation. Volume adds both directions: what traders sold into the pool plus what the pool paid out. Fee income is the pool taker fee ({fee}), which stays in the pool for liquidity providers. Annualized fee yield = fee income in the window ÷ current TVL × 365 ÷ window days (simple rate, not compounded; it assumes today's TVL and the two sides at equal value).", { fee: protocolPercent(pool.taker_fee_percent) })}
+      </p>
+      {loading && !activity ? <LoadingBlock lines={3} /> : null}
+      {error ? <div className="p-4"><ErrorBox message={error} onRetry={onRetry} /></div> : null}
+      {activity ? (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-start text-sm" data-pool-activity="">
+            <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
+              <tr>
+                <th className="px-4 py-2.5 font-medium">{t("Window")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("Swaps")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("Volume")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("Fee income")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("Fee income (BTS)")}</th>
+                <th className="px-4 py-2.5 text-end font-medium">{t("Annualized fee yield")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-line">
+              {activity.windows.map((window) => {
+                const yieldRow = poolFeeYield(pool, window, tvl, precision)
+                return (
+                  <tr key={window.days} className="align-top">
+                    <td className="px-4 py-3 font-medium">{label(window.days)}</td>
+                    <td className="px-4 py-3 text-end font-mono">{formatInt(window.swaps)}</td>
+                    <td className="px-4 py-3 text-end font-mono text-xs">
+                      <div>{amount(window.volume, pool.asset_a)}</div>
+                      <div className="text-muted">{amount(window.volume, pool.asset_b)}</div>
+                    </td>
+                    <td className="px-4 py-3 text-end font-mono text-xs">
+                      <div>{amount(window.fees, pool.asset_a)}</div>
+                      <div className="text-muted">{amount(window.fees, pool.asset_b)}</div>
+                    </td>
+                    <td className="px-4 py-3 text-end font-mono text-xs">
+                      {yieldRow ? (
+                        <>
+                          <div>≈ {compactNumber(yieldRow.feeBts)} BTS</div>
+                          {btsUsd != null ? <div className="text-muted">{compactUsd(yieldRow.feeBts * btsUsd)}</div> : null}
+                        </>
+                      ) : "—"}
+                    </td>
+                    <td className="px-4 py-3 text-end font-mono">
+                      {yieldRow ? `${(yieldRow.apr * 100).toFixed(2)}%` : <span className="text-xs text-muted" title={t("No BTS route to price it")}>—</span>}
+                      <div className="text-[11px] text-muted">{t("{window}, annualized", { window: label(window.days) })}</div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          <p className="border-t border-line px-4 py-3 text-xs text-muted">
+            {tvl == null ? `${t("No yield without a TVL: this pool has no BTS route to price it.")} ` : ""}
+            {activity.capped ? t("Stopped after {n} operations; the longest window is incomplete.", { n: formatInt(activity.scanned) }) : t("{n} operations read since {time} UTC.", { n: formatInt(activity.scanned), time: activity.since.replace("T", " ") })}
+          </p>
+        </div>
+      ) : null}
+    </Panel>
   )
 }

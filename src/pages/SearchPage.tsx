@@ -1,7 +1,8 @@
 import { useEffect } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, Empty, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
-import { accountLabel } from "../lib/directory.ts"
+import { accountLabel, peekAsset } from "../lib/directory.ts"
+import { formatRaw } from "../lib/format.ts"
 import { quickRoute, searchDirectory } from "../lib/search.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -34,11 +35,12 @@ export default function SearchPage() {
   const showAssets = !scoped || type === "asset"
   const showKeys = !scoped || type === "key"
   const showTxs = !scoped
-  const empty = data && !(
+  const empty = data && !data.address && !(
     (showAccounts && data.accounts.length) ||
     (showAssets && data.assets.length) ||
     (showKeys && data.keys.length) ||
-    (showTxs && data.txs.length)
+    (showTxs && data.txs.length) ||
+    data.balances.length
   )
   const emptyTitle = type === "account" ? "No matching accounts" : type === "asset" ? "No matching assets" : type === "key" ? "No matching public keys" : "No exact or prefix matches"
   const emptyBody = type === "account"
@@ -59,6 +61,25 @@ export default function SearchPage() {
       {query.loading ? <LoadingBlock /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       {empty ? <Panel><Empty title={emptyTitle} body={emptyBody} /></Panel> : null}
+      {data?.balances.length ? (
+        <Panel title={t("Unclaimed balances at this address")} className="mb-4">
+          <p className="border-b border-line px-4 py-3 text-xs text-muted">{t("Balance objects (1.15.x) owned by this address, from get_balance_objects. They are mostly genesis allocations that have not been claimed with balance_claim yet.")}</p>
+          <ul className="divide-y divide-line" data-balance-results="">
+            {data.balances.map((row) => {
+              const asset = peekAsset(row.balance.asset_id)
+              return (
+                <li key={row.id} className="flex min-w-0 items-center justify-between gap-3 px-4 py-3 text-sm">
+                  <Link to={`/object/${row.id}`} className={`${linkClass} font-mono text-xs`}>{row.id}</Link>
+                  <span className="font-mono text-xs">{formatRaw(row.balance.amount, asset?.precision ?? 5)} {asset?.symbol ?? row.balance.asset_id}</span>
+                </li>
+              )
+            })}
+          </ul>
+        </Panel>
+      ) : null}
+      {data?.address && !data.balances.length ? (
+        <Panel className="mb-4"><Empty title="No unclaimed balances" body="This address owns no balance objects (1.15.x) on chain now. Claimed or empty balances are removed." /></Panel>
+      ) : null}
       {showTxs && data?.txs.length ? (
         <Panel title={t("Transactions")} className="mb-4">
           <ul className="divide-y divide-line">

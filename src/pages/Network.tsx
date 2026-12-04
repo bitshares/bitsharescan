@@ -8,6 +8,8 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { ChainParameterHistory } from "../components/ChangeHistory.tsx"
 import { chainPropertyRows, useChainProperties } from "../components/ChainIdentity.tsx"
+import { UnclaimedBalances } from "../components/UnclaimedBalances.tsx"
+import { currentNetwork } from "../lib/network.ts"
 
 const CORE_KEYS = new Set(["witness_pay_per_block", "worker_budget_per_day", "cashback_vesting_threshold", "fee_liquidation_threshold"])
 const TIME_KEYS = new Set([
@@ -80,6 +82,11 @@ export default function Network() {
           <Panel title="Parameter change history">
             <ChainParameterHistory />
           </Panel>
+          {currentNetwork() === "mainnet" ? (
+            <Panel title="Unclaimed balances">
+              <UnclaimedBalances />
+            </Panel>
+          ) : null}
           <Panel title={t("Fee schedule · scale {scale}", { scale: String(fees?.scale ?? "—") })}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-start text-sm">

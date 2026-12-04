@@ -1,9 +1,9 @@
 import { peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { translate } from "./i18n.tsx"
 import type { Amount } from "./directory.ts"
-import { allOpIndexes, esSearch, esTotal, monthIndexes } from "./es.ts"
+import { allOpIndexes, esSearch, esTotal, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
 import { networkHasEs } from "./network.ts"
-import { asBig, toFloat } from "./format.ts"
+import { asBig, parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
 import type { OpView } from "./ops.ts"
 import { db, hist } from "./node.ts"
@@ -571,4 +571,124 @@ export async function fetchPoolVolumes(): Promise<PoolVolumes | null> {
     byPool.set(bucket.key, { swaps: bucket.doc_count, raw })
   }
   return { byPool, swaps: esTotal(data).value }
+}
+
+/* ---------------------------------------------------------------- per-pool volume and fee income */
+
+export type PoolWindowStats = {
+  days: number
+  swaps: number
+  /** Raw amounts per asset id: sold into the pool plus paid out of it (both directions, like the pool list). */
+  volume: Map<string, bigint>
+  /** Raw pool taker fees per asset id. They stay in the pool, so they are the liquidity providers' income. */
+  fees: Map<string, bigint>
+}
+
+export type PoolActivity = {
+  windows: PoolWindowStats[]
+  /** Operations read; true when the cap stopped the scan before the oldest window was complete. */
+  scanned: number
+  capped: boolean
+  since: string
+}
+
+export const POOL_ACTIVITY_WINDOWS = [1, 7, 30] as const
+const POOL_ACTIVITY_CAP = 20000
+
+type PoolExchangeSource = {
+  operation_id_num?: number
+  block_data?: { block_time?: string }
+  operation_history?: {
+    op_object?: { amount_to_sell?: Amount }
+    operation_result_object?: { data_object?: { received?: Amount[]; fees?: Amount[] } }
+  }
+}
+
+function addRaw(map: Map<string, bigint>, amount: Amount | undefined) {
+  if (!amount?.asset_id) return
+  map.set(amount.asset_id, (map.get(amount.asset_id) ?? 0n) + asBig(amount.amount ?? 0))
+}
+
+/**
+ * liquidity_pool_exchange (op 63) operations of one pool over the last 30 days, one row per operation
+ * (duplicate index documents are collapsed on operation_id_num), summed into 24 h / 7 d / 30 d windows.
+ * The result's `fees` list is [maker market fee, taker market fee, pool taker fee]; only the last stays in the pool.
+ */
+export async function fetchPoolActivity(poolId: string): Promise<PoolActivity | null> {
+  if (!networkHasEs()) return null
+  const end = new Date()
+  const longest = Math.max(...POOL_ACTIVITY_WINDOWS)
+  const start = new Date(end.getTime() - longest * 86400000)
+  const windows: PoolWindowStats[] = POOL_ACTIVITY_WINDOWS.map((days) => ({ days, swaps: 0, volume: new Map(), fees: new Map() }))
+  const cutoffs = POOL_ACTIVITY_WINDOWS.map((days) => end.getTime() - days * 86400000)
+  let after: unknown[] | null = null
+  let scanned = 0
+  let capped = false
+  for (;;) {
+    const data: EsResponse<PoolExchangeSource> = await esSearch<PoolExchangeSource>(monthIndexes(start, end), {
+      size: 1000,
+      track_total_hits: false,
+      sort: [{ operation_id_num: "desc" }],
+      collapse: { field: "operation_id_num" },
+      query: {
+        bool: {
+          filter: [
+            { term: { operation_type: 63 } },
+            { term: { "operation_history.op_object.pool.keyword": poolId } },
+            { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
+          ],
+        },
+      },
+      _source: [
+        "operation_id_num",
+        "block_data.block_time",
+        "operation_history.op_object.amount_to_sell",
+        "operation_history.operation_result_object.data_object.received",
+        "operation_history.operation_result_object.data_object.fees",
+      ],
+      ...(after ? { search_after: after } : {}),
+    })
+    const hits: EsHit<PoolExchangeSource>[] = data.hits?.hits ?? []
+    for (const hit of hits) {
+      const src = hit._source ?? {}
+      const at = parseChainTime(src.block_data?.block_time)
+      const result = src.operation_history?.operation_result_object?.data_object
+      const fees = result?.fees ?? []
+      const poolFee = fees.length >= 3 ? fees[fees.length - 1] : undefined
+      windows.forEach((window, index) => {
+        if (!(at >= cutoffs[index]!)) return
+        window.swaps += 1
+        addRaw(window.volume, src.operation_history?.op_object?.amount_to_sell)
+        for (const item of result?.received ?? []) addRaw(window.volume, item)
+        addRaw(window.fees, poolFee)
+      })
+    }
+    scanned += hits.length
+    if (hits.length < 1000) break
+    if (scanned >= POOL_ACTIVITY_CAP) {
+      capped = true
+      break
+    }
+    after = hits[hits.length - 1]?.sort ?? null
+    if (!after) break
+  }
+  return { windows, scanned, capped, since: start.toISOString().slice(0, 19) }
+}
+
+/**
+ * Fee income of a window as a share of the pool, annualized (simple, not compounded).
+ * A constant-product pool holds equal value on both sides, so with TVL in BTS each side is worth TVL/2 and
+ * one unit of asset X is worth (TVL/2)/balance_X BTS. Null when TVL is unknown.
+ */
+export function poolFeeYield(pool: Pool, window: PoolWindowStats, tvlBts: number | null, precision: (assetId: string) => number): { feeBts: number; apr: number } | null {
+  if (tvlBts == null || !(tvlBts > 0)) return null
+  let feeBts = 0
+  for (const [assetId, raw] of window.fees) {
+    const balance = assetId === pool.asset_a ? pool.balance_a : assetId === pool.asset_b ? pool.balance_b : null
+    if (balance == null) continue
+    const units = toFloat(asBig(balance), precision(assetId))
+    if (!(units > 0)) continue
+    feeBts += toFloat(raw, precision(assetId)) * (tvlBts / 2 / units)
+  }
+  return { feeBts, apr: (feeBts / tvlBts) * (365 / window.days) }
 }

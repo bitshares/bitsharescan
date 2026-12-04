@@ -10,6 +10,9 @@ import { priceText, type Price } from "../lib/assetPage.ts"
 import { opLabel } from "../lib/ops.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { useQuery } from "../hooks/useQuery.ts"
+import { findExecutingProposals } from "../lib/proposalOutcome.ts"
+import { Link } from "react-router-dom"
+import { linkClass } from "../lib/utils.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
 /* ---------------------------------------------------------------- shared pieces */
@@ -127,6 +130,9 @@ export function ChainParameterHistory() {
   const changes = query.data?.changes ?? []
   const pager = usePage(PAGE, changes.length)
   const emptyFee = t("fee entry with default values")
+  const visible = changes.slice(pager.from, pager.to)
+  const visibleKey = visible.map((change) => change.opId).join(",")
+  const proposals = useQuery(() => (visible.length ? findExecutingProposals(visible) : Promise.resolve(new Map<string, string>())), [visibleKey])
   return (
     <div data-param-history="">
       <p className="border-b border-line px-4 py-3 text-xs text-muted">
@@ -137,9 +143,12 @@ export function ChainParameterHistory() {
       {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       {query.data && !changes.length ? <Empty title="No parameter changes" body="The operation index has no global parameter updates." /> : null}
       <ul className="divide-y divide-line">
-        {changes.slice(pager.from, pager.to).map((change) => (
+        {visible.map((change) => (
           <li key={change.opId} className="px-4 py-3">
             <ChangeHead op={change}>
+              {proposals.data?.get(change.opId) ? (
+                <span className="text-xs text-muted">{t("Proposal")} <Link className={`${linkClass} font-mono`} to={`/proposal/${proposals.data.get(change.opId)}`}>{proposals.data.get(change.opId)}</Link></span>
+              ) : null}
               <span className="text-xs text-muted">{change.first ? t("First recorded update · values as set") : t("{n} changes", { n: formatInt(change.rows.length) })}</span>
             </ChangeHead>
             {!change.rows.length ? <p className="mt-2 text-sm text-muted">{t("No effective change: the values were already in force.")}</p> : null}

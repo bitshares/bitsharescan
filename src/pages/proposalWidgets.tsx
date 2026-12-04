@@ -7,9 +7,12 @@ import { listedApprovers, shortKey, type ApprovalEvent, type ApprovalSummary, ty
 import { proposalOpen, type ProposalRow } from "../lib/proposals.ts"
 import { accountLabel } from "../lib/directory.ts"
 import { linkClass } from "../lib/utils.ts"
+import type { ProposalOutcome } from "../lib/proposalOutcome.ts"
 
-export function ProposalStatus({ row, live }: { row: ProposalRow; live?: boolean }) {
+export function ProposalStatus({ row, live, outcome }: { row: ProposalRow; live?: boolean; outcome?: ProposalOutcome | null }) {
   const { t } = useI18n()
+  const result = outcome ?? row.outcome
+  if (result) return <OutcomeBadge outcome={result} reason={row.fail_reason} />
   const open = proposalOpen(row)
   const onChain = live ?? row.live
   if (row.fail_reason) {
@@ -24,6 +27,78 @@ export function ProposalStatus({ row, live }: { row: ProposalRow; live?: boolean
   }
   if (open) return <span className="text-xs text-muted">{t("Executed or removed")}</span>
   return <span className="text-xs text-muted">{t(onChain === false ? "Closed (executed or expired)" : "Closed")}</span>
+}
+
+const OUTCOME_LABEL: Record<ProposalOutcome["kind"], string> = {
+  pending: "Pending approval",
+  "failed-pending": "Execution failed · waiting for expiration",
+  failed: "Execution failed",
+  deleted: "Deleted",
+  "executed-early": "Executed on approval",
+  "executed-expiry": "Executed at expiration",
+  expired: "Expired without executing",
+  removed: "Removed from the chain",
+}
+
+const OUTCOME_TONE: Record<ProposalOutcome["kind"], string> = {
+  pending: "bg-amber-50 text-amber-800",
+  "failed-pending": "bg-red-50 text-red-800",
+  failed: "bg-red-50 text-red-800",
+  deleted: "bg-slate-100 text-slate-700",
+  "executed-early": "bg-emerald-50 text-emerald-800",
+  "executed-expiry": "bg-emerald-50 text-emerald-800",
+  expired: "bg-slate-100 text-slate-600",
+  removed: "bg-slate-100 text-slate-600",
+}
+
+export function OutcomeBadge({ outcome, reason }: { outcome: ProposalOutcome; reason?: string }) {
+  const { t } = useI18n()
+  const failed = outcome.kind === "failed" || outcome.kind === "failed-pending"
+  return (
+    <span className={`inline-block whitespace-nowrap rounded-full px-2 py-0.5 text-xs ${OUTCOME_TONE[outcome.kind]}`} title={failed && reason ? reason : undefined} data-proposal-outcome={outcome.kind}>
+      {t(OUTCOME_LABEL[outcome.kind])}
+    </span>
+  )
+}
+
+/** Detail rows for the outcome: when, where, by whom, and the operations it produced. */
+export function OutcomeDetail({ outcome, reason }: { outcome: ProposalOutcome; reason?: string }) {
+  const { t } = useI18n()
+  const note: Record<ProposalOutcome["kind"], string> = {
+    pending: "Still on chain and waiting for approvals.",
+    "failed-pending": "The chain tried to execute it and failed. It stays on chain until it expires and is tried again then.",
+    failed: "The chain tried to execute it and failed; it left the chain without executing.",
+    deleted: "Deleted with proposal_delete (operation 24) before it executed.",
+    "executed-early": "The last approval (proposal_update, operation 23) completed the required authority, so the operations ran in that same transaction, before the expiration time.",
+    "executed-expiry": "Approved before the review period ended; the operations ran as virtual operations in the first block at the expiration time.",
+    expired: "Not enough approvals by the expiration time, and no execution or deletion is in the operation index.",
+    removed: "No longer on chain before its expiration time, and the operation index has no execution or deletion for it.",
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <OutcomeBadge outcome={outcome} reason={reason} />
+        {outcome.time ? <FormatTime time={outcome.time} /> : null}
+        {outcome.blockNum ? <Link to={`/block/${outcome.blockNum}`} className={linkClass}>#{formatInt(outcome.blockNum)}</Link> : null}
+        {outcome.trxId ? <Link to={`/tx/${outcome.trxId}`} className={`${linkClass} font-mono text-xs`}>{outcome.trxId.slice(0, 16)}…</Link> : null}
+        {outcome.by && (outcome.kind === "deleted" || outcome.kind === "executed-early") ? <span className="inline-flex items-center gap-1 text-xs text-muted">{t("by")} <AccountLink id={outcome.by} /></span> : null}
+      </div>
+      <p className="text-xs text-muted">{t(note[outcome.kind])}</p>
+      {(outcome.kind === "failed" || outcome.kind === "failed-pending") && reason ? <p className="break-words text-xs text-danger">{reason}</p> : null}
+      {outcome.ops.length ? (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span className="text-muted">{t("Executed operations ({n})", { n: outcome.ops.length })}</span>
+          {outcome.ops.slice(0, 8).map((op) => (
+            <span key={op.opId} className="inline-flex items-center gap-1">
+              <TypeBadge type={op.type} virtual />
+              <Link to={`/op/${op.opId}`} className={`${linkClass} font-mono`}>{op.opId}</Link>
+            </span>
+          ))}
+          {outcome.ops.length > 8 ? <span className="text-muted">+{outcome.ops.length - 8}</span> : null}
+        </div>
+      ) : null}
+    </div>
+  )
 }
 
 export function ProposalTypes({ types }: { types: number[] }) {

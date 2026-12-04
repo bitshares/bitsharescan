@@ -1,13 +1,21 @@
-import { lookupAccountPrefix, lookupAssetPrefix, lookupKey } from "./chain.ts"
+import { lookupAccountPrefix, lookupAssetPrefix, lookupBalanceObjects, lookupKey, type BalanceObject } from "./chain.ts"
 import { searchTxIdPrefix } from "./history.ts"
 import { knownAccountsMatching } from "./labels.ts"
 import { accountLabel, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { addressPrefix } from "./network.ts"
 import { db } from "./node.ts"
+import { formatRaw } from "./format.ts"
 import { routeForObject } from "./utils.ts"
 
 function isPublicKey(value: string) {
   return value.startsWith(addressPrefix()) && value.length >= addressPrefix().length + 40
+}
+
+/** A Graphene address: the prefix plus base58 of a 20-byte hash and a 4-byte checksum (about 33 characters). */
+export function isAddress(value: string) {
+  const prefix = addressPrefix()
+  if (!value.startsWith(prefix)) return false
+  return /^[1-9A-HJ-NP-Za-km-z]{25,36}$/.test(value.slice(prefix.length))
 }
 
 export async function quickRoute(raw: string): Promise<string | null> {
@@ -16,6 +24,11 @@ export async function quickRoute(raw: string): Promise<string | null> {
   if (/^\d+$/.test(q)) return `/block/${Number(q)}`
   if (/^(0x)?[0-9a-fA-F]{40}$/.test(q)) return `/tx/${q.replace(/^0x/i, "").toLowerCase()}`
   if (/^\d+\.\d+\.\d+$/.test(q)) return routeForObject(q)
+  if (isAddress(q)) {
+    const rows = await lookupBalanceObjects(q).catch(() => [] as BalanceObject[])
+    if (rows.length === 1) return `/object/${rows[0]!.id}`
+    return null
+  }
   if (isPublicKey(q)) {
     const ids = await lookupKey(q)
     if (ids.length === 1) return `/account/${accountLabel(ids[0]).startsWith("1.2.") ? ids[0] : accountLabel(ids[0])}`
@@ -38,11 +51,13 @@ export async function quickRoute(raw: string): Promise<string | null> {
 export async function searchDirectory(raw: string) {
   const q = raw.trim()
   const txPrefix = txPrefixOf(q)
-  const [accounts, assets, keys, txs] = await Promise.all([
-    q ? lookupAccountPrefix(q, 12) : Promise.resolve([]),
+  const address = isAddress(q)
+  const [accounts, assets, keys, txs, balances] = await Promise.all([
+    q && !address ? lookupAccountPrefix(q, 12) : Promise.resolve([]),
     q ? lookupAssetPrefix(q, 12) : Promise.resolve([]),
     isPublicKey(q) ? lookupKey(q) : Promise.resolve([]),
     txPrefix ? searchTxIdPrefix(txPrefix).catch(() => [] as string[]) : Promise.resolve([] as string[]),
+    address ? lookupBalanceObjects(q).catch(() => [] as BalanceObject[]) : Promise.resolve([] as BalanceObject[]),
   ])
   await Promise.all([
     resolveAccounts(accounts.map((row) => row[1])),
@@ -53,6 +68,8 @@ export async function searchDirectory(raw: string) {
     assets: assets.filter((asset) => peekAsset(asset.id)?.symbol),
     keys,
     txs,
+    balances,
+    address,
   }
 }
 
@@ -143,6 +160,19 @@ export async function suggestSearch(raw: string, filter: SearchFilter = "all"): 
   }
   if (/^\d+\.\d+\.\d+$/.test(q)) {
     push("object", [{ kind: "object", label: q, to: routeForObject(q), exact: true }])
+  }
+  if (isAddress(q) && (filter === "all" || filter === "object")) {
+    const rows = await lookupBalanceObjects(q).catch(() => [] as BalanceObject[])
+    push("object", rows.slice(0, 8).map((row) => {
+      const asset = peekAsset(row.balance.asset_id)
+      return {
+        kind: "object" as const,
+        label: row.id,
+        sub: `${formatRaw(row.balance.amount, asset?.precision ?? 5)} ${asset?.symbol ?? row.balance.asset_id}`,
+        to: `/object/${row.id}`,
+        exact: true,
+      }
+    }))
   }
 
   const lookups: Array<Promise<void>> = []

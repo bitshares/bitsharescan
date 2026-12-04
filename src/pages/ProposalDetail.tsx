@@ -6,7 +6,7 @@ import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchProposal, ProposalNotFound } from "../lib/proposals.ts"
 import { linkClass } from "../lib/utils.ts"
-import { AccountList, ApprovalTimeline, AuthorityTrees, ProposalStatus } from "./proposalWidgets.tsx"
+import { AccountList, ApprovalTimeline, AuthorityTrees, OutcomeDetail, ProposalStatus } from "./proposalWidgets.tsx"
 
 export default function ProposalDetail() {
   const { id: raw = "" } = useParams()
@@ -43,7 +43,7 @@ export default function ProposalDetail() {
               const keys = available ? [...available.keys] : obj.available_key_approvals
               return [
                 { label: "ID", value: obj.id ?? id },
-                { label: "Status", value: <ProposalStatus row={obj} live={data.live} /> },
+                { label: "Status", value: data.outcome ? <OutcomeDetail outcome={data.outcome} reason={obj.fail_reason} /> : <ProposalStatus row={obj} live={data.live} /> },
                 { label: "On chain now", value: t(data.live ? "Yes" : "No") },
                 { label: "Proposer", value: <AccountLink id={obj.proposer} /> },
                 {

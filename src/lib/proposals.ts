@@ -5,6 +5,7 @@ import { parseChainJson } from "./json.ts"
 import { networkHasEs } from "./network.ts"
 import { db } from "./node.ts"
 import { fromSignedOp, hydrateOps, type OpView, type SignedOp } from "./ops.ts"
+import { fetchProposalOutcome, fetchProposalOutcomes, type ProposalOutcome } from "./proposalOutcome.ts"
 
 export const PROPOSAL_PAGE_SIZE = 25
 
@@ -23,6 +24,7 @@ export type ProposalRow = {
   fail_reason?: string
   live?: boolean
   approval?: ApprovalSummary
+  outcome?: ProposalOutcome
   block_time?: string
   block_number?: number
   proposed_transaction?: {
@@ -93,6 +95,15 @@ export async function fetchProposals(tab: ProposalTab, page: number) {
   const liveIds = [...new Set([...indexed.map((row) => row.id), ...openIds].filter((id): id is string => !!id))]
   const liveById = await fetchLiveProposals(liveIds).catch(() => new Map())
   let rows = await attachApprovals(indexed, liveById)
+  const outcomes = await fetchProposalOutcomes(
+    rows.map((row) => ({
+      row,
+      live: row.live,
+      events: row.approval.events,
+      types: (row.proposed_transaction?.operations_object ?? []).map((op) => Number(op.which ?? -1)),
+    })),
+  ).catch(() => null)
+  if (outcomes) rows = rows.map((row) => ({ ...row, outcome: row.id ? outcomes.get(row.id) : undefined }))
   const total = esTotal(data)
   let totalValue = total.value
   let openCount = open ? esTotal(open).value : null
@@ -122,7 +133,7 @@ function operationsOf(value: unknown): SignedOp[] {
 export class ProposalNotFound extends Error {}
 
 /** A proposal from the node when it still exists, merged over the indexed copy. */
-export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; live: boolean; ops: OpView[]; approval?: ApprovalSummary }> {
+export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; live: boolean; ops: OpView[]; approval?: ApprovalSummary; outcome?: ProposalOutcome }> {
   if (!/^1\.10\.\d+$/.test(id)) throw new ProposalNotFound(id)
   const [live, indexed] = await Promise.all([
     db<Array<ProposalRow | null>>("get_objects", [[id]]).then((rows) => rows?.[0] ?? null).catch(() => null),
@@ -143,5 +154,11 @@ export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; liv
   )
   await hydrateOps(ops)
   const [enriched] = await attachApprovals([{ ...obj, live: Boolean(live) }], new Map([[id, live]]))
-  return { obj: enriched ?? obj, live: Boolean(live), ops, approval: enriched?.approval }
+  const outcome = await fetchProposalOutcome({
+    row: obj,
+    live: Boolean(live),
+    events: enriched?.approval.events ?? [],
+    types: ops.map((op) => op.type),
+  }).catch(() => undefined)
+  return { obj: enriched ?? obj, live: Boolean(live), ops, approval: enriched?.approval, outcome }
 }
