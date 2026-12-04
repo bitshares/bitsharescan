@@ -1608,4 +1608,7 @@ export const zhTW: Record<string, string> = {
   "Amount (BTS)": "數量（BTS）",
   "Rows {from}–{to} of {total}": "第 {from}–{to} 列，共 {total} 列",
   "The unclaimed balance list is only available on mainnet.": "未領取餘額列表僅在主網可用。",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "正在載入 {sym} 餘額",
+  "Could not load {sym} balance": "無法載入 {sym} 餘額",
 }

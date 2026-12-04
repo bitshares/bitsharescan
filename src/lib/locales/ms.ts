@@ -1548,4 +1548,7 @@ export const ms: Record<string, string> = {
   "Amount (BTS)": "Kuantiti (BTS)",
   "Rows {from}–{to} of {total}": "Baris {from}–{to} daripada {total}",
   "The unclaimed balance list is only available on mainnet.": "Senarai baki belum dituntut hanya tersedia di mainnet.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "Memuatkan baki {sym}",
+  "Could not load {sym} balance": "Tidak dapat memuatkan baki {sym}",
 }

@@ -1548,4 +1548,7 @@ export const tr: Record<string, string> = {
   "Amount (BTS)": "Miktar (BTS)",
   "Rows {from}–{to} of {total}": "{total} satırdan {from}–{to}",
   "The unclaimed balance list is only available on mainnet.": "Talep edilmemiş bakiye listesi yalnızca ana ağda kullanılabilir.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} bakiyesi yükleniyor",
+  "Could not load {sym} balance": "{sym} bakiyesi yüklenemedi",
 }

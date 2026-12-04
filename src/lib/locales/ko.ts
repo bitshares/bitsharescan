@@ -1608,4 +1608,7 @@ export const ko: Record<string, string> = {
   "Amount (BTS)": "수량(BTS)",
   "Rows {from}–{to} of {total}": "{total}행 중 {from}–{to}행",
   "The unclaimed balance list is only available on mainnet.": "미청구 잔액 목록은 메인넷에서만 사용할 수 있습니다.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} 잔액을 불러오는 중",
+  "Could not load {sym} balance": "{sym} 잔액을 불러오지 못했습니다",
 }

@@ -1548,4 +1548,7 @@ export const uk: Record<string, string> = {
   "Amount (BTS)": "Кількість (BTS)",
   "Rows {from}–{to} of {total}": "Рядки {from}–{to} з {total}",
   "The unclaimed balance list is only available on mainnet.": "Список незатребуваних балансів доступний лише в основній мережі.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "Завантаження балансу {sym}",
+  "Could not load {sym} balance": "Не вдалося завантажити баланс {sym}",
 }

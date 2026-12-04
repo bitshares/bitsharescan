@@ -1548,4 +1548,7 @@ export const he: Record<string, string> = {
   "Amount (BTS)": "כמות (BTS)",
   "Rows {from}–{to} of {total}": "שורות {from}–{to} מתוך {total}",
   "The unclaimed balance list is only available on mainnet.": "רשימת היתרות שלא נתבעו זמינה רק ברשת הראשית.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "טוען את יתרת {sym}",
+  "Could not load {sym} balance": "לא ניתן לטעון את יתרת {sym}",
 }

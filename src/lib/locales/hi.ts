@@ -1548,4 +1548,7 @@ export const hi: Record<string, string> = {
   "Amount (BTS)": "मात्रा (BTS)",
   "Rows {from}–{to} of {total}": "{total} में से पंक्तियाँ {from}–{to}",
   "The unclaimed balance list is only available on mainnet.": "अदावा बैलेंस की सूची केवल मेननेट पर उपलब्ध है।",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} शेष राशि लोड हो रही है",
+  "Could not load {sym} balance": "{sym} शेष राशि लोड नहीं हो सकी",
 }

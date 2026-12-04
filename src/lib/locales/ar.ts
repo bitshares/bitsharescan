@@ -1548,4 +1548,7 @@ export const ar: Record<string, string> = {
   "Amount (BTS)": "الكمية (BTS)",
   "Rows {from}–{to} of {total}": "الصفوف {from}–{to} من {total}",
   "The unclaimed balance list is only available on mainnet.": "قائمة الأرصدة غير المطالَب بها متاحة على الشبكة الرئيسية فقط.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "جارٍ تحميل رصيد {sym}",
+  "Could not load {sym} balance": "تعذر تحميل رصيد {sym}",
 }

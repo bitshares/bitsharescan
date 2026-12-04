@@ -1548,4 +1548,7 @@ export const nl: Record<string, string> = {
   "Amount (BTS)": "Hoeveelheid (BTS)",
   "Rows {from}–{to} of {total}": "Rijen {from}–{to} van {total}",
   "The unclaimed balance list is only available on mainnet.": "De lijst met niet-opgeëiste saldi is alleen beschikbaar op mainnet.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym}-saldo laden",
+  "Could not load {sym} balance": "Kon {sym}-saldo niet laden",
 }

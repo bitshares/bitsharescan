@@ -1,9 +1,11 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 import { CopyButton, Crumbs, Empty, Panel } from "../components/widgets.tsx"
-import { shortHash } from "../lib/format.ts"
-import { useTitle } from "../hooks/useQuery.ts"
+import { fetchAccountCoreBalances, type AccountCoreBalance } from "../lib/chain.ts"
+import { formatRaw, shortHash } from "../lib/format.ts"
+import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import {
   exportStore,
@@ -26,6 +28,51 @@ type Row = {
   watched: boolean
   note: NoteItem | null
   addedAt: number
+}
+
+function coreBalanceOf(map: Record<string, AccountCoreBalance> | null, id: string): AccountCoreBalance | undefined {
+  if (!map) return undefined
+  return map[id] ?? map[id.toLowerCase()]
+}
+
+function AccountCoreBalanceView({
+  id,
+  loading,
+  error,
+  data,
+}: {
+  id: string
+  loading: boolean
+  error: string | null
+  data: Record<string, AccountCoreBalance> | null
+}) {
+  const { t } = useI18n()
+  const sym = coreSymbol()
+  const entry = coreBalanceOf(data, id)
+  if (loading && !entry) {
+    return (
+      <div
+        className="shrink-0 text-end font-mono text-sm tabular-nums text-muted"
+        aria-busy="true"
+        aria-live="polite"
+        aria-label={t("Loading {sym} balance", { sym })}
+      >
+        <span className="inline-block h-4 w-28 animate-pulse rounded bg-canvas align-middle" />
+      </div>
+    )
+  }
+  if (error || !entry || !entry.ok) {
+    return (
+      <div className="max-w-[12rem] shrink-0 text-end text-xs text-danger" title={error ?? undefined}>
+        {t("Could not load {sym} balance", { sym })}
+      </div>
+    )
+  }
+  return (
+    <div className="shrink-0 whitespace-nowrap text-end font-mono text-sm tabular-nums text-ink" title={t("{sym} balance", { sym })}>
+      {`${formatRaw(entry.raw, 5)} ${sym}`}
+    </div>
+  )
 }
 
 export default function WatchlistPage() {
@@ -67,6 +114,15 @@ export default function WatchlistPage() {
     }
     return [...map.values()].sort((a, b) => b.addedAt - a.addedAt)
   }, [store])
+
+  const accountKey = useMemo(
+    () => rows.filter((row) => row.kind === "account").map((row) => row.id).join("\0"),
+    [rows],
+  )
+  const balances = useQuery(
+    () => fetchAccountCoreBalances(accountKey ? accountKey.split("\0") : []),
+    [accountKey],
+  )
 
   function kindLabel(kind: WatchKind) {
     if (kind === "account") return t("Account")
@@ -160,22 +216,32 @@ export default function WatchlistPage() {
               return (
                 <li key={key} className="px-4 py-3">
                   <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{kindLabel(row.kind)}</div>
-                      {row.kind === "tx" ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Link to={watchPath(row)} className={`${linkClass} font-mono text-[13px]`} title={row.id}>
-                            {shortHash(row.id, 10, 6)}
+                    <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-4 gap-y-1">
+                      <div className="min-w-0">
+                        <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{kindLabel(row.kind)}</div>
+                        {row.kind === "tx" ? (
+                          <span className="inline-flex items-center gap-1">
+                            <Link to={watchPath(row)} className={`${linkClass} font-mono text-[13px]`} title={row.id}>
+                              {shortHash(row.id, 10, 6)}
+                            </Link>
+                            <CopyButton value={row.id} />
+                          </span>
+                        ) : (
+                          <Link to={watchPath(row)} className={`${linkClass} break-all`}>
+                            {row.label}
                           </Link>
-                          <CopyButton value={row.id} />
-                        </span>
-                      ) : (
-                        <Link to={watchPath(row)} className={`${linkClass} break-all`}>
-                          {row.label}
-                        </Link>
-                      )}
-                      {row.kind !== "tx" && row.label !== row.id ? <div className="font-mono text-xs text-muted">{row.id}</div> : null}
-                      {!row.watched ? <div className="mt-1 text-[11px] text-muted">{t("Note only")}</div> : null}
+                        )}
+                        {row.kind !== "tx" && row.label !== row.id ? <div className="font-mono text-xs text-muted">{row.id}</div> : null}
+                        {!row.watched ? <div className="mt-1 text-[11px] text-muted">{t("Note only")}</div> : null}
+                      </div>
+                      {row.kind === "account" ? (
+                        <AccountCoreBalanceView
+                          id={row.id}
+                          loading={balances.loading}
+                          error={balances.error}
+                          data={balances.data}
+                        />
+                      ) : null}
                     </div>
                     <div className="-ms-2 flex basis-full flex-wrap gap-1.5 sm:ms-0 sm:basis-auto sm:gap-2">
                       <button type="button" className="rounded-md px-2.5 py-1.5 text-xs text-link hover:bg-canvas" onClick={() => (open ? setEditing(null) : startEdit(row))}>

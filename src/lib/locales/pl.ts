@@ -1548,4 +1548,7 @@ export const pl: Record<string, string> = {
   "Amount (BTS)": "Ilość (BTS)",
   "Rows {from}–{to} of {total}": "Wiersze {from}–{to} z {total}",
   "The unclaimed balance list is only available on mainnet.": "Lista nieodebranych sald jest dostępna tylko w mainnecie.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "Wczytywanie salda {sym}",
+  "Could not load {sym} balance": "Nie udało się wczytać salda {sym}",
 }

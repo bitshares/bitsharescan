@@ -1548,4 +1548,7 @@ export const ur: Record<string, string> = {
   "Amount (BTS)": "مقدار (BTS)",
   "Rows {from}–{to} of {total}": "{total} میں سے قطاریں {from}–{to}",
   "The unclaimed balance list is only available on mainnet.": "غیر دعویٰ شدہ بیلنس کی فہرست صرف مین نیٹ پر دستیاب ہے۔",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} بیلنس لوڈ ہو رہا ہے",
+  "Could not load {sym} balance": "{sym} بیلنس لوڈ نہیں ہو سکا",
 }

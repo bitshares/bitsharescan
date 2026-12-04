@@ -1608,4 +1608,7 @@ export const ja: Record<string, string> = {
   "Amount (BTS)": "数量（BTS）",
   "Rows {from}–{to} of {total}": "{total} 行中 {from}–{to} 行目",
   "The unclaimed balance list is only available on mainnet.": "未請求残高の一覧はメインネットでのみ利用できます。",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} 残高を読み込み中",
+  "Could not load {sym} balance": "{sym} 残高を読み込めませんでした",
 }

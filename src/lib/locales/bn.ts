@@ -1548,4 +1548,7 @@ export const bn: Record<string, string> = {
   "Amount (BTS)": "পরিমাণ (BTS)",
   "Rows {from}–{to} of {total}": "{total}-এর মধ্যে সারি {from}–{to}",
   "The unclaimed balance list is only available on mainnet.": "দাবি না করা ব্যালেন্সের তালিকা শুধু মেইননেটে পাওয়া যায়।",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "{sym} ব্যালেন্স লোড হচ্ছে",
+  "Could not load {sym} balance": "{sym} ব্যালেন্স লোড করা যায়নি",
 }

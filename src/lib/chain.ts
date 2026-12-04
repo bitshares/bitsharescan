@@ -479,6 +479,65 @@ export type LimitOrder = {
   is_settled_debt?: boolean
 }
 
+const CORE_ASSET_ID = "1.3.0"
+const FULL_ACCOUNT_CHUNK = 50
+
+/** Liquid core-asset wallet balance from get_full_accounts, same source as the account overview. */
+export type AccountCoreBalance = { ok: true; raw: string | number } | { ok: false }
+
+/**
+ * Batch-load liquid 1.3.0 balances for watchlist accounts.
+ * Chunks names into groups of 50 (the get_full_accounts cap). A failed chunk or
+ * missing account is marked ok: false so other names can still succeed.
+ */
+export async function fetchAccountCoreBalances(namesOrIds: string[]): Promise<Record<string, AccountCoreBalance>> {
+  const unique: string[] = []
+  const seenNames = new Set<string>()
+  for (const raw of namesOrIds) {
+    const name = raw.trim()
+    if (!name) continue
+    const key = name.toLowerCase()
+    if (seenNames.has(key)) continue
+    seenNames.add(key)
+    unique.push(name)
+  }
+  const out: Record<string, AccountCoreBalance> = {}
+  const remember = (key: string, value: AccountCoreBalance) => {
+    if (!key) return
+    out[key] = value
+    const lower = key.toLowerCase()
+    if (lower !== key) out[lower] = value
+  }
+  for (let index = 0; index < unique.length; index += FULL_ACCOUNT_CHUNK) {
+    const chunk = unique.slice(index, index + FULL_ACCOUNT_CHUNK)
+    let rows: Array<[string, FullAccount | null]> | null = null
+    try {
+      try {
+        rows = await db<Array<[string, FullAccount | null]>>("get_full_accounts", [chunk, false])
+      } catch {
+        rows = await db<Array<[string, FullAccount | null]>>("get_full_accounts", [chunk])
+      }
+    } catch {
+      for (const name of chunk) remember(name, { ok: false })
+      continue
+    }
+    for (const row of rows ?? []) {
+      const requested = String(row?.[0] ?? "")
+      const full = row?.[1]
+      if (!full?.account) continue
+      const core = full.balances.find((balance) => balance.asset_type === CORE_ASSET_ID)
+      const value: AccountCoreBalance = { ok: true, raw: core?.balance ?? 0 }
+      remember(requested, value)
+      remember(full.account.name, value)
+      remember(full.account.id, value)
+    }
+    for (const name of chunk) {
+      if (!(name in out) && !(name.toLowerCase() in out)) remember(name, { ok: false })
+    }
+  }
+  return out
+}
+
 export async function fetchFullAccount(nameOrId: string): Promise<FullAccount> {
   let rows: Array<[string, FullAccount | null]> | null = null
   try {

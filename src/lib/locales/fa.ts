@@ -1548,4 +1548,7 @@ export const fa: Record<string, string> = {
   "Amount (BTS)": "مقدار (BTS)",
   "Rows {from}–{to} of {total}": "ردیف {from}–{to} از {total}",
   "The unclaimed balance list is only available on mainnet.": "فهرست موجودی‌های مطالبه‌نشده فقط روی شبکه اصلی در دسترس است.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "در حال بارگذاری موجودی {sym}",
+  "Could not load {sym} balance": "موجودی {sym} بارگذاری نشد",
 }

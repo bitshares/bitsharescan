@@ -1548,4 +1548,7 @@ export const vi: Record<string, string> = {
   "Amount (BTS)": "Số lượng (BTS)",
   "Rows {from}–{to} of {total}": "Dòng {from}–{to} trên {total}",
   "The unclaimed balance list is only available on mainnet.": "Danh sách số dư chưa nhận chỉ có trên mainnet.",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "Đang tải số dư {sym}",
+  "Could not load {sym} balance": "Không thể tải số dư {sym}",
 }

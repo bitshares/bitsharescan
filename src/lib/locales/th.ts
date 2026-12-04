@@ -1548,4 +1548,7 @@ export const th: Record<string, string> = {
   "Amount (BTS)": "จำนวน (BTS)",
   "Rows {from}–{to} of {total}": "แถว {from}–{to} จาก {total}",
   "The unclaimed balance list is only available on mainnet.": "รายการยอดที่ยังไม่เคลมใช้ได้เฉพาะเมนเน็ต",
+  // Watchlist liquid core-asset balances
+  "Loading {sym} balance": "กำลังโหลดยอด {sym}",
+  "Could not load {sym} balance": "ไม่สามารถโหลดยอด {sym} ได้",
 }
