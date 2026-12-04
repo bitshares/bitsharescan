@@ -6,7 +6,10 @@ import { translate } from "./i18n.tsx"
 import { isRtl } from "./locale.ts"
 import { parseChainJson } from "./json.ts"
 
-function lockLabel(type: unknown): string {
+/** bitshares-core ticket.hpp enum: the chain JSON carries target_type as an integer, other sources as the name. */
+const TICKET_TYPE_NAMES = ["liquid", "lock_180_days", "lock_360_days", "lock_720_days", "lock_forever"]
+
+export function lockLabel(type: unknown): string {
   const names: Record<string, string> = {
     liquid: "liquid",
     lock_180_days: "180-day lock",
@@ -14,7 +17,8 @@ function lockLabel(type: unknown): string {
     lock_720_days: "720-day lock",
     lock_forever: "permanent lock",
   }
-  const key = typeof type === "string" ? type : ""
+  const numeric = typeof type === "number" ? type : typeof type === "string" && /^\d+$/.test(type) ? Number(type) : null
+  const key = numeric != null ? (TICKET_TYPE_NAMES[numeric] ?? "") : typeof type === "string" ? type : ""
   return translate(names[key] ?? (key ? key.replaceAll("_", " ") : "lock"))
 }
 
@@ -159,6 +163,19 @@ export function asPositiveAmount(value: unknown): Amount | null {
     return null
   }
   return amount
+}
+
+/**
+ * Some operations (asset_fund_fee_pool, fba_distribute) carry a bare share_type that is always
+ * the core asset (BTS, 1.3.0). Accepts that or an ordinary amount object.
+ */
+export function coreAmount(value: unknown): Amount | null {
+  const amount = asAmount(value)
+  if (amount) return amount
+  if (typeof value === "number" || typeof value === "string" || typeof value === "bigint") {
+    return { amount: value, asset_id: "1.3.0" }
+  }
+  return null
 }
 
 export type SummaryBit =
@@ -388,7 +405,7 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
     case 15:
       return phrase("Reserve {amount}", { amount: moneyBits(body.amount_to_reserve) })
     case 16:
-      return phrase("Fund fee pool {amount}", { amount: moneyBits(body.amount) })
+      return phrase("Fund fee pool {amount}", { amount: moneyBits(coreAmount(body.amount)) })
     case 17:
       return phrase("Settle {amount}", { amount: moneyBits(body.amount) })
     case 19:
@@ -424,8 +441,24 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
         to: whoBit(body.to),
         n: listCount(body.inputs),
       })
+    case 44:
+      return phrase("Fee-backed distribution {amount} to {who}", { amount: moneyBits(coreAmount(body.amount)), who: whoBit(body.account_id) })
+    case 45: {
+      const refund = collateralBidRefund(body)
+      if (!refund) return genericOrLabel(type, body)
+      return phrase("Collateral bid refund {amount} to {who}", { amount: moneyBits(refund), who: whoBit(body.bidder) })
+    }
     case 49:
       return phrase("HTLC {amount} to {to}", { amount: moneyBits(body.amount_to_transfer ?? body.amount), to: whoBit(body.to) })
+    case 50:
+      return phrase("{who} redeemed HTLC {htlc}", { who: whoBit(body.redeemer), htlc: objectBit(body.htlc_id, "") })
+    case 51:
+      return phrase("HTLC {htlc} redeemed: {amount} from {from} to {to}", {
+        htlc: objectBit(body.htlc_id, ""),
+        amount: moneyBits(body.amount),
+        from: whoBit(body.from),
+        to: whoBit(body.to),
+      })
     case 57:
       return phrase("Lock {amount} as {lock}", { amount: moneyBits(body.amount), lock: lockLabel(body.target_type) })
     case 58:
@@ -478,11 +511,30 @@ export function summarizeBits(type: number, body: Record<string, unknown>): Summ
       if (!details.length) return bits
       return [...bits, { kind: "arrow" }, ...details]
     }
-    default: {
-      const bits = genericSummaryBits(body)
-      return bits.length ? bits : [opLabel(type)]
-    }
+    default:
+      return genericOrLabel(type, body)
   }
+}
+
+function genericOrLabel(type: number, body: Record<string, unknown>): SummaryBit[] {
+  const bits = genericSummaryBits(body)
+  return bits.length ? bits : [opLabel(type)]
+}
+
+/**
+ * bid_collateral with debt_covered = 0 is the refund of a cancelled collateral bid
+ * (the chain pushes it with additional_collateral = the returned collateral).
+ */
+export function collateralBidRefund(body: Record<string, unknown>): Amount | null {
+  const collateral = asPositiveAmount(body.additional_collateral)
+  if (!collateral) return null
+  const debt = asAmount(body.debt_covered)
+  try {
+    if (debt && BigInt(String(debt.amount)) > 0n) return null
+  } catch {
+    return null
+  }
+  return collateral
 }
 
 export function summarize(type: number, body: Record<string, unknown>): string {

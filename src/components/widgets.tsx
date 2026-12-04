@@ -298,8 +298,8 @@ export function OpSummary({ op }: { op: OpView }) {
 }
 
 /** Etherscan-style Transaction Action: a full sentence for one operation. */
-export function OpAction({ op, btsUsd, usdHint }: { op: OpView; btsUsd?: number | null; usdHint?: string }) {
-  return <SummaryBits bits={opActionBits(op, btsUsd)} usdHint={usdHint} />
+export function OpAction({ op, btsUsd, usdHint, compact }: { op: OpView; btsUsd?: number | null; usdHint?: string; compact?: boolean }) {
+  return <SummaryBits bits={opActionBits(op, btsUsd, { compact })} usdHint={usdHint} />
 }
 
 export function DirArrow({ className }: { className?: string } = {}) {

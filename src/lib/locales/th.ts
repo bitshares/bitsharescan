@@ -1587,4 +1587,8 @@ export const th: Record<string, string> = {
   "Show collateral bids ({n})": "แสดงข้อเสนอหลักประกัน ({n})",
   "Event": "เหตุการณ์",
   "Details": "รายละเอียด",
+  "{who} redeemed HTLC {htlc}": "{who} ไถ่ถอน HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} ถูกไถ่ถอน: {amount} จาก {from} ถึง {to}",
+  "Collateral bid refund {amount} to {who}": "คืนเงินประมูลหลักประกัน {amount} ให้ {who}",
+  "Fee-backed distribution {amount} to {who}": "การกระจายค่าธรรมเนียม {amount} ให้ {who}",
 }

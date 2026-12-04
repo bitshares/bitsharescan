@@ -1587,4 +1587,8 @@ export const fa: Record<string, string> = {
   "Show collateral bids ({n})": "نمایش پیشنهادهای وثیقه ({n})",
   "Event": "رویداد",
   "Details": "جزئیات",
+  "{who} redeemed HTLC {htlc}": "{who} HTLC {htlc} را بازخرید کرد",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} بازخرید شد: {amount} از {from} به {to}",
+  "Collateral bid refund {amount} to {who}": "بازپرداخت پیشنهاد وثیقه {amount} به {who}",
+  "Fee-backed distribution {amount} to {who}": "توزیع کارمزد {amount} به {who}",
 }

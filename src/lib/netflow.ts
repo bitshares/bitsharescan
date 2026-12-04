@@ -1,4 +1,4 @@
-import { asAmount } from "./ops.ts"
+import { asAmount, collateralBidRefund, coreAmount } from "./ops.ts"
 import type { OpView } from "./ops.ts"
 import type { Amount } from "./directory.ts"
 import { asBig } from "./format.ts"
@@ -141,7 +141,7 @@ export function computeNetFlows(ops: OpView[]): NetFlowResult {
         pay(str(b.payer), asAmount(b.amount_to_reserve))
         break
       case 16: // asset_fund_fee_pool
-        pay(str(b.from_account), asAmount(b.amount))
+        pay(str(b.from_account), coreAmount(b.amount))
         break
       case 17: {
         // asset_settle: instant settlement returns paid/received; otherwise the amount waits in a settle order.
@@ -182,10 +182,15 @@ export function computeNetFlows(ops: OpView[]): NetFlowResult {
         receive(str(b.issuer), asAmount(b.amount_to_claim))
         break
       case 44: // fba_distribute
-        receive(str(b.account_id), asAmount(b.amount))
+        receive(str(b.account_id), coreAmount(b.amount))
         break
       case 45: // bid_collateral
-        pay(str(b.bidder), asAmount(b.additional_collateral))
+        // debt_covered = 0 is the refund of a cancelled bid: the bidder gets the collateral back.
+        {
+          const refund = collateralBidRefund(b)
+          if (refund) receive(str(b.bidder), refund)
+          else pay(str(b.bidder), asAmount(b.additional_collateral))
+        }
         break
       case 47: // asset_claim_pool
         receive(str(b.issuer), asAmount(b.amount_to_claim))
@@ -217,6 +222,10 @@ export function computeNetFlows(ops: OpView[]): NetFlowResult {
       }
       case 64: // samet_fund_create
         pay(str(b.owner_account), asAmount({ amount: b.balance, asset_id: b.asset_type }))
+        break
+      case 65: // samet_fund_delete: the remaining balance is returned to the owner (operation result)
+      case 70: // credit_offer_delete
+        receive(str(b.owner_account), asAmount(result))
         break
       case 67: // samet_fund_borrow
         receive(str(b.borrower), asAmount(b.borrow_amount))

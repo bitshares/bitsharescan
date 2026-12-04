@@ -1587,4 +1587,8 @@ export const bn: Record<string, string> = {
   "Show collateral bids ({n})": "জামানত বিড দেখান ({n})",
   "Event": "ঘটনা",
   "Details": "বিস্তারিত",
+  "{who} redeemed HTLC {htlc}": "{who} HTLC {htlc} রিডিম করেছেন",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} রিডিম হয়েছে: {from} থেকে {to}-কে {amount}",
+  "Collateral bid refund {amount} to {who}": "জামানত বিডের ফেরত {amount} {who}-কে",
+  "Fee-backed distribution {amount} to {who}": "ফি বিতরণ {amount} {who}-কে",
 }

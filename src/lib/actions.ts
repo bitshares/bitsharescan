@@ -4,11 +4,14 @@ import {
   accountName,
   assetSymbolBit,
   asAmount,
+  collateralBidRefund,
+  coreAmount,
   creditRepayBits,
   flashRepayBits,
   formatResultBits,
   limitOrderUpdateDetailBits,
   genericSummaryBits,
+  lockLabel,
   moneyBits,
   namedAmountBits,
   objectBit,
@@ -26,6 +29,13 @@ import {
  * Account names and asset symbols are resolved at render time by SummaryBits.
  */
 
+/** Append the balance returned by a delete operation (its result is a plain amount), like the summary does. */
+function withReturned(bits: SummaryBit[], op: OpView): SummaryBit[] {
+  const returned = asAmount(op.result?.data)
+  if (!returned) return bits
+  return [...bits, { kind: "arrow" }, ...moneyBits(returned)]
+}
+
 function receivedBits(op: OpView): SummaryBit[] {
   const data = op.result?.data
   if (!data || typeof data !== "object" || !("received" in data)) return []
@@ -40,21 +50,36 @@ function receivedBits(op: OpView): SummaryBit[] {
   return bits
 }
 
-function lockText(type: unknown): string {
-  const names: Record<string, string> = {
-    liquid: "liquid",
-    lock_180_days: "180-day lock",
-    lock_360_days: "360-day lock",
-    lock_720_days: "720-day lock",
-    lock_forever: "permanent lock",
+const lockText = lockLabel
+
+/**
+ * Generic fallback for the Transaction Action list. `compact` drops the leading "{op} by {who}"
+ * (the row already shows the type badge) and the fee payer repeated inside the field summary.
+ */
+function genericActionBits(op: OpView, compact: boolean): SummaryBit[] {
+  const who = whoBit(op.feePayer)
+  const details = genericSummaryBits(op.body)
+  if (!compact) {
+    const head = phrase("{op} by {who}", { op: opLabel(op.type), who })
+    return details.length ? [...head, " · ", ...details] : head
   }
-  const key = typeof type === "string" ? type : ""
-  return translate(names[key] ?? (key ? key.replaceAll("_", " ") : "lock"))
+  const groups: SummaryBit[][] = [[]]
+  for (const bit of details) {
+    if (bit === " · ") groups.push([])
+    else groups[groups.length - 1]!.push(bit)
+  }
+  const kept = groups.filter((group) => {
+    if (!group.length) return false
+    const only = group.length === 1 ? group[0] : null
+    return !(only && typeof only === "object" && only.kind === "account" && only.id === op.feePayer)
+  })
+  const out: SummaryBit[] = [who]
+  for (const group of kept) out.push(" · ", ...group)
+  return out
 }
 
-export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
+export function opActionBits(op: OpView, btsUsd?: number | null, opts: { compact?: boolean } = {}): SummaryBit[] {
   const b = op.body
-  const who = whoBit(op.feePayer)
   switch (op.type) {
     case 0:
       return phrase("Transfer {amount} from {from} to {to}", { amount: moneyBits(b.amount, btsUsd), from: whoBit(b.from), to: whoBit(b.to) })
@@ -117,7 +142,7 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
       return phrase("{who} funded the fee pool of {asset} with {amount}", {
         who: whoBit(b.from_account),
         asset: whoBit(b.asset_id),
-        amount: moneyBits({ amount: b.amount as string | number, asset_id: "1.3.0" }),
+        amount: moneyBits(coreAmount(b.amount)),
       })
     case 17:
       return phrase("{who} requested settlement of {amount}", { who: whoBit(b.account), amount: moneyBits(b.amount) })
@@ -157,10 +182,27 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
         amount: moneyBits(b.amount),
         n: String(Array.isArray(b.inputs) ? b.inputs.length : 0),
       })
+    case 44:
+      return phrase("Fee-backed distribution {amount} to {who}", { amount: moneyBits(coreAmount(b.amount)), who: whoBit(b.account_id) })
+    case 45: {
+      const refund = collateralBidRefund(b)
+      return refund
+        ? phrase("Collateral bid refund {amount} to {who}", { amount: moneyBits(refund), who: whoBit(b.bidder) })
+        : genericActionBits(op, Boolean(opts.compact))
+    }
     case 49:
       return phrase("{from} locked {amount} in an HTLC for {to}", {
         from: whoBit(b.from),
         amount: moneyBits(b.amount_to_transfer ?? b.amount),
+        to: whoBit(b.to),
+      })
+    case 50:
+      return phrase("{who} redeemed HTLC {htlc}", { who: whoBit(b.redeemer), htlc: objectBit(b.htlc_id, "") })
+    case 51:
+      return phrase("HTLC {htlc} redeemed: {amount} from {from} to {to}", {
+        htlc: objectBit(b.htlc_id, ""),
+        amount: moneyBits(b.amount),
+        from: whoBit(b.from),
         to: whoBit(b.to),
       })
     case 57:
@@ -205,7 +247,7 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
         fee: feeRatePercent(b.fee_rate as number),
       })
     case 65:
-      return phrase("{who} deleted flash fund {id}", { who: whoBit(b.owner_account), id: objectBit(b.fund_id, "") })
+      return withReturned(phrase("{who} deleted flash fund {id}", { who: whoBit(b.owner_account), id: objectBit(b.fund_id, "") }), op)
     case 66:
       return phrase("{who} updated flash fund {id}", { who: whoBit(b.owner_account), id: objectBit(b.fund_id, "") })
     case 67:
@@ -219,7 +261,7 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
         fee: feeRatePercent(b.fee_rate as number),
       })
     case 70:
-      return phrase("{who} deleted credit offer {id}", { who: whoBit(b.owner_account), id: objectBit(b.offer_id, "") })
+      return withReturned(phrase("{who} deleted credit offer {id}", { who: whoBit(b.owner_account), id: objectBit(b.offer_id, "") }), op)
     case 71:
       return phrase("{who} updated credit offer {id}", { who: whoBit(b.owner_account), id: objectBit(b.offer_id, "") })
     case 72:
@@ -241,11 +283,8 @@ export function opActionBits(op: OpView, btsUsd?: number | null): SummaryBit[] {
       if (!details.length) return bits
       return [...bits, { kind: "arrow" }, ...details]
     }
-    default: {
-      const details = genericSummaryBits(b)
-      const head = phrase("{op} by {who}", { op: opLabel(op.type), who })
-      return details.length ? [...head, " · ", ...details] : head
-    }
+    default:
+      return genericActionBits(op, Boolean(opts.compact))
   }
 }
 

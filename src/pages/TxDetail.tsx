@@ -185,7 +185,7 @@ export default function TxDetail() {
                 {data.ops.map((op, index) => (
                   <li key={op.key} className="flex flex-wrap items-start gap-x-3 gap-y-1 px-4 py-3 text-sm">
                     <TypeBadge type={op.type} virtual={op.virtual} orderId={op.body.order_id} />
-                    <span className="min-w-0 flex-1 break-words"><OpAction op={op} /></span>
+                    <span className="min-w-0 flex-1 break-words"><OpAction op={op} compact /></span>
                     {data.ops.length > 1 ? <span className="text-xs text-muted">#{index}</span> : null}
                   </li>
                 ))}

@@ -1587,4 +1587,8 @@ export const ur: Record<string, string> = {
   "Show collateral bids ({n})": "کولیٹرل بولیاں دکھائیں ({n})",
   "Event": "واقعہ",
   "Details": "تفصیلات",
+  "{who} redeemed HTLC {htlc}": "{who} نے HTLC {htlc} ریڈیم کیا",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} ریڈیم ہوا: {from} سے {to} کو {amount}",
+  "Collateral bid refund {amount} to {who}": "کولیٹرل بولی کی واپسی {amount} بنام {who}",
+  "Fee-backed distribution {amount} to {who}": "فیس کی تقسیم {amount} بنام {who}",
 }

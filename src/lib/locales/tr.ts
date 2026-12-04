@@ -1587,4 +1587,8 @@ export const tr: Record<string, string> = {
   "Show collateral bids ({n})": "Teminat tekliflerini göster ({n})",
   "Event": "Olay",
   "Details": "Ayrıntılar",
+  "{who} redeemed HTLC {htlc}": "{who} HTLC {htlc} kilidini açtı",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} itfa edildi: {amount}, {from} → {to}",
+  "Collateral bid refund {amount} to {who}": "Teminat teklifi iadesi {amount} → {who}",
+  "Fee-backed distribution {amount} to {who}": "Ücret dağıtımı {amount} → {who}",
 }

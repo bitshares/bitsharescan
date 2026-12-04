@@ -1647,4 +1647,8 @@ export const ru: Record<string, string> = {
   "Show collateral bids ({n})": "Показать ставки обеспечения ({n})",
   "Event": "Событие",
   "Details": "Подробности",
+  "{who} redeemed HTLC {htlc}": "{who} погасил HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} погашен: {amount} от {from} к {to}",
+  "Collateral bid refund {amount} to {who}": "Возврат залоговой ставки {amount} для {who}",
+  "Fee-backed distribution {amount} to {who}": "Распределение комиссий {amount} для {who}",
 }

@@ -1587,4 +1587,8 @@ export const nl: Record<string, string> = {
   "Show collateral bids ({n})": "Onderpandbiedingen tonen ({n})",
   "Event": "Gebeurtenis",
   "Details": "Details",
+  "{who} redeemed HTLC {htlc}": "{who} heeft HTLC {htlc} ingewisseld",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} ingewisseld: {amount} van {from} naar {to}",
+  "Collateral bid refund {amount} to {who}": "Terugbetaling van onderpandbod {amount} aan {who}",
+  "Fee-backed distribution {amount} to {who}": "Vergoedingendistributie {amount} aan {who}",
 }

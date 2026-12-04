@@ -41,7 +41,7 @@ export default function OpDetail() {
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold text-ink">{t("Operation")}</h1>
         {op ? <TypeBadge type={op.type} virtual={op.virtual} orderId={op.body.order_id} /> : null}
-        {op ? <StatusBadge irreversible={irreversible} confirming={!irreversible} virtual={op.virtual} /> : null}
+        {op ? <StatusBadge irreversible={irreversible} confirming={!irreversible} /> : null}
       </div>
       {query.loading ? <LoadingBlock /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
@@ -61,7 +61,7 @@ export default function OpDetail() {
               { label: "Time", value: <TimeDetail time={op.time} /> },
               {
                 label: "Transaction",
-                value: op.trxId ? <Link className={`${linkClass} font-mono text-xs`} to={`/tx/${op.trxId}`}>{op.trxId}</Link> : "Virtual operation",
+                value: op.trxId ? <Link className={`${linkClass} font-mono text-xs`} to={`/tx/${op.trxId}`}>{op.trxId}</Link> : t("Virtual operation"),
               },
             ]}
           />

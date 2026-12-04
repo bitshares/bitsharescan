@@ -1587,4 +1587,8 @@ export const ar: Record<string, string> = {
   "Show collateral bids ({n})": "إظهار عروض الضمان ({n})",
   "Event": "الحدث",
   "Details": "التفاصيل",
+  "{who} redeemed HTLC {htlc}": "{who} استرد HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "تم استرداد HTLC {htlc}: {amount} من {from} إلى {to}",
+  "Collateral bid refund {amount} to {who}": "استرداد مزايدة الضمان {amount} إلى {who}",
+  "Fee-backed distribution {amount} to {who}": "توزيع الرسوم {amount} إلى {who}",
 }

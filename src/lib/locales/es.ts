@@ -1587,4 +1587,8 @@ export const es: Record<string, string> = {
   "Show collateral bids ({n})": "Mostrar pujas de colateral ({n})",
   "Event": "Evento",
   "Details": "Detalles",
+  "{who} redeemed HTLC {htlc}": "{who} canjeó el HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} canjeado: {amount} de {from} a {to}",
+  "Collateral bid refund {amount} to {who}": "Reembolso de oferta de colateral {amount} a {who}",
+  "Fee-backed distribution {amount} to {who}": "Distribución de comisiones {amount} a {who}",
 }

@@ -1587,4 +1587,8 @@ export const ms: Record<string, string> = {
   "Show collateral bids ({n})": "Tunjukkan bidaan cagaran ({n})",
   "Event": "Peristiwa",
   "Details": "Butiran",
+  "{who} redeemed HTLC {htlc}": "{who} menebus HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} ditebus: {amount} daripada {from} kepada {to}",
+  "Collateral bid refund {amount} to {who}": "Bayaran balik bidaan cagaran {amount} kepada {who}",
+  "Fee-backed distribution {amount} to {who}": "Pengagihan yuran {amount} kepada {who}",
 }

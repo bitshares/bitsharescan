@@ -1587,4 +1587,8 @@ export const vi: Record<string, string> = {
   "Show collateral bids ({n})": "Hiện đặt giá thế chấp ({n})",
   "Event": "Sự kiện",
   "Details": "Chi tiết",
+  "{who} redeemed HTLC {htlc}": "{who} đã thu HTLC {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} đã được thu: {amount} từ {from} đến {to}",
+  "Collateral bid refund {amount} to {who}": "Hoàn tiền đặt thầu tài sản thế chấp {amount} cho {who}",
+  "Fee-backed distribution {amount} to {who}": "Phân phối phí {amount} cho {who}",
 }

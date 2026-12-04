@@ -1647,4 +1647,8 @@ export const ko: Record<string, string> = {
   "Show collateral bids ({n})": "담보 입찰 표시 ({n})",
   "Event": "이벤트",
   "Details": "세부 정보",
+  "{who} redeemed HTLC {htlc}": "{who} 님이 HTLC {htlc}을(를) 상환함",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} 상환됨: {amount}, {from} → {to}",
+  "Collateral bid refund {amount} to {who}": "담보 입찰 환불 {amount} → {who}",
+  "Fee-backed distribution {amount} to {who}": "수수료 분배 {amount} → {who}",
 }

@@ -1647,4 +1647,8 @@ export const ja: Record<string, string> = {
   "Show collateral bids ({n})": "担保入札を表示（{n}）",
   "Event": "イベント",
   "Details": "詳細",
+  "{who} redeemed HTLC {htlc}": "{who} が HTLC {htlc} を償還",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "HTLC {htlc} 償還済み：{amount}（{from} から {to} へ）",
+  "Collateral bid refund {amount} to {who}": "担保入札の返金 {amount} → {who}",
+  "Fee-backed distribution {amount} to {who}": "手数料分配 {amount} → {who}",
 }

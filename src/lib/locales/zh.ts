@@ -1647,4 +1647,8 @@ export const zh: Record<string, string> = {
   "Show collateral bids ({n})": "显示抵押竞价（{n}）",
   "Event": "事件",
   "Details": "详情",
+  "{who} redeemed HTLC {htlc}": "{who} 赎回了哈希时间锁 {htlc}",
+  "HTLC {htlc} redeemed: {amount} from {from} to {to}": "哈希时间锁 {htlc} 已赎回：{amount}，从 {from} 到 {to}",
+  "Collateral bid refund {amount} to {who}": "抵押物竞价退款 {amount} 给 {who}",
+  "Fee-backed distribution {amount} to {who}": "手续费分配 {amount} 给 {who}",
 }
