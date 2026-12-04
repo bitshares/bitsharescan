@@ -473,6 +473,10 @@ export type LimitOrder = {
   for_sale: string | number
   sell_price: { base: Amount; quote: Amount }
   filled_amount?: string | number
+  /** Take-profit actions run when the order fills (BSIP-85). */
+  on_fill?: unknown[]
+  /** Placed by the chain from an individual settlement fund. */
+  is_settled_debt?: boolean
 }
 
 export async function fetchFullAccount(nameOrId: string): Promise<FullAccount> {

@@ -3,10 +3,11 @@ import { Link } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchWitnesses } from "../lib/chain.ts"
 import { formatInt, formatStake, shortHash } from "../lib/format.ts"
-import { coreSymbol } from "../lib/network.ts"
+import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { RecentWitnessKeyChanges, WitnessSchedule } from "../components/WitnessHistory.tsx"
 
 export default function Witnesses() {
   const { t } = useI18n()
@@ -29,6 +30,7 @@ export default function Witnesses() {
           <button type="button" className={`rounded-md px-3 py-1.5 ${!activeOnly ? "bg-link text-white" : "text-muted"}`} onClick={() => setActiveOnly(false)}>{t("All")}</button>
         </div>
       </div>
+      <WitnessSchedule />
       <Panel>
         {query.loading ? <LoadingBlock /> : null}
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
@@ -70,6 +72,7 @@ export default function Witnesses() {
           </table>
         </div>
       </Panel>
+      {networkHasEs() ? <RecentWitnessKeyChanges /> : null}
     </div>
   )
 }

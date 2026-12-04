@@ -6,6 +6,8 @@ import { AccountPositions, type AccountProposal } from "../components/AccountPos
 import { AccountWhitelist } from "../components/AccountWhitelist.tsx"
 import { AccountRelations } from "../components/AccountRelations.tsx"
 import { AccountHeatmap } from "../components/AccountHeatmap.tsx"
+import { AccountChangeHistory, ControlledAccounts, IssuedAssets } from "../components/AccountHistory.tsx"
+import { SettlementBadge, takeProfitOf, TakeProfitBadge } from "../components/OrderFlags.tsx"
 import { AccountQr } from "../components/AccountQr.tsx"
 import { AccountTags } from "../components/AccountTags.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
@@ -302,6 +304,9 @@ export default function AccountPage() {
                   ["orders", t("Limit orders")],
                   ["votes", t("Votes")],
                   ["authorities", t("Authorities")],
+                  ["updates", t("Update history")],
+                  ["controlled", t("Controlled accounts")],
+                  ["issued", t("Issued assets")],
                   ["whitelist", t("Whitelist")],
                   ["positions", t("Positions")],
                   ["registered", t("Registered")],
@@ -427,6 +432,15 @@ export default function AccountPage() {
               </TabsContent>
               <TabsContent value="whitelist" className="pt-4">
                 <AccountWhitelist account={full.account} />
+              </TabsContent>
+              <TabsContent value="updates" className="pt-0">
+                <AccountChangeHistory accountId={full.account.id} />
+              </TabsContent>
+              <TabsContent value="controlled" className="pt-0">
+                <ControlledAccounts accountId={full.account.id} />
+              </TabsContent>
+              <TabsContent value="issued" className="pt-0">
+                <IssuedAssets accountId={full.account.id} />
               </TabsContent>
               <TabsContent value="authorities">
                 <div className="grid gap-4 lg:grid-cols-2">
@@ -597,7 +611,15 @@ function OrderTable({ orders }: { orders: LimitOrder[] }) {
             const price = toFloat(quote.amount, quoteAsset?.precision ?? 0) / toFloat(base.amount, baseAsset?.precision ?? 0)
             return (
               <tr key={order.id}>
-                <td className="px-4 py-3"><Link className={`${linkClass} font-mono text-xs`} to={`/object/${order.id}`}>{order.id}</Link></td>
+                <td className="px-4 py-3">
+                  <Link className={`${linkClass} font-mono text-xs`} to={`/object/${order.id}`}>{order.id}</Link>
+                  {takeProfitOf(order.on_fill) || order.is_settled_debt ? (
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {takeProfitOf(order.on_fill) ? <TakeProfitBadge value={takeProfitOf(order.on_fill)!} /> : null}
+                      {order.is_settled_debt ? <SettlementBadge /> : null}
+                    </div>
+                  ) : null}
+                </td>
                 <td className="px-4 py-3">{formatRaw(order.for_sale, baseAsset?.precision ?? 0)} {baseAsset?.symbol ?? base.asset_id}</td>
                 <td className="px-4 py-3">{formatRaw(receive, quoteAsset?.precision ?? 0)} {quoteAsset?.symbol ?? quote.asset_id}</td>
                 <td className="whitespace-nowrap px-4 py-3">{Number.isFinite(price) ? <>{price.toLocaleString("en-US", { maximumFractionDigits: 8 })} <span className="text-xs text-muted">{quoteAsset?.symbol ?? quote.asset_id}/{baseAsset?.symbol ?? base.asset_id}</span></> : "—"}</td>

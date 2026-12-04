@@ -14,6 +14,8 @@ import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass, routeForObject } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { orderFlagRows } from "../components/OrderFlags.tsx"
+import { WitnessKeyHistory } from "../components/WitnessHistory.tsx"
 
 export default function ObjectPage() {
   const { id = "" } = useParams()
@@ -86,6 +88,7 @@ function ObjectBody({ id, value }: { id: string; value: Record<string, unknown> 
             { label: "URL", value: urlValue(value.url) },
           ]} />
         </Panel>
+        {networkHasEs() ? <WitnessKeyHistory witnessId={id} /> : null}
         <VoterPanel voteId={String(value.vote_id ?? "")} title={t("Voters")} />
       </>
     )
@@ -128,6 +131,7 @@ function ObjectBody({ id, value }: { id: string; value: Record<string, unknown> 
           { label: "For sale", value: forSale ? <AmountView value={forSale} /> : String(value.for_sale ?? "") },
           { label: "Price", value: orderPrice(sell) },
           { label: "Expiration", value: typeof value.expiration === "string" ? <FormatTime time={value.expiration} /> : "—" },
+          ...orderFlagRows(value, t),
         ]} />
         <details className="border-t border-line px-4 py-3 text-sm">
           <summary className="cursor-pointer font-medium text-link">{t("Decoded object")}</summary>

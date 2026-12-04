@@ -14,6 +14,7 @@ import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { AssetChangeHistory } from "../components/ChangeHistory.tsx"
 
 const PAGE_SIZE = 25
 const BSRM = ["Global settlement", "No settlement", "Individual settlement to fund", "Individual settlement to order"]
@@ -46,6 +47,7 @@ export default function AssetDetail() {
     ...(smart ? ["feeds", "positions", "settlements"] : []),
     "markets",
     ...(showPools ? ["pools"] : []),
+    "changes",
     "info",
   ]
   const requested = params.get("tab") || "holders"
@@ -119,6 +121,7 @@ export default function AssetDetail() {
             {tab === "settlements" && data.bitasset ? <Settlements data={data} /> : null}
             {tab === "markets" ? <div className="p-0"><MarketList data={data} detailed /></div> : null}
             {tab === "pools" ? <Pools data={data} /> : null}
+            {tab === "changes" ? <AssetChangeHistory assetId={asset.id} smart={smart} /> : null}
             {tab === "info" ? <Info data={data} /> : null}
           </Panel>
         </>
@@ -135,6 +138,7 @@ function tabLabel(tab: string) {
   if (tab === "settlements") return "Settlements"
   if (tab === "markets") return "Markets"
   if (tab === "pools") return "Pools"
+  if (tab === "changes") return "Change history"
   return "Info"
 }
 
@@ -164,6 +168,7 @@ function overviewRows(data: AssetPageData) {
     rows.splice(2, 0,
       { label: "Individual settlement price", value: priceText(data.bitasset?.current_feed?.settlement_price) },
       { label: "Settlement fund", value: `${formatRaw(data.bitasset?.individual_settlement_fund ?? 0, peekAsset(backing)?.precision ?? 5)} ${assetSymbol(backing)}` },
+      { label: "Settlement debt", value: `${formatRaw(data.bitasset?.individual_settlement_debt ?? 0, asset.precision)} ${asset.symbol}` },
     )
   }
   if (backing) rows.push({ label: "Short backing asset", value: <AssetLink id={backing} /> })
@@ -240,7 +245,7 @@ function Feeds({ data }: { data: AssetPageData }) {
       <KeyValue rows={[
         { label: "Feed price", value: priceText(bit.median_feed?.settlement_price ?? feed?.settlement_price) },
         ...(globallySettled(bit) ? [{ label: "Global settlement price", value: priceText(bit.settlement_price) }, { label: "Settlement fund", value: formatRaw(bit.settlement_fund ?? 0, peekAsset(backing)?.precision ?? 5) }] : []),
-        ...(individuallySettled(bit) ? [{ label: "Individual settlement price", value: priceText(feed?.settlement_price) }, { label: "Settlement fund", value: `${formatRaw(bit.individual_settlement_fund ?? 0, peekAsset(backing)?.precision ?? 5)} ${assetSymbol(backing)}` }] : []),
+        ...(individuallySettled(bit) ? [{ label: "Individual settlement price", value: priceText(feed?.settlement_price) }, { label: "Settlement fund", value: `${formatRaw(bit.individual_settlement_fund ?? 0, peekAsset(backing)?.precision ?? 5)} ${assetSymbol(backing)}` }, { label: "Settlement debt", value: `${formatRaw(bit.individual_settlement_debt ?? 0, data.asset.precision)} ${data.asset.symbol}` }] : []),
         { label: "Core exchange rate", value: priceText(feed?.core_exchange_rate) },
         { label: "MCR", value: ratio(feed?.maintenance_collateral_ratio) },
         { label: "MSSR", value: ratio(feed?.maximum_short_squeeze_ratio) },
@@ -251,6 +256,7 @@ function Feeds({ data }: { data: AssetPageData }) {
         { label: "Force settlement delay", value: formatDuration(Number(bit.options?.force_settlement_delay_sec ?? 0)) },
         { label: "Force settlement offset", value: percentFromScale(Number(bit.options?.force_settlement_offset_percent ?? 0)) },
         { label: "Max settlement volume", value: percentFromScale(Number(bit.options?.maximum_force_settlement_volume ?? 0)) },
+        { label: "Force settlement fee", hint: "Charged on the collateral a force settlement pays out (force_settle_fee_percent).", value: ext.force_settle_fee_percent == null ? "—" : percentFromScale(Number(ext.force_settle_fee_percent)) },
         { label: "Settled volume", value: formatRaw(bit.force_settled_volume ?? 0, data.asset.precision) },
         { label: "Short backing asset", value: backing ? <AssetLink id={backing} /> : "—" },
         { label: "Published", value: bit.current_feed_publication_time ? <FormatTime time={bit.current_feed_publication_time} /> : "—" },
@@ -457,6 +463,8 @@ function Settlements({ data }: { data: AssetPageData }) {
         { label: "Global settlement", value: globally ? t("Globally settled") : individuallySettled(bit) ? t("Individual settlement") : t("Not globally settled") },
         { label: globally ? "Global settlement price" : "Individual settlement price", value: priceText(globally ? bit.settlement_price : bit.current_feed?.settlement_price) },
         { label: "Settlement fund", value: formatRaw(globally ? bit.settlement_fund ?? 0 : bit.individual_settlement_fund ?? 0, peekAsset(bit.options?.short_backing_asset)?.precision ?? 5) },
+        ...(!globally && individuallySettled(bit) ? [{ label: "Settlement debt", hint: "Debt taken over from the individually settled positions (individual_settlement_debt).", value: `${formatRaw(bit.individual_settlement_debt ?? 0, data.asset.precision)} ${data.asset.symbol}` }] : []),
+        { label: "Force settlement fee", hint: "Charged on the collateral a force settlement pays out (force_settle_fee_percent).", value: bit.options?.extensions?.force_settle_fee_percent == null ? "—" : percentFromScale(Number(bit.options.extensions.force_settle_fee_percent)) },
         { label: "Black swan response", value: Number.isFinite(method) ? t(BSRM[method] ?? `Method ${method}`) : "—" },
       ]} />
       <h3 className="border-t border-line px-4 py-3 text-sm font-semibold">{t("Pending force settlements")}</h3>

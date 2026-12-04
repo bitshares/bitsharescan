@@ -1,3 +1,4 @@
+import { ChainIdentityStrip } from "../components/ChainIdentity.tsx"
 import { ArrowLeftRight, Box } from "lucide-react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "react-router-dom"
@@ -393,6 +394,7 @@ export default function Home() {
         </Link>
       </div>
 
+      <ChainIdentityStrip />
     </div>
   )
 }

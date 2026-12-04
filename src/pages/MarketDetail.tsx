@@ -11,8 +11,24 @@ import { useI18n } from "../lib/i18n.tsx"
 import { invertNumber, useMarketInvert } from "../lib/marketInvert.ts"
 import type { NormalizedFill } from "../lib/history.ts"
 import type { OrderLevel } from "../lib/chain.ts"
+import { db } from "../lib/node.ts"
+import { SettlementBadge, takeProfitOf, TakeProfitBadge, type TakeProfit } from "../components/OrderFlags.tsx"
 
-type BookRow = { price: number; amount: number; total: number }
+type BookRow = { price: number; amount: number; total: number; id?: string }
+
+type OrderFlags = Map<string, { settled: boolean; takeProfit: TakeProfit | null }>
+
+/** is_settled_debt and on_fill of the orders shown in the book; get_order_book does not return them. */
+async function fetchOrderFlags(levels: OrderLevel[]): Promise<OrderFlags> {
+  const ids = levels.map((level) => level.id).filter((id): id is string => typeof id === "string" && id.startsWith("1.7."))
+  const map: OrderFlags = new Map()
+  if (!ids.length) return map
+  const rows = await db<Array<{ id?: string; is_settled_debt?: boolean; on_fill?: unknown } | null>>("get_objects", [ids])
+  for (const row of rows ?? []) {
+    if (row?.id) map.set(row.id, { settled: row.is_settled_debt === true, takeProfit: takeProfitOf(row.on_fill) })
+  }
+  return map
+}
 
 function bookRows(levels: OrderLevel[], flipped: boolean, ascending: boolean): BookRow[] {
   const rows = levels.flatMap((level) => {
@@ -21,7 +37,7 @@ function bookRows(levels: OrderLevel[], flipped: boolean, ascending: boolean): B
     const amount = Number(flipped ? level.base : level.quote)
     const total = Number(flipped ? level.quote : level.base)
     if (price == null || !(price > 0) || !Number.isFinite(amount) || !Number.isFinite(total)) return []
-    return [{ price, amount, total }]
+    return [{ price, amount, total, id: level.id }]
   })
   rows.sort((a, b) => (ascending ? a.price - b.price : b.price - a.price))
   return rows
@@ -46,7 +62,8 @@ export default function MarketDetail() {
       fetchFills(baseSymbol, quoteSymbol, 20),
       fetchCandles(baseSymbol, quoteSymbol).catch(() => []),
     ])
-    return { ticker, book, fills, candles }
+    const flags = await fetchOrderFlags([...book.bids, ...book.asks]).catch((): OrderFlags => new Map())
+    return { ticker, book, fills, candles, flags }
   }, [baseSymbol, quoteSymbol])
   const data = query.data
   const invert = useMarketInvert()
@@ -127,8 +144,8 @@ export default function MarketDetail() {
                 </thead>
                 <tbody>
                   {[...asks].reverse().map((level) => (
-                    <tr key={`ask-${level.price}`}>
-                      <td className={`${num} text-danger`}>{formatFixed(level.price, priceDp)}</td>
+                    <tr key={`ask-${level.id ?? level.price}`}>
+                      <td className={`${num} text-danger`}><BookFlags flag={level.id ? data.flags.get(level.id) : undefined} />{formatFixed(level.price, priceDp)}</td>
                       <td className={`${num} text-ink`}>{formatFixed(level.amount, amountDp)}</td>
                       <td className={`${num} text-ink`}>{formatFixed(level.total, totalDp)}</td>
                     </tr>
@@ -138,8 +155,8 @@ export default function MarketDetail() {
                     <td className="px-4 py-2" colSpan={2}>{t("Spread")}</td>
                   </tr>
                   {bids.map((level) => (
-                    <tr key={`bid-${level.price}`}>
-                      <td className={`${num} text-success`}>{formatFixed(level.price, priceDp)}</td>
+                    <tr key={`bid-${level.id ?? level.price}`}>
+                      <td className={`${num} text-success`}><BookFlags flag={level.id ? data.flags.get(level.id) : undefined} />{formatFixed(level.price, priceDp)}</td>
                       <td className={`${num} text-ink`}>{formatFixed(level.amount, amountDp)}</td>
                       <td className={`${num} text-ink`}>{formatFixed(level.total, totalDp)}</td>
                     </tr>
@@ -183,6 +200,16 @@ export default function MarketDetail() {
         </div>
       ) : null}
     </div>
+  )
+}
+
+function BookFlags({ flag }: { flag?: { settled: boolean; takeProfit: TakeProfit | null } }) {
+  if (!flag || (!flag.settled && !flag.takeProfit)) return null
+  return (
+    <span className="me-2 inline-flex gap-1 align-middle font-sans">
+      {flag.settled ? <SettlementBadge /> : null}
+      {flag.takeProfit ? <TakeProfitBadge value={flag.takeProfit} /> : null}
+    </span>
   )
 }
 

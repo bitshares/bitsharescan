@@ -455,6 +455,7 @@ export async function fetchAssetOps(assetId: string, limit = 50): Promise<OpView
     "operation_history.op_object.delta_collateral.asset_id",
     "operation_history.op_object.delta_debt.asset_id",
     "operation_history.op_object.amount_to_reserve.asset_id",
+    "operation_history.op_object.asset_to_update",
   ]
   const end = new Date()
   const start = new Date(end.getTime() - 14 * 86400000)

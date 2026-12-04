@@ -6,6 +6,8 @@ import { asBig, formatDuration, formatInt, formatRaw, percentFromScale } from ".
 import { opLabel } from "../lib/ops.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { ChainParameterHistory } from "../components/ChangeHistory.tsx"
+import { chainPropertyRows, useChainProperties } from "../components/ChainIdentity.tsx"
 
 const CORE_KEYS = new Set(["witness_pay_per_block", "worker_budget_per_day", "cashback_vesting_threshold", "fee_liquidation_threshold"])
 const TIME_KEYS = new Set([
@@ -26,6 +28,7 @@ export default function Network() {
     const [global, dynamic] = await Promise.all([fetchGlobal(), fetchDynamic()])
     return { global, dynamic }
   }, [])
+  const chainProps = useChainProperties()
   const params = query.data?.global.parameters
   const fees = params?.current_fees
 
@@ -59,6 +62,10 @@ export default function Network() {
               ]}
             />
           </Panel>
+          <Panel title="Chain identity">
+            {chainProps.error ? <div className="p-4"><ErrorBox message={chainProps.error} onRetry={chainProps.reload} /></div> : null}
+            <KeyValue rows={chainPropertyRows(chainProps.data)} />
+          </Panel>
           <Panel title="Parameters">
             <KeyValue rows={Object.entries(params).filter(([key]) => key !== "current_fees" && key !== "extensions").map(([key, value]) => ({
               label: key.replaceAll("_", " "),
@@ -70,6 +77,9 @@ export default function Network() {
               <KeyValue rows={extensionRows(params.extensions)} />
             </Panel>
           ) : null}
+          <Panel title="Parameter change history">
+            <ChainParameterHistory />
+          </Panel>
           <Panel title={t("Fee schedule · scale {scale}", { scale: String(fees?.scale ?? "—") })}>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-start text-sm">
