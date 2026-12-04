@@ -55,6 +55,53 @@
     <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16.png" />
     <link rel="alternate icon" href="./favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="theme-color" content="#0784c3" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="BitSharesScan" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="canonical" href="https://bitsharescan.deed.page/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="BitSharesScan" />
+    <meta property="og:title" content="BitShares (BTS) Blockchain Explorer" />
+    <meta
+      property="og:description"
+      content="BitSharesScan is a BitShares blockchain explorer: blocks, transactions, accounts, assets, witnesses, and the DEX."
+    />
+    <meta property="og:url" content="https://bitsharescan.deed.page/" />
+    <meta property="og:image" content="https://bitsharescan.deed.page/og-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="BitSharesScan" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="BitShares (BTS) Blockchain Explorer" />
+    <meta
+      name="twitter:description"
+      content="BitSharesScan is a BitShares blockchain explorer: blocks, transactions, accounts, assets, witnesses, and the DEX."
+    />
+    <meta name="twitter:image" content="https://bitsharescan.deed.page/og-card.png" />
+    <script>
+      /* Point absolute share tags at the host the page was opened on (deed.page or github.io). Crawlers that do not run JS keep the deed.page defaults above. */
+      (function () {
+        try {
+          var origin = location.origin
+          if (!/^https?:\/\//.test(origin)) return
+          var path = location.pathname.replace(/\/[^/]*$/, "/")
+          if (path.slice(-1) !== "/") path += "/"
+          var base = origin + path
+          var image = base + "og-card.png"
+          var set = function (sel, attr, value) {
+            var el = document.querySelector(sel)
+            if (el) el.setAttribute(attr, value)
+          }
+          set('link[rel="canonical"]', "href", base)
+          set('meta[property="og:url"]', "content", base)
+          set('meta[property="og:image"]', "content", image)
+          set('meta[name="twitter:image"]', "content", image)
+        } catch (e) {}
+      })()
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"

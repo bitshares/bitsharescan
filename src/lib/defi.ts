@@ -692,3 +692,80 @@ export function poolFeeYield(pool: Pool, window: PoolWindowStats, tvlBts: number
   }
   return { feeBts, apr: (feeBts / tvlBts) * (365 / window.days) }
 }
+
+/** All live HTLC objects (1.16.x), paged with list_htlcs. Redeemed and refunded HTLCs are deleted from state. */
+export async function fetchAllHtlcs(): Promise<Htlc[]> {
+  const out: Htlc[] = []
+  let start = "1.16.0"
+  for (let page = 0; page < 50; page += 1) {
+    const rows = (await db<Htlc[]>("list_htlcs", [start, 100])) ?? []
+    const fresh = out.length && rows[0]?.id === start ? rows.slice(1) : rows
+    out.push(...fresh)
+    if (rows.length < 100) break
+    const last = rows[rows.length - 1]!.id
+    start = last
+  }
+  await Promise.all([
+    resolveAccounts(out.flatMap((row) => [row.transfer?.from, row.transfer?.to])),
+    resolveAssets(out.map((row) => row.transfer?.asset_id)),
+  ])
+  return out
+}
+
+/** Highest object id an op type has created, from its newest operation_result in Elasticsearch. */
+async function newestCreatedId(type: number): Promise<number | null> {
+  if (!networkHasEs()) return null
+  try {
+    const data = await esSearch<{ operation_history?: { operation_result?: string } }>(allOpIndexes(), {
+      size: 1,
+      sort: [{ "block_data.block_time": "desc" }],
+      query: { term: { operation_type: type } },
+      _source: ["operation_history.operation_result"],
+    })
+    const raw = data.hits?.hits?.[0]?._source?.operation_history?.operation_result ?? ""
+    const match = /"1\.\d+\.(\d+)"/.exec(raw)
+    return match ? Number(match[1]) : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * All live withdraw permissions (1.12.x). There is no list API, so ids are read with get_objects up to the newest id
+ * withdraw_permission_create has returned (from Elasticsearch), or the first 2,000 ids when the index is unavailable.
+ */
+export async function fetchAllWithdrawPermissions(): Promise<WithdrawPermission[]> {
+  const newest = await newestCreatedId(25)
+  const last = newest != null ? newest + 20 : 2000
+  const ids = Array.from({ length: last + 1 }, (_, index) => `1.12.${index}`)
+  const out: WithdrawPermission[] = []
+  for (let i = 0; i < ids.length; i += 100) {
+    const rows = (await db<Array<WithdrawPermission | null>>("get_objects", [ids.slice(i, i + 100)])) ?? []
+    for (const row of rows) if (row?.id) out.push(row)
+  }
+  await Promise.all([
+    resolveAccounts(out.flatMap((row) => [row.withdraw_from_account, row.authorized_account])),
+    resolveAssets(out.map((row) => row.withdrawal_limit?.asset_id)),
+  ])
+  return out
+}
+
+/** All-time operation count per type from Elasticsearch, or null without an index. */
+export async function countOpsByType(types: number[]): Promise<Record<number, number> | null> {
+  if (!networkHasEs()) return null
+  try {
+    const data = await esSearch<unknown>(allOpIndexes(), {
+      size: 0,
+      query: { terms: { operation_type: types } },
+      aggs: { types: { terms: { field: "operation_type", size: types.length }, aggs: { ops: { cardinality: { field: "operation_id_num", precision_threshold: 40000 } } } } },
+    })
+    const out: Record<number, number> = {}
+    for (const type of types) out[type] = 0
+    // One document per account involved in an operation, so count distinct operation ids.
+    const buckets = (data.aggregations as unknown as { types?: { buckets?: Array<{ key: number; ops?: { value?: number } }> } } | undefined)?.types?.buckets ?? []
+    for (const bucket of buckets) out[Number(bucket.key)] = bucket.ops?.value ?? 0
+    return out
+  } catch {
+    return null
+  }
+}

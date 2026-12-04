@@ -12,6 +12,7 @@ import { invertNumber, useMarketInvert } from "../lib/marketInvert.ts"
 import type { NormalizedFill } from "../lib/history.ts"
 import type { OrderLevel } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
+import { PoolVsBook } from "../components/PoolVsBook.tsx"
 import { SettlementBadge, takeProfitOf, TakeProfitBadge, type TakeProfit } from "../components/OrderFlags.tsx"
 
 type BookRow = { price: number; amount: number; total: number; id?: string }
@@ -197,6 +198,7 @@ export default function MarketDetail() {
               </table>
             </Panel>
           </div>
+          <PoolVsBook leftId={leftId} rightId={flipped ? quoteId : baseId} left={left} right={right} bids={bids} asks={asks} priceDp={priceDp} />
         </div>
       ) : null}
     </div>

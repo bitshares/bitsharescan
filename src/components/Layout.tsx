@@ -15,6 +15,7 @@ import { Logo } from "./Logo.tsx"
 import { NowProvider, useTimeMode } from "./Now.tsx"
 import { localOffsetLabel, localTimeZoneName, setTimeMode } from "../lib/timePref.ts"
 import { NoticeBanner } from "./NoticeBanner.tsx"
+import { AlertRunner } from "./AlertRunner.tsx"
 import { ensureAccountRoleTags } from "../lib/labels.ts"
 import { SearchBar } from "./SearchBar.tsx"
 import { Button } from "./ui/button.tsx"
@@ -27,10 +28,12 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
     children: [
       { label: "Blocks", to: "/blocks" },
       { label: "Transactions", to: "/txs" },
+      { label: "Pending transactions", to: "/pending" },
       { label: "Accounts", to: "/accounts" },
       { label: "24h Large Transfers", to: "/large-transfers" },
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
+      { label: "Public key lookup", to: "/key" },
       { label: "Node tracker", to: "/nodetracker" },
       { label: "Watchlist", to: "/watchlist" },
     ],
@@ -50,6 +53,8 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Lending", to: "/lending" },
       { label: "Flash loans", to: "/flash" },
       { label: "Locking", to: "/locking" },
+      { label: "HTLCs", to: "/htlcs" },
+      { label: "Withdraw permissions", to: "/withdraw-permissions" },
     ],
   },
   {
@@ -400,6 +405,7 @@ export function Layout({ children }: { children: ReactNode }) {
 
   return (
     <NowProvider>
+      <AlertRunner />
       <div className="flex min-h-screen flex-col bg-page">
         <div
           className={cn("nav-progress-bar transition-opacity duration-150", isNavigating ? "opacity-100" : "opacity-0")}
@@ -588,6 +594,8 @@ export function Layout({ children }: { children: ReactNode }) {
             <FooterCol title={t("Explore")}>
               <FooterLink to="/blocks">{t("Blocks")}</FooterLink>
               <FooterLink to="/txs">{t("Transactions")}</FooterLink>
+              <FooterLink to="/pending">{t("Pending transactions")}</FooterLink>
+              <FooterLink to="/key">{t("Public key lookup")}</FooterLink>
               <FooterLink to="/accounts">{t("Accounts")}</FooterLink>
               <FooterLink to="/large-transfers">{t("24h Large Transfers")}</FooterLink>
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
@@ -602,6 +610,8 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/lending">{t("Lending")}</FooterLink>
               <FooterLink to="/flash">{t("Flash loans")}</FooterLink>
               <FooterLink to="/locking">{t("Locking")}</FooterLink>
+              <FooterLink to="/htlcs">{t("HTLCs")}</FooterLink>
+              <FooterLink to="/withdraw-permissions">{t("Withdraw permissions")}</FooterLink>
             </FooterCol>
             <FooterCol title={t("Governance")}>
               <FooterLink to="/witnesses">{t("Witnesses")}</FooterLink>

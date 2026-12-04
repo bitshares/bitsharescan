@@ -40,6 +40,10 @@ const load = {
   Workers: () => import("../pages/Workers.tsx"),
   WorkerDetail: () => import("../pages/WorkerDetail.tsx"),
   Proposals: () => import("../pages/Proposals.tsx"),
+  Pending: () => import("../pages/Pending.tsx"),
+  Htlcs: () => import("../pages/Htlcs.tsx"),
+  WithdrawPermissions: () => import("../pages/WithdrawPermissions.tsx"),
+  KeyLookup: () => import("../pages/KeyLookup.tsx"),
   ProposalDetail: () => import("../pages/ProposalDetail.tsx"),
 }
 
@@ -82,6 +86,10 @@ export const Workers = lazyPage(load.Workers)
 export const WorkerDetail = lazyPage(load.WorkerDetail)
 export const Proposals = lazyPage(load.Proposals)
 export const ProposalDetail = lazyPage(load.ProposalDetail)
+export const Pending = lazyPage(load.Pending)
+export const Htlcs = lazyPage(load.Htlcs)
+export const WithdrawPermissions = lazyPage(load.WithdrawPermissions)
+export const KeyLookup = lazyPage(load.KeyLookup)
 
 type Loader = () => Promise<{ default: ComponentType<object> }>
 
@@ -108,6 +116,10 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/export": load.ExportData,
   "/search": load.SearchPage,
   "/watchlist": load.Watchlist,
+  "/pending": load.Pending,
+  "/htlcs": load.Htlcs,
+  "/withdraw-permissions": load.WithdrawPermissions,
+  "/key": load.KeyLookup,
 }
 
 const DYNAMIC_ROUTES: Array<[RegExp, Loader]> = [
@@ -127,6 +139,7 @@ const DYNAMIC_ROUTES: Array<[RegExp, Loader]> = [
   [/^\/samet\/[^/]+$/, load.SametDetail],
   [/^\/ticket\/[^/]+$/, load.TicketDetail],
   [/^\/object\/[^/]+$/, load.ObjectPage],
+  [/^\/key\/[^/]+$/, load.KeyLookup],
 ]
 
 export function normalizeRoutePath(pathname: string): string {

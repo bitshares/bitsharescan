@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 import { CopyButton, Crumbs, Empty, Panel } from "../components/widgets.tsx"
+import { AlertSettingsPanel } from "../components/AlertSettings.tsx"
 import { fetchAccountCoreBalances, type AccountCoreBalance } from "../lib/chain.ts"
 import { formatRaw, shortHash } from "../lib/format.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -203,6 +204,7 @@ export default function WatchlistPage() {
       </div>
       {error ? <p className="mb-3 text-sm text-danger">{error}</p> : null}
       {message ? <p className="mb-3 text-sm text-success">{message}</p> : null}
+      <AlertSettingsPanel />
       {!rows.length ? (
         <Panel>
           <Empty title={t("No watched items yet")} body={t("Star accounts and assets to see them here. Notes are stored only in this browser.")} />

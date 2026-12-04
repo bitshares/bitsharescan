@@ -74,6 +74,11 @@ function AppShell() {
             <Route path="object/:id" element={<pages.ObjectPage />} />
             <Route path="search" element={<pages.SearchPage />} />
             <Route path="watchlist" element={<pages.Watchlist />} />
+            <Route path="pending" element={<pages.Pending />} />
+            <Route path="htlcs" element={<pages.Htlcs />} />
+            <Route path="withdraw-permissions" element={<pages.WithdrawPermissions />} />
+            <Route path="key" element={<pages.KeyLookup />} />
+            <Route path="key/:key" element={<pages.KeyLookup />} />
             <Route path="*" element={<pages.NotFound />} />
           </Routes>
         </Suspense>

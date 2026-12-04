@@ -284,7 +284,7 @@ export default function AccountPage() {
                   <AccountLink id={full.lifetime_referrer_name || full.account.lifetime_referrer} />
                 </InfoRow>
                 <InfoRow label={t("Memo key")}>
-                  <div className="flex min-w-0 items-start gap-1"><span className="min-w-0 flex-1 break-all font-mono text-xs leading-5 [overflow-wrap:anywhere]">{full.account.options.memo_key}</span><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
+                  <div className="flex min-w-0 items-start gap-1"><Link to={`/key/${encodeURIComponent(full.account.options.memo_key)}`} title={t("Public key lookup")} className="min-w-0 flex-1 break-all font-mono text-xs leading-5 hover:text-link hover:underline [overflow-wrap:anywhere]">{full.account.options.memo_key}</Link><span className="shrink-0"><CopyButton value={full.account.options.memo_key} /></span></div>
                 </InfoRow>
               </InfoCard>
             <InfoCard title={t("Activity")}>
@@ -693,7 +693,7 @@ function AuthorityCard({ title, authority }: { title: string; authority: Authori
         {authority.key_auths.map(([key, weight]) => (
           <li key={key} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
             <span className="inline-flex min-w-0 items-center gap-1 break-all font-mono text-xs">
-              {key}
+              <Link to={`/key/${encodeURIComponent(key)}`} className="hover:text-link hover:underline" title={t("Public key lookup")}>{key}</Link>
               <CopyButton value={key} />
             </span>
             <span className="shrink-0 text-muted">{t("weight {n}", { n: weight })}</span>

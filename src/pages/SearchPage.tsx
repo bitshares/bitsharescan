@@ -116,7 +116,10 @@ export default function SearchPage() {
         </Panel>
       ) : null}
       {showKeys && data?.keys.length ? (
-        <Panel title={t("Key references")}>
+        <Panel
+          title={t("Key references")}
+          extra={<Link to={`/key/${encodeURIComponent(q.trim())}`} className={`${linkClass} text-xs`}>{t("Show key roles")}</Link>}
+        >
           <ul className="divide-y divide-line">
             {data.keys.map((id) => (
               <li key={id} className="px-4 py-3 text-sm">

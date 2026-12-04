@@ -7,6 +7,7 @@ import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { WitnessMissedTrend, baselineSnapshot, missedSince, useMissedSnapshots } from "../components/WitnessMissed.tsx"
 import { RecentWitnessKeyChanges, WitnessSchedule, useLiveWitnessSchedule } from "../components/WitnessHistory.tsx"
 
 export default function Witnesses() {
@@ -15,6 +16,8 @@ export default function Witnesses() {
   const query = useQuery(() => fetchWitnesses(), [])
   const schedule = useLiveWitnessSchedule()
   const [activeOnly, setActiveOnly] = useState(true)
+  const snapshots = useMissedSnapshots()
+  const weekBase = baselineSnapshot(snapshots.data ?? [], 7)
   const rows = (query.data?.rows ?? [])
     .filter((row) => (activeOnly ? row.active : true))
     .map((row) => {
@@ -40,6 +43,7 @@ export default function Witnesses() {
         </div>
       </div>
       <WitnessSchedule query={schedule} />
+      {query.data ? <WitnessMissedTrend rows={query.data.rows} /> : null}
       <Panel>
         {query.loading && !query.data ? <LoadingBlock /> : null}
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
@@ -51,6 +55,7 @@ export default function Witnesses() {
                 <th className="px-4 py-2.5 font-medium">{t("Witness")}</th>
                 <th className="px-4 py-2.5 font-medium">{t("Vote tally")}</th>
                 <th className="px-4 py-2.5 font-medium">{t("Missed")}</th>
+                {weekBase ? <th className="px-4 py-2.5 font-medium" title={t("Missed since {date}", { date: weekBase.date })}>{t("Missed since {date}", { date: weekBase.date.slice(5) })}</th> : null}
                 <th className="px-4 py-2.5 font-medium">{t("Last block")}</th>
                 <th className="px-4 py-2.5 font-medium">{t("Signing key")}</th>
               </tr>
@@ -69,6 +74,14 @@ export default function Witnesses() {
                   </td>
                   <td className="px-4 py-3">{formatStake(row.votes)} {coreSymbol()}</td>
                   <td className="px-4 py-3">{formatInt(row.missed)}</td>
+                  {weekBase ? (
+                    <td className="px-4 py-3 tabular-nums">
+                      {(() => {
+                        const since = missedSince(weekBase, row)
+                        return since == null ? "—" : since > 0 ? <span className="text-danger">+{formatInt(since)}</span> : <span className="text-muted">0</span>
+                      })()}
+                    </td>
+                  ) : null}
                   <td className="px-4 py-3">
                     {row.lastBlock ? <Link className={linkClass} to={`/block/${row.lastBlock}`}>{formatInt(row.lastBlock)}</Link> : "—"}
                   </td>

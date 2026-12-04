@@ -1,5 +1,6 @@
 import { asBig, formatRaw } from "./format.ts"
 import { translate } from "./i18n.tsx"
+import { currentNetwork } from "./network.ts"
 import { db } from "./node.ts"
 
 export type Amount = {
@@ -36,6 +37,67 @@ export type AssetInfo = {
 const assetsById = new Map<string, AssetInfo>()
 const assetsBySymbol = new Map<string, AssetInfo>()
 const accountNames = new Map<string, string>()
+
+/*
+ * Account names never change and asset metadata changes rarely, so both are kept in localStorage between visits
+ * (per network). Names are kept indefinitely (up to MAX_NAMES), assets for ASSET_TTL so edited options refresh.
+ */
+const PERSIST_KEY = "bitscan.dir.v1"
+const MAX_NAMES = 8000
+const MAX_ASSETS = 3000
+const ASSET_TTL = 12 * 3600 * 1000
+const assetSeenAt = new Map<string, number>()
+let saveTimer: ReturnType<typeof setTimeout> | null = null
+
+function persistKey() {
+  try {
+    return `${PERSIST_KEY}.${currentNetwork()}`
+  } catch {
+    return PERSIST_KEY
+  }
+}
+
+function loadPersisted() {
+  try {
+    const raw = typeof localStorage === "undefined" ? null : localStorage.getItem(persistKey())
+    if (!raw) return
+    const data = JSON.parse(raw) as { names?: Array<[string, string]>; assets?: Array<[number, AssetInfo]> }
+    for (const [id, name] of data.names ?? []) {
+      if (/^1\.2\.\d+$/.test(id) && typeof name === "string" && name) {
+        accountNames.set(id, name)
+        accountNames.set(name, id)
+      }
+    }
+    const now = Date.now()
+    for (const [at, asset] of data.assets ?? []) {
+      if (now - at < ASSET_TTL && asset?.id && asset.symbol) {
+        assetsById.set(asset.id, asset)
+        assetsBySymbol.set(asset.symbol, asset)
+        assetSeenAt.set(asset.id, at)
+      }
+    }
+  } catch {
+    /* corrupt or unavailable storage: start empty */
+  }
+}
+
+function schedulePersist() {
+  if (saveTimer || typeof localStorage === "undefined") return
+  saveTimer = setTimeout(() => {
+    saveTimer = null
+    try {
+      const names: Array<[string, string]> = []
+      for (const [key, value] of accountNames) if (/^1\.2\.\d+$/.test(key)) names.push([key, value])
+      const assets: Array<[number, AssetInfo]> = []
+      for (const [id, asset] of assetsById) assets.push([assetSeenAt.get(id) ?? Date.now(), asset])
+      localStorage.setItem(persistKey(), JSON.stringify({ names: names.slice(-MAX_NAMES), assets: assets.slice(-MAX_ASSETS) }))
+    } catch {
+      /* quota: skip */
+    }
+  }, 2000)
+}
+
+loadPersisted()
 
 export function peekAsset(idOrSymbol: string | undefined | null): AssetInfo | undefined {
   if (!idOrSymbol) return undefined
@@ -76,6 +138,8 @@ function rememberAsset(row: AssetInfo | null | undefined) {
   }
   assetsById.set(asset.id, asset)
   assetsBySymbol.set(asset.symbol, asset)
+  assetSeenAt.set(asset.id, Date.now())
+  schedulePersist()
 }
 
 async function objectChunks<T>(ids: string[]): Promise<Array<T | null>> {
@@ -103,6 +167,7 @@ export async function resolveAccounts(ids: Array<string | undefined | null>): Pr
       accountNames.set(row.name, row.id)
     }
   })
+  if (rows.length) schedulePersist()
 }
 
 export async function resolveAssets(ids: Array<string | undefined | null>): Promise<void> {
