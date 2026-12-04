@@ -1566,6 +1566,8 @@ export const uk: Record<string, string> = {
   "{n} entries": "{n} записів",
   "Storage key": "Ключ запису",
   "Stored value": "Збережене значення",
+  "Last written in": "Останній запис",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "Транзакція, яка останньою записала це значення. Не обов'язково та, що вперше створила запис.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Усі проіндексовані операції з цим активом, спочатку нові, по {n} на сторінці. Перекази, ордери та виконання, випуск і спалення, котирування, примусове погашення, глобальне погашення, ставки забезпечення та їх виконання, виведення комісій, пули, флеш-позики та кредити.",
   "This is the oldest indexed operation for this asset.": "Це найраніша проіндексована операція для цього активу.",
   "Global settlement by issuer": "Глобальне погашення емітентом",

@@ -1566,6 +1566,8 @@ export const nl: Record<string, string> = {
   "{n} entries": "{n} items",
   "Storage key": "Sleutelnaam",
   "Stored value": "Opgeslagen waarde",
+  "Last written in": "Laatst geschreven",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "De transactie die deze waarde het laatst heeft geschreven. Dit hoeft niet de transactie te zijn die het item aanmaakte.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Alle geïndexeerde operaties die dit asset verplaatsen of wijzigen, nieuwste eerst, {n} per pagina. Overboekingen, orders en uitvoeringen, uitgifte en verbranding, prijsfeeds, gedwongen afwikkeling, globale afwikkeling, onderpandbiedingen en hun uitvoering, opname van vergoedingen, pools, flashleningen en krediet.",
   "This is the oldest indexed operation for this asset.": "Dit is de oudste geïndexeerde operatie voor dit asset.",
   "Global settlement by issuer": "Globale afwikkeling door uitgever",

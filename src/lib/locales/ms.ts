@@ -1566,6 +1566,8 @@ export const ms: Record<string, string> = {
   "{n} entries": "{n} entri",
   "Storage key": "Nama kunci",
   "Stored value": "Nilai disimpan",
+  "Last written in": "Ditulis terakhir",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "Transaksi yang terakhir menulis nilai ini. Mungkin bukan transaksi yang mula-mula mencipta entri ini.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Semua operasi terindeks yang melibatkan aset ini, terbaru dahulu, {n} setiap halaman. Termasuk pindahan, pesanan dan padanan, terbitan dan bakaran, suapan harga, penyelesaian paksa, penyelesaian global, bidaan cagaran dan pelaksanaannya, tuntutan yuran, kolam, pinjaman kilat dan kredit.",
   "This is the oldest indexed operation for this asset.": "Ini operasi terindeks terawal bagi aset ini.",
   "Global settlement by issuer": "Penyelesaian global oleh penerbit",

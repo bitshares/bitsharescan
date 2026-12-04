@@ -1566,6 +1566,8 @@ export const fa: Record<string, string> = {
   "{n} entries": "{n} مورد",
   "Storage key": "نام کلید",
   "Stored value": "مقدار ذخیره‌شده",
+  "Last written in": "آخرین نوشتن",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "آخرین تراکنشی که این مقدار را نوشته است. ممکن است همان تراکنشی نباشد که ورودی را برای اولین بار ایجاد کرده است.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "همه عملیات نمایه‌شده‌ای که این دارایی را جابه‌جا یا تغییر می‌دهند، از جدیدترین، {n} در هر صفحه. شامل انتقال، سفارش و اجرا، صدور و سوزاندن، قیمت‌دهی، تسویه اجباری، تسویه سراسری، پیشنهاد وثیقه و اجرای آن، برداشت کارمزد، استخر، وام فوری و اعتبار.",
   "This is the oldest indexed operation for this asset.": "این قدیمی‌ترین عملیات نمایه‌شده این دارایی است.",
   "Global settlement by issuer": "تسویه سراسری توسط صادرکننده",

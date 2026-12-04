@@ -1566,6 +1566,8 @@ export const vi: Record<string, string> = {
   "{n} entries": "{n} mục",
   "Storage key": "Tên khóa",
   "Stored value": "Giá trị lưu",
+  "Last written in": "Ghi lần cuối",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "Giao dịch ghi giá trị này gần nhất. Có thể không phải giao dịch đã tạo mục này lần đầu.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Tất cả thao tác đã lập chỉ mục liên quan đến tài sản này, mới nhất trước, {n} mỗi trang. Gồm chuyển khoản, lệnh và khớp lệnh, phát hành và đốt, giá cấp, thanh toán cưỡng bức, thanh toán toàn cục, đặt giá thế chấp và thực thi, nhận phí, pool, vay nhanh và tín dụng.",
   "This is the oldest indexed operation for this asset.": "Đây là thao tác được lập chỉ mục sớm nhất của tài sản này.",
   "Global settlement by issuer": "Thanh toán toàn cục bởi nhà phát hành",

@@ -1626,6 +1626,8 @@ export const zhTW: Record<string, string> = {
   "{n} entries": "{n} 筆",
   "Storage key": "鍵名",
   "Stored value": "儲存值",
+  "Last written in": "最後寫入",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "寫入目前這個值的最後一筆交易，不一定是最初建立這筆記錄的交易。",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "此資產所有已索引的相關操作，由新到舊，每頁 {n} 筆。包括轉帳、掛單與成交、發行與銷毀、餵價、強制清算、全域清算、抵押競價及其執行、手續費領取、流動池、閃電貸與借貸操作。",
   "This is the oldest indexed operation for this asset.": "這是此資產最早一筆已索引的操作。",
   "Global settlement by issuer": "發行方全域清算",

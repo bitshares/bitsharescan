@@ -1566,6 +1566,8 @@ export const es: Record<string, string> = {
   "{n} entries": "{n} entradas",
   "Storage key": "Nombre de clave",
   "Stored value": "Valor guardado",
+  "Last written in": "Última escritura",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "La transacción que escribió este valor por última vez. Puede no ser la que creó la entrada por primera vez.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Todas las operaciones indexadas que mueven o cambian este activo, de la más reciente a la más antigua, {n} por página. Incluye transferencias, órdenes y ejecuciones, emisión y quema, precios de feed, liquidación forzada, liquidación global, pujas de colateral y su ejecución, cobro de comisiones, pools, préstamos flash y crédito.",
   "This is the oldest indexed operation for this asset.": "Esta es la operación indexada más antigua de este activo.",
   "Global settlement by issuer": "Liquidación global por el emisor",

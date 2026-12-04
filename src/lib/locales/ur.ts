@@ -1566,6 +1566,8 @@ export const ur: Record<string, string> = {
   "{n} entries": "{n} اندراجات",
   "Storage key": "کلید کا نام",
   "Stored value": "محفوظ قدر",
+  "Last written in": "آخری تحریر",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "وہ ٹرانزیکشن جس نے یہ قدر آخری بار لکھی۔ ضروری نہیں کہ وہی ہو جس نے اندراج پہلی بار بنایا تھا۔",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "اس اثاثے کو منتقل یا تبدیل کرنے والے تمام انڈیکس شدہ آپریشنز، نئے پہلے، ہر صفحے پر {n}۔ ٹرانسفر، آرڈرز اور تکمیل، اجرا اور جلانا، فیڈز، جبری تصفیہ، عالمی تصفیہ، کولیٹرل بولیاں اور ان کا نفاذ، فیس کی وصولی، پول، فلیش لون اور کریڈٹ شامل ہیں۔",
   "This is the oldest indexed operation for this asset.": "یہ اس اثاثے کا سب سے پرانا انڈیکس شدہ آپریشن ہے۔",
   "Global settlement by issuer": "جاری کنندہ کا عالمی تصفیہ",

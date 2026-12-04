@@ -1626,6 +1626,8 @@ export const ko: Record<string, string> = {
   "{n} entries": "{n}개 항목",
   "Storage key": "키 이름",
   "Stored value": "저장 값",
+  "Last written in": "마지막 기록",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "이 값을 마지막으로 기록한 트랜잭션입니다. 항목을 처음 만든 트랜잭션이 아닐 수 있습니다.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "이 자산과 관련된 색인된 모든 작업, 최신순, 페이지당 {n}개. 전송, 주문과 체결, 발행과 소각, 피드, 강제 청산, 글로벌 청산, 담보 입찰과 실행, 수수료 청구, 풀, 플래시 론, 신용 작업을 포함합니다.",
   "This is the oldest indexed operation for this asset.": "이 자산의 가장 오래된 색인 작업입니다.",
   "Global settlement by issuer": "발행자 글로벌 청산",

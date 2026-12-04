@@ -1,4 +1,6 @@
 import { getNode } from "./node.ts"
+import { allOpIndexes, esSearch } from "./es.ts"
+import { networkHasEs } from "./network.ts"
 
 /** One key/value row kept by the custom_operations plugin (object space 7.0.x). */
 export type StorageRow = {
@@ -94,3 +96,129 @@ export function storageDisplayValue(value: unknown): { json: boolean; value: unk
   }
   return { json: value != null && typeof value === "object", value }
 }
+
+/** Reads fc::raw values from a custom_operation payload. Throws on any malformed or truncated input. */
+class RawReader {
+  private pos = 0
+  private readonly bytes: Uint8Array
+  constructor(bytes: Uint8Array) {
+    this.bytes = bytes
+  }
+  get done() {
+    return this.pos >= this.bytes.length
+  }
+  byte(): number {
+    if (this.pos >= this.bytes.length) throw new Error("truncated")
+    return this.bytes[this.pos++]!
+  }
+  /** fc::unsigned_int: 7 bits per byte, high bit means more follow. */
+  varint(): number {
+    let value = 0
+    for (let shift = 0; shift < 35; shift += 7) {
+      const b = this.byte()
+      value += (b & 0x7f) * 2 ** shift
+      if (!(b & 0x80)) return value
+    }
+    throw new Error("varint too long")
+  }
+  string(): string {
+    const length = this.varint()
+    if (this.pos + length > this.bytes.length) throw new Error("truncated")
+    const slice = this.bytes.subarray(this.pos, this.pos + length)
+    this.pos += length
+    return new TextDecoder("utf-8", { fatal: true }).decode(slice)
+  }
+}
+
+export type StorageWrite = { catalog: string; remove: boolean; keys: { key: string; value: string | null }[] }
+
+/**
+ * Decodes custom_operation.data (hex) as the plugin's custom_plugin_operation:
+ * variant tag 0 (account_storage_map), remove flag, catalog, then key/optional value pairs.
+ * Returns null when the data is not that format, so it never changes any storage row.
+ */
+export function decodeStorageOp(hex: unknown): StorageWrite | null {
+  if (typeof hex !== "string" || hex.length % 2 || !/^[0-9a-f]*$/i.test(hex)) return null
+  try {
+    const bytes = new Uint8Array(hex.length / 2)
+    for (let i = 0; i < bytes.length; i += 1) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16)
+    const reader = new RawReader(bytes)
+    if (reader.varint() !== 0) return null
+    const flag = reader.byte()
+    if (flag > 1) return null
+    const catalog = reader.string()
+    const count = reader.varint()
+    const keys: StorageWrite["keys"] = []
+    for (let i = 0; i < count; i += 1) {
+      const key = reader.string()
+      const present = reader.byte()
+      if (present > 1) return null
+      let value: string | null = null
+      if (present) {
+        value = reader.string()
+        JSON.parse(value) // the plugin stores values as JSON only
+      }
+      keys.push({ key, value })
+    }
+    if (!reader.done) return null
+    return { catalog, remove: flag === 1, keys }
+  } catch {
+    return null
+  }
+}
+
+const OPS_PAGE = 200
+const OPS_MAX_PAGES = 100
+
+const rowKey = (catalog: string, key: string) => `${catalog}\u0000${key}`
+
+type StorageOpDoc = {
+  operation_id_num?: number
+  operation_history?: { op_object?: { payer?: string; data?: unknown } }
+  block_data?: { trx_id?: string }
+}
+
+/**
+ * The transaction that last wrote each current storage row, as `catalog\0key` -> txid.
+ * Walks the account's custom operations (type 35) newest first. For a key, the first
+ * operation seen decides: a write gives its txid; a delete means no current write is
+ * known, so the key is left out. Only operations the account paid for count, because the
+ * payer owns the storage. A row that never matches is simply absent from the map.
+ */
+export async function fetchLastWrites(accountId: string, rows: StorageRow[]): Promise<Map<string, string>> {
+  const found = new Map<string, string>()
+  if (!rows.length || !networkHasEs()) return found
+  const wanted = new Set(rows.map((row) => rowKey(row.catalog, row.key)))
+  const settled = new Set<string>()
+  let after: unknown[] | null = null
+  for (let page = 0; page < OPS_MAX_PAGES && settled.size < wanted.size; page += 1) {
+    const data: Awaited<ReturnType<typeof esSearch<StorageOpDoc>>> = await esSearch<StorageOpDoc>(allOpIndexes(), {
+      size: OPS_PAGE,
+      track_total_hits: false,
+      sort: [{ operation_id_num: "desc" }],
+      query: { bool: { filter: [{ term: { "account_history.account": accountId } }, { term: { operation_type: 35 } }] } },
+      _source: ["operation_id_num", "operation_history.op_object.payer", "operation_history.op_object.data", "block_data.trx_id"],
+      ...(after ? { search_after: after } : {}),
+    })
+    const hits = data.hits?.hits ?? []
+    for (const hit of hits) {
+      const doc = hit._source
+      const op = doc?.operation_history?.op_object
+      if (!op || op.payer !== accountId) continue
+      const decoded = decodeStorageOp(op.data)
+      if (!decoded) continue
+      for (const { key } of decoded.keys) {
+        const id = rowKey(decoded.catalog, key)
+        if (!wanted.has(id) || settled.has(id)) continue
+        settled.add(id)
+        if (!decoded.remove && doc?.block_data?.trx_id) found.set(id, doc.block_data.trx_id)
+      }
+    }
+    if (hits.length < OPS_PAGE) break
+    after = hits[hits.length - 1]?.sort ?? null
+    if (!after) break
+  }
+  return found
+}
+
+export const storageRowKey = rowKey

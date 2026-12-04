@@ -1566,6 +1566,8 @@ export const he: Record<string, string> = {
   "{n} entries": "{n} רשומות",
   "Storage key": "שם מפתח",
   "Stored value": "ערך שמור",
+  "Last written in": "נכתב לאחרונה",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "העסקה שכתבה את הערך הזה לאחרונה. לא בהכרח העסקה שיצרה את הרשומה לראשונה.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "כל הפעולות המאונדקסות שמזיזות או משנות נכס זה, מהחדשה לישנה, {n} בכל עמוד. כולל העברות, פקודות ומילויים, הנפקה ושריפה, הזנות מחיר, סילוק כפוי, סילוק גלובלי, הצעות בטוחה וביצוען, משיכת עמלות, מאגרים, הלוואות בזק ואשראי.",
   "This is the oldest indexed operation for this asset.": "זו הפעולה המאונדקסת המוקדמת ביותר של נכס זה.",
   "Global settlement by issuer": "סילוק גלובלי על ידי המנפיק",

@@ -1626,6 +1626,8 @@ export const ja: Record<string, string> = {
   "{n} entries": "{n} 件",
   "Storage key": "キー名",
   "Stored value": "保存値",
+  "Last written in": "最終書き込み",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "この値を最後に書き込んだトランザクション。エントリを最初に作成したものとは限りません。",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "この資産に関わる索引済みの全操作（新しい順、1 ページ {n} 件）。送金、注文と約定、発行と焼却、フィード、強制決済、グローバル決済、担保入札とその執行、手数料の受け取り、プール、フラッシュローン、クレジット操作を含みます。",
   "This is the oldest indexed operation for this asset.": "これはこの資産の最も古い索引済み操作です。",
   "Global settlement by issuer": "発行者によるグローバル決済",

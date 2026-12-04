@@ -1566,6 +1566,8 @@ export const bn: Record<string, string> = {
   "{n} entries": "{n}টি এন্ট্রি",
   "Storage key": "কী-এর নাম",
   "Stored value": "সংরক্ষিত মান",
+  "Last written in": "সর্বশেষ লেখা",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "যে লেনদেন এই মানটি সর্বশেষ লিখেছে। এটিই যে এন্ট্রিটি প্রথম তৈরি করেছিল, তা নাও হতে পারে।",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "এই অ্যাসেট স্থানান্তর বা পরিবর্তন করা সব ইনডেক্সকৃত অপারেশন, নতুনগুলো আগে, প্রতি পৃষ্ঠায় {n}টি। ট্রান্সফার, অর্ডার ও পূরণ, ইস্যু ও বার্ন, ফিড, বাধ্যতামূলক নিষ্পত্তি, বৈশ্বিক নিষ্পত্তি, জামানত বিড ও তার কার্যকরণ, ফি দাবি, পুল, ফ্ল্যাশ লোন ও ক্রেডিট অন্তর্ভুক্ত।",
   "This is the oldest indexed operation for this asset.": "এটি এই অ্যাসেটের সবচেয়ে পুরোনো ইনডেক্সকৃত অপারেশন।",
   "Global settlement by issuer": "ইস্যুকারীর বৈশ্বিক নিষ্পত্তি",

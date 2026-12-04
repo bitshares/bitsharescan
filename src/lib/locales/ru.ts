@@ -1626,6 +1626,8 @@ export const ru: Record<string, string> = {
   "{n} entries": "{n} записей",
   "Storage key": "Ключ записи",
   "Stored value": "Сохранённое значение",
+  "Last written in": "Последняя запись",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "Транзакция, которая последней записала это значение. Это не обязательно та, что впервые создала запись.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Все проиндексированные операции с этим активом, сначала новые, по {n} на странице. Переводы, ордера и исполнения, выпуск и сжигание, котировки, принудительное погашение, глобальное погашение, ставки обеспечения и их исполнение, вывод комиссий, пулы, флэш-займы и кредиты.",
   "This is the oldest indexed operation for this asset.": "Это самая ранняя проиндексированная операция для этого актива.",
   "Global settlement by issuer": "Глобальное погашение эмитентом",

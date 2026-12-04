@@ -1566,6 +1566,8 @@ export const tr: Record<string, string> = {
   "{n} entries": "{n} kayıt",
   "Storage key": "Anahtar adı",
   "Stored value": "Saklanan değer",
+  "Last written in": "Son yazma",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "Bu değeri en son yazan işlem. Kaydı ilk oluşturan işlem olmayabilir.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "Bu varlığı hareket ettiren veya değiştiren dizinlenmiş tüm işlemler, en yeniden eskiye, sayfa başına {n}. Transferler, emirler ve eşleşmeler, ihraç ve yakma, fiyat beslemeleri, zorunlu uzlaşma, küresel uzlaşma, teminat teklifleri ve yürütülmesi, ücret tahsilatı, havuz, flash kredi ve kredi işlemleri.",
   "This is the oldest indexed operation for this asset.": "Bu, bu varlık için dizinlenmiş en eski işlemdir.",
   "Global settlement by issuer": "İhraççı tarafından küresel uzlaşma",

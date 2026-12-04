@@ -1,5 +1,5 @@
-import { AssetLink, Empty, ErrorBox, JsonTree, LoadingBlock } from "./widgets.tsx"
-import { fetchAccountStorage, storageDisplayValue, type StorageRow } from "../lib/storage.ts"
+import { AssetLink, Empty, ErrorBox, JsonTree, LoadingBlock, TxLink } from "./widgets.tsx"
+import { fetchAccountStorage, fetchLastWrites, storageDisplayValue, storageRowKey, type StorageRow } from "../lib/storage.ts"
 import { resolveAssets } from "../lib/directory.ts"
 import { formatInt } from "../lib/format.ts"
 import { useQuery } from "../hooks/useQuery.ts"
@@ -61,6 +61,10 @@ export function AccountStorage({ accountId }: { accountId: string }) {
     return data
   }, [accountId])
   const data = query.data
+  const rowIds = data?.rows.map((row) => row.id).join(",") ?? ""
+  const writes = useQuery(async () => ({ sig: rowIds, map: data?.rows.length ? await fetchLastWrites(accountId, data.rows) : new Map<string, string>() }), [accountId, rowIds])
+  // The query state lags one render behind a change of rows; only trust a result made for these rows.
+  const lastWrites = writes.data?.sig === rowIds ? writes.data.map : null
   return (
     <div data-account-storage="">
       <p className="border-b border-line px-4 py-3 text-xs text-muted">
@@ -79,12 +83,13 @@ export function AccountStorage({ accountId }: { accountId: string }) {
             <span className="text-xs font-normal text-muted">{t("{n} entries", { n: formatInt(group.rows.length) })}</span>
           </h3>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-start text-sm">
+            <table className="w-full min-w-[820px] text-start text-sm">
               <thead className="text-[11px] uppercase tracking-wide text-muted">
                 <tr>
                   <th className="w-28 px-4 py-2 font-medium">{t("Object")}</th>
                   <th className="w-56 px-4 py-2 font-medium">{t("Storage key")}</th>
                   <th className="px-4 py-2 font-medium">{t("Stored value")}</th>
+                  <th className="w-44 px-4 py-2 font-medium" title={t("The transaction that last wrote this value. It may not be the one that first created the entry.")}>{t("Last written in")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line align-top">
@@ -93,6 +98,15 @@ export function AccountStorage({ accountId }: { accountId: string }) {
                     <td className="px-4 py-2.5 font-mono text-xs text-muted">{row.id}</td>
                     <td className="break-all px-4 py-2.5 font-mono text-xs">{row.key}</td>
                     <td className="px-4 py-2.5"><StorageValue row={row} /></td>
+                    <td className="px-4 py-2.5">
+                      {!lastWrites && !writes.error ? (
+                        <span className="text-muted">…</span>
+                      ) : lastWrites?.get(storageRowKey(row.catalog, row.key)) ? (
+                        <TxLink id={lastWrites.get(storageRowKey(row.catalog, row.key))} />
+                      ) : (
+                        <span className="text-muted" data-last-write="none">—</span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>

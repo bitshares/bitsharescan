@@ -1566,6 +1566,8 @@ export const ar: Record<string, string> = {
   "{n} entries": "{n} إدخالات",
   "Storage key": "اسم المفتاح",
   "Stored value": "القيمة المخزنة",
+  "Last written in": "آخر كتابة",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "آخر معاملة كتبت هذه القيمة. وقد لا تكون المعاملة التي أنشأت الإدخال أول مرة.",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "كل العمليات المفهرسة التي تنقل هذا الأصل أو تغيّره، الأحدث أولاً، {n} في كل صفحة. تشمل التحويلات والأوامر والتنفيذات والإصدار والحرق وأسعار التغذية والتسوية القسرية والتسوية العالمية وعروض الضمان وتنفيذها وتحصيل الرسوم والمجمعات والقروض السريعة والائتمان.",
   "This is the oldest indexed operation for this asset.": "هذه أقدم عملية مفهرسة لهذا الأصل.",
   "Global settlement by issuer": "تسوية عالمية من المُصدِر",

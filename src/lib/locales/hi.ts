@@ -1566,6 +1566,8 @@ export const hi: Record<string, string> = {
   "{n} entries": "{n} प्रविष्टियाँ",
   "Storage key": "कुंजी का नाम",
   "Stored value": "सहेजा गया मान",
+  "Last written in": "अंतिम लेखन",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "वह लेन-देन जिसने इस मान को आख़िरी बार लिखा। यह ज़रूरी नहीं कि वही हो जिसने प्रविष्टि पहली बार बनाई थी।",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "इस एसेट को स्थानांतरित या बदलने वाले सभी इंडेक्स किए गए ऑपरेशन, नए पहले, प्रति पृष्ठ {n}। ट्रांसफर, ऑर्डर और फ़िल, जारी करना और बर्न, फ़ीड, जबरन निपटान, वैश्विक निपटान, कोलैटरल बोलियाँ और उनका निष्पादन, शुल्क दावा, पूल, फ़्लैश लोन और क्रेडिट शामिल हैं।",
   "This is the oldest indexed operation for this asset.": "यह इस एसेट का सबसे पुराना इंडेक्स किया गया ऑपरेशन है।",
   "Global settlement by issuer": "जारीकर्ता द्वारा वैश्विक निपटान",

@@ -1566,6 +1566,8 @@ export const th: Record<string, string> = {
   "{n} entries": "{n} รายการ",
   "Storage key": "ชื่อคีย์",
   "Stored value": "ค่าที่บันทึก",
+  "Last written in": "เขียนล่าสุด",
+  "The transaction that last wrote this value. It may not be the one that first created the entry.": "ธุรกรรมที่เขียนค่านี้ล่าสุด อาจไม่ใช่ธุรกรรมที่สร้างรายการนี้ครั้งแรก",
   "All indexed operations that move or change this asset, newest first, {n} per page. Includes transfers, orders and fills, issue and reserve, feeds, force settlement, global settlement, collateral bids and their execution, fee claims, pool, flash-loan and credit operations.": "การดำเนินการที่จัดทำดัชนีทั้งหมดที่โอนหรือเปลี่ยนแปลงสินทรัพย์นี้ ใหม่สุดก่อน หน้าละ {n} รายการ รวมการโอน คำสั่งและการจับคู่ การออกและการเผา ฟีดราคา การชำระบังคับ การชำระทั้งระบบ การเสนอหลักประกันและการดำเนินการ การเบิกค่าธรรมเนียม พูล เงินกู้แฟลช และสินเชื่อ",
   "This is the oldest indexed operation for this asset.": "นี่คือการดำเนินการที่จัดทำดัชนีเก่าที่สุดของสินทรัพย์นี้",
   "Global settlement by issuer": "ผู้ออกชำระทั้งระบบ",
