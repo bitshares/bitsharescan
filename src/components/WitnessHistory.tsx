@@ -1,10 +1,10 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { AccountLink, CopyButton, Empty, ErrorBox, LoadingBlock, Pager, Panel } from "./widgets.tsx"
 import { ChangeHead, DiffLine } from "./ChangeHistory.tsx"
-import { fetchRecentWitnessKeyChanges, fetchWitnessKeyHistory, fetchWitnessSchedule, type WitnessKeyChange } from "../lib/changes.ts"
+import { fetchRecentWitnessKeyChanges, fetchWitnessKeyHistory, fetchWitnessSchedule, type WitnessKeyChange, type WitnessScheduleData } from "../lib/changes.ts"
 import { formatInt, shortHash } from "../lib/format.ts"
-import { linkClass } from "../lib/utils.ts"
+import { cleanError, linkClass } from "../lib/utils.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
@@ -18,10 +18,67 @@ function Key({ value }: { value?: string }) {
   )
 }
 
+/** Poll the witness schedule while this page is visible; skip the loading skeleton on later ticks. */
+export function useLiveWitnessSchedule() {
+  const [data, setData] = useState<WitnessScheduleData | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [attempt, setAttempt] = useState(0)
+  const dataRef = useRef<WitnessScheduleData | null>(null)
+
+  useEffect(() => {
+    let stop = false
+    let timer = 0
+    let generation = 0
+    const clear = () => {
+      if (timer) {
+        window.clearTimeout(timer)
+        timer = 0
+      }
+    }
+    const scheduleNext = () => {
+      clear()
+      if (stop || document.hidden) return
+      timer = window.setTimeout(() => void tick(), 3000)
+    }
+    const tick = async () => {
+      if (stop || document.hidden) return
+      const id = ++generation
+      try {
+        const next = await fetchWitnessSchedule(dataRef.current)
+        if (stop || id !== generation) return
+        dataRef.current = next
+        setData(next)
+        setError(null)
+      } catch (err) {
+        if (!stop && id === generation) setError(cleanError(err))
+      } finally {
+        if (!stop) setLoading(false)
+        scheduleNext()
+      }
+    }
+    const onVisibility = () => {
+      if (document.hidden) {
+        clear()
+        return
+      }
+      void tick()
+    }
+    document.addEventListener("visibilitychange", onVisibility)
+    void tick()
+    return () => {
+      stop = true
+      clear()
+      document.removeEventListener("visibilitychange", onVisibility)
+    }
+  }, [attempt])
+
+  return { data, error, loading, reload: () => setAttempt((value) => value + 1) }
+}
+
 /** This round's production order from the witness schedule object 2.12.0. */
-export function WitnessSchedule() {
+export function WitnessSchedule({ query }: { query: ReturnType<typeof useLiveWitnessSchedule> }) {
   const { t } = useI18n()
-  const query = useQuery(() => fetchWitnessSchedule(), [])
   const order = query.data?.order ?? []
   return (
     <Panel title={t("Production order this round")} className="mb-4">

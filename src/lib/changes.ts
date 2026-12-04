@@ -553,16 +553,26 @@ export async function fetchIssuedAssets(accountId: string): Promise<{ rows: Issu
   }
 }
 
+export type WitnessScheduleData = {
+  order: Array<{ id: string; account: string }>
+  current: string
+  headBlock: number
+}
+
 /** Witness schedule object 2.12.0: this round's block production order. */
-export async function fetchWitnessSchedule(): Promise<{ order: Array<{ id: string; account: string }>; current: string }> {
+export async function fetchWitnessSchedule(previous?: WitnessScheduleData | null): Promise<WitnessScheduleData> {
   const [rows, dynamic] = await Promise.all([
     db<Array<{ current_shuffled_witnesses?: string[] } | null>>("get_objects", [["2.12.0"]]),
-    db<Array<{ current_witness?: string } | null>>("get_objects", [["2.1.0"]]),
+    db<Array<{ current_witness?: string; head_block_number?: number } | null>>("get_objects", [["2.1.0"]]),
   ])
   const ids = rows?.[0]?.current_shuffled_witnesses ?? []
+  const current = dynamic?.[0]?.current_witness ?? ""
+  const headBlock = Number(dynamic?.[0]?.head_block_number ?? 0)
+  const sameOrder = !!previous && previous.order.length === ids.length && previous.order.every((row, index) => row.id === ids[index])
+  if (sameOrder && previous) return { order: previous.order, current, headBlock }
   const witnesses = ids.length ? (await db<Array<{ id: string; witness_account?: string } | null>>("get_objects", [ids])) ?? [] : []
   const accountOf = new Map(witnesses.filter((row): row is { id: string; witness_account?: string } => !!row?.id).map((row) => [row.id, row.witness_account ?? ""]))
   await resolveAccounts([...accountOf.values()]).catch(() => undefined)
-  return { order: ids.map((id) => ({ id, account: accountOf.get(id) ?? "" })), current: dynamic?.[0]?.current_witness ?? "" }
+  return { order: ids.map((id) => ({ id, account: accountOf.get(id) ?? "" })), current, headBlock }
 }
 

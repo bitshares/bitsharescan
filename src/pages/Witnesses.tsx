@@ -7,14 +7,23 @@ import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
-import { RecentWitnessKeyChanges, WitnessSchedule } from "../components/WitnessHistory.tsx"
+import { RecentWitnessKeyChanges, WitnessSchedule, useLiveWitnessSchedule } from "../components/WitnessHistory.tsx"
 
 export default function Witnesses() {
   const { t } = useI18n()
   useTitle("Witnesses")
   const query = useQuery(() => fetchWitnesses(), [])
+  const schedule = useLiveWitnessSchedule()
   const [activeOnly, setActiveOnly] = useState(true)
-  const rows = (query.data?.rows ?? []).filter((row) => (activeOnly ? row.active : true))
+  const rows = (query.data?.rows ?? [])
+    .filter((row) => (activeOnly ? row.active : true))
+    .map((row) => {
+      const head = schedule.data?.headBlock ?? 0
+      if (schedule.data && row.id === schedule.data.current && head > row.lastBlock) {
+        return { ...row, lastBlock: head }
+      }
+      return row
+    })
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Witnesses" }]} />
@@ -30,9 +39,9 @@ export default function Witnesses() {
           <button type="button" className={`rounded-md px-3 py-1.5 ${!activeOnly ? "bg-link text-white" : "text-muted"}`} onClick={() => setActiveOnly(false)}>{t("All")}</button>
         </div>
       </div>
-      <WitnessSchedule />
+      <WitnessSchedule query={schedule} />
       <Panel>
-        {query.loading ? <LoadingBlock /> : null}
+        {query.loading && !query.data ? <LoadingBlock /> : null}
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[760px] text-start text-sm">
