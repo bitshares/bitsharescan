@@ -1541,4 +1541,11 @@ export const vi: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "Không có TVL nên không có lợi suất: pool này không có tuyến BTS để định giá.",
   "by": "bởi",
   "24 hours": "24 giờ",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Tất cả số dư BTS chưa nhận",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Mọi đối tượng số dư BTS (1.15.x) trong ảnh chụp, từ lớn đến nhỏ; số tiền bằng nhau thì xếp theo id đối tượng. Các lần nhận sau thời điểm chụp không được phản ánh. Mở đối tượng để xem trạng thái trực tiếp.",
+  "Object": "Đối tượng",
+  "Amount (BTS)": "Số lượng (BTS)",
+  "Rows {from}–{to} of {total}": "Dòng {from}–{to} trên {total}",
+  "The unclaimed balance list is only available on mainnet.": "Danh sách số dư chưa nhận chỉ có trên mainnet.",
 }

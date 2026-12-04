@@ -1601,4 +1601,11 @@ export const zh: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "没有 TVL 就没有收益率：这个池子没有 BTS 路径可以估值。",
   "by": "由",
   "24 hours": "24 小时",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "全部未领取 BTS 余额",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "快照里的每一个 BTS 余额对象（1.15.x），按金额从大到小排列；金额相同的按对象 id 排序。快照时间之后发生的领取不会反映在这里。打开对象可看到实时状态。",
+  "Object": "对象",
+  "Amount (BTS)": "数量（BTS）",
+  "Rows {from}–{to} of {total}": "第 {from}–{to} 行，共 {total} 行",
+  "The unclaimed balance list is only available on mainnet.": "未领取余额列表仅在主网可用。",
 }

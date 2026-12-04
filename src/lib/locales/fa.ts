@@ -1541,4 +1541,11 @@ export const fa: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "بدون TVL بازدهی نیست: این استخر مسیر BTS برای قیمت‌گذاری ندارد.",
   "by": "توسط",
   "24 hours": "24 ساعت",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "همه موجودی‌های BTS مطالبه‌نشده",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "همه اشیای موجودی BTS (1.15.x) در عکس لحظه‌ای، از بزرگ به کوچک؛ مبلغ‌های برابر بر اساس شناسه شیء مرتب می‌شوند. دریافت‌های پس از زمان عکس لحظه‌ای منعکس نمی‌شوند. برای وضعیت زنده یک شیء را باز کنید.",
+  "Object": "شیء",
+  "Amount (BTS)": "مقدار (BTS)",
+  "Rows {from}–{to} of {total}": "ردیف {from}–{to} از {total}",
+  "The unclaimed balance list is only available on mainnet.": "فهرست موجودی‌های مطالبه‌نشده فقط روی شبکه اصلی در دسترس است.",
 }

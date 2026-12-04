@@ -34,6 +34,7 @@ const load = {
   Watchlist: () => import("../pages/Watchlist.tsx"),
   TicketDetail: () => import("../pages/TicketDetail.tsx"),
   Transactions: () => import("../pages/Transactions.tsx"),
+  UnclaimedBalancesList: () => import("../pages/UnclaimedBalancesList.tsx"),
   TxDetail: () => import("../pages/TxDetail.tsx"),
   Witnesses: () => import("../pages/Witnesses.tsx"),
   Workers: () => import("../pages/Workers.tsx"),
@@ -68,6 +69,7 @@ export const SametDetail = lazyPage(load.SametDetail)
 export const Network = lazyPage(load.Network)
 export const NodeTracker = lazyPage(load.NodeTracker)
 export const NotFound = lazyPage(load.NotFound)
+export const UnclaimedBalancesList = lazyPage(load.UnclaimedBalancesList)
 export const ObjectPage = lazyPage(load.ObjectPage)
 export const OpDetail = lazyPage(load.OpDetail)
 export const SearchPage = lazyPage(load.SearchPage)
@@ -102,6 +104,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/workers": load.Workers,
   "/proposals": load.Proposals,
   "/network": load.Network,
+  "/unclaimed-balances": load.UnclaimedBalancesList,
   "/export": load.ExportData,
   "/search": load.SearchPage,
   "/watchlist": load.Watchlist,

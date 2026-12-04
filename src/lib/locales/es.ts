@@ -1541,4 +1541,11 @@ export const es: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "Sin TVL no hay rendimiento: este pool no tiene ruta a BTS para valorarlo.",
   "by": "por",
   "24 hours": "24 horas",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Todos los saldos de BTS sin reclamar",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Todos los objetos de saldo de BTS (1.15.x) de la instantánea, del mayor al menor; los importes iguales se ordenan por id de objeto. Las reclamaciones posteriores a la hora de la instantánea no se reflejan. Abre un objeto para ver su estado en vivo.",
+  "Object": "Objeto",
+  "Amount (BTS)": "Cantidad (BTS)",
+  "Rows {from}–{to} of {total}": "Filas {from}–{to} de {total}",
+  "The unclaimed balance list is only available on mainnet.": "La lista de saldos sin reclamar solo está disponible en mainnet.",
 }

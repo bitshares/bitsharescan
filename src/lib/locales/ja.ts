@@ -1601,4 +1601,11 @@ export const ja: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "TVL がないため利回りは出せません。このプールには価格を求める BTS ルートがありません。",
   "by": "実行者",
   "24 hours": "24 時間",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "すべての未請求 BTS 残高",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "スナップショットにあるすべての BTS 残高オブジェクト（1.15.x）を金額の大きい順に並べています。同額の場合はオブジェクト id 順です。スナップショット時刻より後の請求は反映されません。最新の状態はオブジェクトを開いて確認してください。",
+  "Object": "オブジェクト",
+  "Amount (BTS)": "数量（BTS）",
+  "Rows {from}–{to} of {total}": "{total} 行中 {from}–{to} 行目",
+  "The unclaimed balance list is only available on mainnet.": "未請求残高の一覧はメインネットでのみ利用できます。",
 }

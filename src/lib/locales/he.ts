@@ -1541,4 +1541,11 @@ export const he: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "בלי TVL אין תשואה: לבריכה זו אין מסלול ל-BTS לתמחור.",
   "by": "על ידי",
   "24 hours": "24 שעות",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "כל יתרות ה-BTS שלא נתבעו",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "כל אובייקט יתרת BTS (1.15.x) בתצלום המצב, מהגדול לקטן; סכומים שווים לפי מזהה האובייקט. תביעות שאחרי זמן התצלום אינן משתקפות. פתחו אובייקט כדי לראות את מצבו החי.",
+  "Object": "אובייקט",
+  "Amount (BTS)": "כמות (BTS)",
+  "Rows {from}–{to} of {total}": "שורות {from}–{to} מתוך {total}",
+  "The unclaimed balance list is only available on mainnet.": "רשימת היתרות שלא נתבעו זמינה רק ברשת הראשית.",
 }

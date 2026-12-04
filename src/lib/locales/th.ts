@@ -1541,4 +1541,11 @@ export const th: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "ไม่มี TVL จึงไม่มีผลตอบแทน: พูลนี้ไม่มีเส้นทาง BTS ไว้ตีมูลค่า",
   "by": "โดย",
   "24 hours": "24 ชั่วโมง",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "ยอด BTS ที่ยังไม่เคลมทั้งหมด",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "ออบเจกต์ยอดคงเหลือ BTS (1.15.x) ทุกชิ้นในสแนปช็อต เรียงจากมากไปน้อย ถ้าจำนวนเท่ากันเรียงตาม id ของออบเจกต์ การเคลมหลังเวลาสแนปช็อตจะไม่แสดงที่นี่ เปิดออบเจกต์เพื่อดูสถานะสด",
+  "Object": "ออบเจกต์",
+  "Amount (BTS)": "จำนวน (BTS)",
+  "Rows {from}–{to} of {total}": "แถว {from}–{to} จาก {total}",
+  "The unclaimed balance list is only available on mainnet.": "รายการยอดที่ยังไม่เคลมใช้ได้เฉพาะเมนเน็ต",
 }

@@ -1541,4 +1541,11 @@ export const bn: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "TVL ছাড়া ইয়িল্ড নেই: এই পুলের মূল্য নির্ধারণের জন্য BTS রুট নেই।",
   "by": "দ্বারা",
   "24 hours": "24 ঘণ্টা",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "সব দাবি না করা BTS ব্যালেন্স",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "স্ন্যাপশটের প্রতিটি BTS ব্যালেন্স অবজেক্ট (1.15.x), বড় থেকে ছোট ক্রমে; সমান পরিমাণ হলে অবজেক্ট id অনুযায়ী। স্ন্যাপশটের সময়ের পরের দাবি এখানে প্রতিফলিত হয় না। লাইভ অবস্থা দেখতে অবজেক্ট খুলুন।",
+  "Object": "অবজেক্ট",
+  "Amount (BTS)": "পরিমাণ (BTS)",
+  "Rows {from}–{to} of {total}": "{total}-এর মধ্যে সারি {from}–{to}",
+  "The unclaimed balance list is only available on mainnet.": "দাবি না করা ব্যালেন্সের তালিকা শুধু মেইননেটে পাওয়া যায়।",
 }

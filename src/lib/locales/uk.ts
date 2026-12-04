@@ -1541,4 +1541,11 @@ export const uk: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "Без TVL дохідності немає: у цього пулу нема маршруту в BTS для оцінки.",
   "by": "ким",
   "24 hours": "24 години",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Усі незатребувані баланси BTS",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Усі об'єкти балансу BTS (1.15.x) зі знімка, від більшого до меншого; за однакових сум — за id об'єкта. Отримання після часу знімка не враховано. Відкрийте об'єкт, щоб побачити його актуальний стан.",
+  "Object": "Об'єкт",
+  "Amount (BTS)": "Кількість (BTS)",
+  "Rows {from}–{to} of {total}": "Рядки {from}–{to} з {total}",
+  "The unclaimed balance list is only available on mainnet.": "Список незатребуваних балансів доступний лише в основній мережі.",
 }

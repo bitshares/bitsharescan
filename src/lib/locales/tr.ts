@@ -1541,4 +1541,11 @@ export const tr: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "TVL olmadan getiri yok: bu havuzun fiyatlandırmak için BTS rotası yok.",
   "by": "yapan",
   "24 hours": "24 saat",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Talep edilmemiş tüm BTS bakiyeleri",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Anlık görüntüdeki her BTS bakiye nesnesi (1.15.x), büyükten küçüğe; eşit tutarlar nesne kimliğine göre sıralanır. Anlık görüntü zamanından sonraki talepler yansıtılmaz. Canlı durum için bir nesneyi açın.",
+  "Object": "Nesne",
+  "Amount (BTS)": "Miktar (BTS)",
+  "Rows {from}–{to} of {total}": "{total} satırdan {from}–{to}",
+  "The unclaimed balance list is only available on mainnet.": "Talep edilmemiş bakiye listesi yalnızca ana ağda kullanılabilir.",
 }

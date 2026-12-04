@@ -93,7 +93,10 @@ export function UnclaimedBalances() {
               </ul>
             </div>
             <div className="min-w-0 border-t border-line lg:border-t-0">
-              <h3 className="px-4 pb-2 pt-3 text-sm font-semibold">{t("Largest unclaimed BTS balances")}</h3>
+              <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-3">
+                <h3 className="text-sm font-semibold">{t("Largest unclaimed BTS balances")}</h3>
+                <Link to="/unclaimed-balances" className={`${linkClass} shrink-0 text-xs`}>{t("View all")}</Link>
+              </div>
               <ol className="divide-y divide-line">
                 {data.top.slice(0, TOP_SHOWN).map((row, index) => (
                   <li key={row.id} className="flex min-w-0 items-center gap-3 px-4 py-1.5 text-xs">

@@ -1541,4 +1541,11 @@ export const id: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "Tanpa TVL tidak ada imbal hasil: pool ini tidak punya rute BTS untuk menghitung harga.",
   "by": "oleh",
   "24 hours": "24 jam",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Semua saldo BTS belum diklaim",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Setiap objek saldo BTS (1.15.x) dalam snapshot, dari terbesar; jumlah yang sama diurutkan menurut id objek. Klaim setelah waktu snapshot tidak tercermin. Buka objek untuk melihat status langsungnya.",
+  "Object": "Objek",
+  "Amount (BTS)": "Jumlah (BTS)",
+  "Rows {from}–{to} of {total}": "Baris {from}–{to} dari {total}",
+  "The unclaimed balance list is only available on mainnet.": "Daftar saldo belum diklaim hanya tersedia di mainnet.",
 }

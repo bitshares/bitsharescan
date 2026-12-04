@@ -1541,4 +1541,11 @@ export const ar: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "لا عائد بدون TVL: ليس لهذا المجمّع مسار إلى BTS لتسعيره.",
   "by": "بواسطة",
   "24 hours": "24 ساعة",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "جميع أرصدة BTS غير المطالَب بها",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "كل كائن رصيد BTS (1.15.x) في اللقطة، من الأكبر إلى الأصغر؛ وعند تساوي المبلغ يُرتَّب حسب معرّف الكائن. المطالبات التي تمت بعد وقت اللقطة غير منعكسة. افتح كائنًا لترى حالته الحية.",
+  "Object": "الكائن",
+  "Amount (BTS)": "الكمية (BTS)",
+  "Rows {from}–{to} of {total}": "الصفوف {from}–{to} من {total}",
+  "The unclaimed balance list is only available on mainnet.": "قائمة الأرصدة غير المطالَب بها متاحة على الشبكة الرئيسية فقط.",
 }

@@ -1601,4 +1601,11 @@ export const ko: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "TVL이 없어 수익률을 계산할 수 없습니다. 이 풀에는 가격을 매길 BTS 경로가 없습니다.",
   "by": "실행자",
   "24 hours": "24시간",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "전체 미청구 BTS 잔액",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "스냅샷에 있는 모든 BTS 잔액 객체(1.15.x)를 금액이 큰 순서로 보여 줍니다. 금액이 같으면 객체 id 순입니다. 스냅샷 시각 이후의 청구는 반영되지 않습니다. 실시간 상태는 객체를 열어 확인하세요.",
+  "Object": "객체",
+  "Amount (BTS)": "수량(BTS)",
+  "Rows {from}–{to} of {total}": "{total}행 중 {from}–{to}행",
+  "The unclaimed balance list is only available on mainnet.": "미청구 잔액 목록은 메인넷에서만 사용할 수 있습니다.",
 }

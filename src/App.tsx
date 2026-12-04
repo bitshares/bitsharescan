@@ -57,6 +57,7 @@ function AppShell() {
             <Route path="proposals" element={<pages.Proposals />} />
             <Route path="proposal/:id" element={<pages.ProposalDetail />} />
             <Route path="network" element={<pages.Network />} />
+            <Route path="unclaimed-balances" element={<pages.UnclaimedBalancesList />} />
             <Route path="nodetracker" element={<pages.NodeTracker />} />
             <Route path="markets" element={<pages.Markets />} />
             <Route path="market/:asset" element={<pages.MarketOverview />} />

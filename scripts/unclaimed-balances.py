@@ -4,7 +4,8 @@
 The node has no "list all balance objects" call, so this reads 1.15.0 upward in batches of
 1,000 with get_objects until a long run of empty batches past the highest id seen.
 Too heavy for the browser (about 110k objects), so the site loads this static file.
-Writes public/data/unclaimed-balances.json.
+Writes public/data/unclaimed-balances.json (summary and top 100) and, from the same scan,
+public/data/unclaimed-bts-ranking.json (every BTS balance object, for the "view all" page).
 
 Usage: python3 scripts/unclaimed-balances.py [node_url]
 """
@@ -15,6 +16,7 @@ NODE = sys.argv[1] if len(sys.argv) > 1 else "https://api.bts.mobi/ws"
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "data", "unclaimed-balances.json")
 BATCH = 1000
 EMPTY_BATCHES_TO_STOP = 20   # 20,000 ids past the last hit with nothing found
+OUT_RANKING = os.path.join(os.path.dirname(__file__), "..", "public", "data", "unclaimed-bts-ranking.json")
 TOP = 100
 EPOCH = "1970-01-01T00:00:00"
 
@@ -65,7 +67,7 @@ def main():
         slot["count"] += 1
         slot["amount"] += int(x["balance"]["amount"])
     core_rows = [x for x in rows if x["balance"]["asset_id"] == "1.3.0"]
-    core_rows.sort(key=lambda x: -int(x["balance"]["amount"]))
+    core_rows.sort(key=lambda x: (-int(x["balance"]["amount"]), int(x["id"].split(".")[2])))
     buckets = [(0, 1), (1, 100), (100, 1_000), (1_000, 10_000), (10_000, 100_000), (100_000, 1_000_000), (1_000_000, None)]
     dist = []
     for lo, hi in buckets:
@@ -103,12 +105,34 @@ def main():
             for x in core_rows[:TOP]
         ],
     }
+    # Compact full ranking: rows are [id without "1.15.", owner address, raw amount (BTS, precision 5),
+    # flags (1 = has vesting policy, 2 = partly claimed), last claim time (only when flag 2)].
+    ranking_rows = []
+    for x in core_rows:
+        claimed = x.get("last_claim_date", EPOCH) != EPOCH
+        flags = (1 if x.get("vesting_policy") else 0) | (2 if claimed else 0)
+        row = [int(x["id"].split(".")[2]), x["owner"], int(x["balance"]["amount"]), flags]
+        if claimed:
+            row.append(x["last_claim_date"])
+        ranking_rows.append(row)
+    ranking = {
+        "generatedAt": out["generatedAt"],
+        "headBlock": out["headBlock"],
+        "asset": "1.3.0",
+        "precision": 5,
+        "count": len(ranking_rows),
+        "rows": ranking_rows,
+    }
+    with open(OUT_RANKING, "w") as f:
+        json.dump(ranking, f, ensure_ascii=False, separators=(",", ":"))
+        f.write("\n")
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, "w") as f:
         json.dump(out, f, separators=(",", ":"))
         f.write("\n")
     print(json.dumps({k: out[k] for k in ("generatedAt", "finishedAt", "headBlock", "scannedTo", "maxId", "objects", "core", "vesting", "partlyClaimed")}, indent=1))
     print("top:", out["top"][0])
+    print("ranking rows:", len(ranking_rows), "first:", ranking_rows[0])
 
 
 if __name__ == "__main__":

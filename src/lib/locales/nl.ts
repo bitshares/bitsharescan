@@ -1541,4 +1541,11 @@ export const nl: Record<string, string> = {
   "No yield without a TVL: this pool has no BTS route to price it.": "Zonder TVL geen rendement: deze pool heeft geen BTS-route om te prijzen.",
   "by": "door",
   "24 hours": "24 uur",
+  // Full unclaimed BTS ranking page
+  "All unclaimed BTS balances": "Alle niet-opgeëiste BTS-saldi",
+  "Every BTS balance object (1.15.x) in the snapshot, largest first; equal amounts are ordered by object id. Claims made after the snapshot time are not reflected. Open an object for its live state.": "Elk BTS-saldo-object (1.15.x) in de momentopname, van groot naar klein; bij gelijke bedragen op object-id. Claims na het tijdstip van de momentopname zijn niet verwerkt. Open een object voor de live status.",
+  "Object": "Object",
+  "Amount (BTS)": "Hoeveelheid (BTS)",
+  "Rows {from}–{to} of {total}": "Rijen {from}–{to} van {total}",
+  "The unclaimed balance list is only available on mainnet.": "De lijst met niet-opgeëiste saldi is alleen beschikbaar op mainnet.",
 }
