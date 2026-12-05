@@ -40,6 +40,7 @@ function AppShell() {
             <Route path="charts/:id" element={<pages.ChartDetail />} />
             <Route path="large-transfers" element={<pages.LargeTransfers />} />
             <Route path="accounts" element={<pages.Accounts />} />
+            <Route path="referrals" element={<pages.Referrals />} />
             <Route path="blocks" element={<pages.Blocks />} />
             <Route path="block/:num" element={<pages.BlockDetail />} />
             <Route path="txs" element={<pages.Transactions />} />
@@ -83,6 +84,7 @@ function AppShell() {
             <Route path="settlements" element={<pages.Settlements />} />
             <Route path="feeds" element={<pages.FeedHealth />} />
             <Route path="open-interest" element={<pages.OpenInterest />} />
+            <Route path="margin-activity" element={<pages.MarginActivity />} />
             <Route path="issuer-income" element={<pages.IssuerIncome />} />
             <Route path="votes" element={<pages.VoteConcentration />} />
             <Route path="storage" element={<pages.StorageCatalogs />} />

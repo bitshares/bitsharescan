@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, accountCellClass, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchAccountsOverview, type AccountRank } from "../lib/activity.ts"
 import { accountLabel } from "../lib/directory.ts"
@@ -8,6 +8,7 @@ import { networkNotice } from "../lib/charts.ts"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { linkClass } from "../lib/utils.ts"
 
 const TOP_OPTIONS = [10, 25, 50]
 
@@ -79,6 +80,11 @@ export default function Accounts() {
         <Stat label={t("New accounts (24h)")} value={data && !missingIndex ? formatInt(data.new24h) : "—"} hint={t("Account create operations")} />
         <Stat label={t("Lifetime members")} value={data?.lifetimeMembers != null ? formatInt(data.lifetimeMembers) : "—"} />
       </div>
+      <p className="mt-3 text-sm text-muted">
+        <Link to="/referrals" className={linkClass}>{t("Referral leaderboard")}</Link>
+        {" · "}
+        {t("Lifetime members and the accounts that referred or registered the most accounts. Counts come from the current account index.")}
+      </p>
       {query.loading && !data ? <div className="mt-4"><LoadingBlock lines={8} /></div> : null}
       {data ? (
         <>

@@ -11,6 +11,7 @@ const load = {
   Charts: () => import("../pages/Charts.tsx"),
   LargeTransfers: () => import("../pages/LargeTransfers.tsx"),
   Accounts: () => import("../pages/Accounts.tsx"),
+  Referrals: () => import("../pages/Referrals.tsx"),
   Committee: () => import("../pages/Committee.tsx"),
   Confidential: () => import("../pages/Confidential.tsx"),
   Lending: () => import("../pages/Lending.tsx"),
@@ -49,6 +50,7 @@ const load = {
   Settlements: () => import("../pages/Settlements.tsx"),
   FeedHealth: () => import("../pages/FeedHealth.tsx"),
   OpenInterest: () => import("../pages/OpenInterest.tsx"),
+  MarginActivity: () => import("../pages/MarginActivity.tsx"),
   IssuerIncome: () => import("../pages/IssuerIncome.tsx"),
   VoteConcentration: () => import("../pages/VoteConcentration.tsx"),
   StorageCatalogs: () => import("../pages/StorageCatalogs.tsx"),
@@ -63,6 +65,7 @@ export const ChartDetail = lazyPage(load.ChartDetail)
 export const Charts = lazyPage(load.Charts)
 export const LargeTransfers = lazyPage(load.LargeTransfers)
 export const Accounts = lazyPage(load.Accounts)
+export const Referrals = lazyPage(load.Referrals)
 export const Committee = lazyPage(load.Committee)
 export const Confidential = lazyPage(load.Confidential)
 export const Lending = lazyPage(load.Lending)
@@ -101,6 +104,7 @@ export const CustomAuthorities = lazyPage(load.CustomAuthorities)
 export const Settlements = lazyPage(load.Settlements)
 export const FeedHealth = lazyPage(load.FeedHealth)
 export const OpenInterest = lazyPage(load.OpenInterest)
+export const MarginActivity = lazyPage(load.MarginActivity)
 export const IssuerIncome = lazyPage(load.IssuerIncome)
 export const VoteConcentration = lazyPage(load.VoteConcentration)
 export const StorageCatalogs = lazyPage(load.StorageCatalogs)
@@ -114,6 +118,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/charts": load.Charts,
   "/large-transfers": load.LargeTransfers,
   "/accounts": load.Accounts,
+  "/referrals": load.Referrals,
   "/nodetracker": load.NodeTracker,
   "/assets": load.Assets,
   "/markets": load.Markets,
@@ -138,6 +143,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/settlements": load.Settlements,
   "/feeds": load.FeedHealth,
   "/open-interest": load.OpenInterest,
+  "/margin-activity": load.MarginActivity,
   "/issuer-income": load.IssuerIncome,
   "/votes": load.VoteConcentration,
   "/storage": load.StorageCatalogs,
