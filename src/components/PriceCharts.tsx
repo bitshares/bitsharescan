@@ -61,7 +61,7 @@ export function BandChart({ points, unit }: { points: BandPoint[]; unit: string 
   const lo = Math.min(...points.map((p) => (Number.isFinite(p.low) ? p.low : p.value)))
   const hi = Math.max(...points.map((p) => (Number.isFinite(p.high) ? p.high : p.value)))
   const cushion = hi === lo ? Math.abs(hi) * 0.05 || 1 : (hi - lo) * 0.08
-  const min = lo - cushion
+  const min = lo >= 0 ? Math.max(0, lo - cushion) : lo - cushion
   const max = hi + cushion
   const x = (index: number) => pad.l + (points.length === 1 ? innerW / 2 : (index / (points.length - 1)) * innerW)
   const y = (value: number) => pad.t + innerH - ((value - min) / (max - min)) * innerH
@@ -105,6 +105,140 @@ export function BandChart({ points, unit }: { points: BandPoint[]; unit: string 
         {hover != null ? <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + innerH} stroke="var(--color-muted)" strokeDasharray="3 3" /> : null}
         {hover != null ? <circle cx={x(hover)} cy={y(points[hover]!.value)} r="3.5" fill="var(--color-link)" /> : null}
       </svg>
+    </div>
+  )
+}
+
+
+export type OverlayLine = {
+  id: string
+  label: string
+  color: string
+  points: Array<{ time: string; value: number }>
+}
+
+/** Settlement median band plus optional CER / DEX lines on the same price axis. Missing overlay values are omitted, not drawn as zero. */
+export function OverlayBandChart({
+  points,
+  unit,
+  overlays = [],
+}: {
+  points: BandPoint[]
+  unit: string
+  overlays?: OverlayLine[]
+}) {
+  const { t } = useI18n()
+  const formatTime = useFormatTime()
+  const { host, width } = useWidth()
+  const [hover, setHover] = useState<number | null>(null)
+  const times = [...new Set([...points.map((p) => p.time), ...overlays.flatMap((row) => row.points.map((p) => p.time))])].sort()
+  if (!times.length) return <p className="px-4 py-8 text-center text-sm text-muted">{t("No chart data")}</p>
+  const band = new Map(points.map((p) => [p.time, p]))
+  const lines = overlays.map((row) => ({ ...row, map: new Map(row.points.map((p) => [p.time, p.value])) }))
+  const values: number[] = []
+  for (const p of points) {
+    if (Number.isFinite(p.value)) values.push(p.value)
+    if (Number.isFinite(p.low)) values.push(p.low)
+    if (Number.isFinite(p.high)) values.push(p.high)
+  }
+  for (const row of lines) for (const value of row.map.values()) if (Number.isFinite(value)) values.push(value)
+  if (!values.length) return <p className="px-4 py-8 text-center text-sm text-muted">{t("No chart data")}</p>
+  const height = 240
+  const pad = { l: 64, r: 16, t: 12, b: 28 }
+  const innerW = width - pad.l - pad.r
+  const innerH = height - pad.t - pad.b
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const cushion = hi === lo ? Math.abs(hi) * 0.05 || 1 : (hi - lo) * 0.08
+  const min = lo >= 0 ? Math.max(0, lo - cushion) : lo - cushion
+  const max = hi + cushion
+  const x = (index: number) => pad.l + (times.length === 1 ? innerW / 2 : (index / (times.length - 1)) * innerW)
+  const y = (value: number) => pad.t + innerH - ((value - min) / (max - min)) * innerH
+  const xTicks = [0, 0.33, 0.66, 1].map((f) => Math.round(f * (times.length - 1)))
+  const hoverTime = hover == null ? times[times.length - 1]! : times[hover]!
+  const shown = band.get(hoverTime)
+  function linePath(map: Map<string, number>) {
+    const parts: string[] = []
+    times.forEach((time, index) => {
+      const value = map.get(time)
+      if (value == null || !Number.isFinite(value)) return
+      parts.push(`${parts.length ? "L" : "M"}${x(index).toFixed(1)},${y(value).toFixed(1)}`)
+    })
+    return parts.join(" ")
+  }
+  const medianPath = linePath(new Map(points.filter((p) => Number.isFinite(p.value)).map((p) => [p.time, p.value])))
+  const bandPath = (() => {
+    const highs = times.map((time, index) => {
+      const p = band.get(time)
+      return p && Number.isFinite(p.high) ? `${x(index).toFixed(1)},${y(p.high).toFixed(1)}` : null
+    })
+    const lows = times.map((time, index) => {
+      const p = band.get(time)
+      return p && Number.isFinite(p.low) ? `${x(index).toFixed(1)},${y(p.low).toFixed(1)}` : null
+    })
+    const top = highs.filter((item): item is string => !!item)
+    const bottom = lows.filter((item): item is string => !!item).reverse()
+    if (top.length < 2 || bottom.length < 2) return ""
+    return `M${top.join(" L")} L${bottom.join(" L")} Z`
+  })()
+  return (
+    <div ref={host}>
+      <Caption>
+        {formatTime(hoverTime)}
+        {shown ? ` · ${t("Median")} ${formatPrice(shown.value)} ${unit} · ${t("Low")} ${formatPrice(shown.low)} · ${t("High")} ${formatPrice(shown.high)}` : ""}
+        {shown?.count != null ? ` · ${t("{n} feeds", { n: shown.count.toLocaleString(localeTag()) })}` : ""}
+        {lines.map((row) => {
+          const value = row.map.get(hoverTime)
+          return value == null ? ` · ${t(row.label)} —` : ` · ${t(row.label)} ${formatPrice(value)}`
+        }).join("")}
+      </Caption>
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-60 w-full"
+        role="img"
+        aria-label={t("Feed vs DEX")}
+        onMouseMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect()
+          const px = ((event.clientX - rect.left) / rect.width) * width
+          setHover(Math.max(0, Math.min(times.length - 1, Math.round(((px - pad.l) / innerW) * (times.length - 1)))))
+        }}
+        onMouseLeave={() => setHover(null)}
+      >
+        {niceTicks(min, max).map((tick) => (
+          <g key={tick}>
+            <line x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} stroke="var(--color-line)" />
+            <text x={pad.l - 6} y={y(tick) + 4} fontSize="11" textAnchor="end" fill="var(--color-muted)">{formatPrice(tick)}</text>
+          </g>
+        ))}
+        {[...new Set(xTicks)].map((index) => (
+          <text key={index} x={x(index)} y={height - 8} fontSize="11" textAnchor="middle" fill="var(--color-muted)">{axisLabel(formatTime(times[index]!))}</text>
+        ))}
+        {bandPath ? <path d={bandPath} fill="var(--color-link)" fillOpacity="0.12" stroke="none" /> : null}
+        {medianPath ? <path d={medianPath} fill="none" stroke="var(--color-link)" strokeWidth="2" strokeLinejoin="round" /> : null}
+        {lines.map((row) => {
+          const d = linePath(row.map)
+          return d ? <path key={row.id} d={d} fill="none" stroke={row.color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /> : null
+        })}
+        {hover != null ? <line x1={x(hover)} x2={x(hover)} y1={pad.t} y2={pad.t + innerH} stroke="var(--color-muted)" strokeDasharray="3 3" /> : null}
+        {hover != null && shown ? <circle cx={x(hover)} cy={y(shown.value)} r="3.5" fill="var(--color-link)" /> : null}
+        {hover != null ? lines.map((row) => {
+          const value = row.map.get(hoverTime)
+          return value == null ? null : <circle key={row.id} cx={x(hover)} cy={y(value)} r="3" fill={row.color} />
+        }) : null}
+      </svg>
+      <div className="flex flex-wrap items-center gap-3 px-4 pb-3 text-xs text-ink">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full" style={{ background: "var(--color-link)" }} />
+          {t("Settlement (median)")}
+        </span>
+        {overlays.map((row) => (
+          <span key={row.id} className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: row.color }} />
+            {t(row.label)}
+          </span>
+        ))}
+        <span className="text-muted">{unit}</span>
+      </div>
     </div>
   )
 }
