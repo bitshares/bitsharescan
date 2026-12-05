@@ -65,6 +65,14 @@ export default function Charts() {
             <div className="text-sm font-medium text-ink">{t("Margin activity")}</div>
             <p className="mt-1 text-sm text-muted">{t("Daily borrow and repay activity from call order updates. A positive debt change is a borrow; a negative change is a repay. Updates that only change collateral are counted separately.")}</p>
           </Link>
+          <Link to="/flows" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("Exchange flows")}</div>
+            <p className="mt-1 text-sm text-muted">{t("BTS sent to and from labelled exchange wallets: inflow, outflow and net over 24 hours, 7 days and 30 days, plus a daily net chart.")}</p>
+          </Link>
+          <Link to="/supply" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("BTS supply composition")}</div>
+            <p className="mt-1 text-sm text-muted">{t("Where is BTS? Liquid balances, open orders, tickets, smartcoin collateral, DeFi and unclaimed genesis balances against the current supply.")}</p>
+          </Link>
           <Link to="/op-activity" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
             <div className="text-sm font-medium text-ink">{t("Operation activity")}</div>
             <p className="mt-1 text-sm text-muted">{t("Daily vesting withdrawals, limit order updates, proposals, asset burns, and a price feed publisher leaderboard.")}</p>

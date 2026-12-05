@@ -43,6 +43,11 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "bit2020bts", id: "1.2.1698075", tags: [exchange("ZB")] },
   { name: "aex-bts-withdrawal-wallet", id: "1.2.454190", tags: [exchange("AEX")] },
   { name: "polo-wallet-03", id: "1.2.1830666", tags: [exchange("Poloniex")] },
+  // Evidence (checked 2026-12-06 against ES + node): same registrar (onboarding.bitshares.foundation) and referrer
+  // (bitshares-services) as polo-wallet-03, account id 1.2.1834073 created three weeks later (2024-07-05); it only ever
+  // sends BTS to polo-wallet-03 (2 BTS test transfer 2024-07-18, then 5,760,000 BTS on 2024-12-05) and was funded in bulk
+  // by Gate's hot wallet with memos on 2024-07-30. Only 30 operations in its history, none other than those transfers.
+  { name: "polo-2024-abcd", id: "1.2.1834073", tags: [exchange("Poloniex")] },
   { name: "mxccom", id: "1.2.1720172", tags: [exchange("MEXC")] },
   { name: "binance-bts-1", id: "1.2.463816", tags: [exchange("Binance")] },
   { name: "binance-bitshares-tss1", id: "1.2.1819140", tags: [exchange("Binance")] },
@@ -62,6 +67,16 @@ const staticByKey = new Map<string, AccountTag[]>()
 for (const entry of STATIC_ENTRIES) {
   staticByKey.set(entry.name, entry.tags)
   staticByKey.set(entry.id, entry.tags)
+}
+
+/** Every curated exchange account, for balance and flow boards. */
+export function exchangeAccounts(): Array<{ name: string; id: string; venue: string }> {
+  const out: Array<{ name: string; id: string; venue: string }> = []
+  for (const entry of STATIC_ENTRIES) {
+    const tag = entry.tags.find((item) => item.kind === "exchange")
+    if (tag) out.push({ name: entry.name, id: entry.id, venue: tag.detail ?? tag.label })
+  }
+  return out
 }
 
 export function knownAccountsMatching(prefix: string): Array<{ name: string; id: string }> {

@@ -17,6 +17,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { AssetChangeHistory } from "../components/ChangeHistory.tsx"
 import { AssetOps, SettlementTimeline } from "../components/AssetHistory.tsx"
 import { AssetActivity } from "../components/AssetActivity.tsx"
+import { HolderConcentration } from "../components/HolderConcentration.tsx"
 
 const PAGE_SIZE = 25
 const BSRM = ["Global settlement", "No settlement", "Individual settlement to fund", "Individual settlement to order"]
@@ -113,7 +114,7 @@ export default function AssetDetail() {
             </div>
             {tab === "transfers" ? <AssetOps key={asset.id} assetId={asset.id} /> : null}
             {tab === "activity" ? <AssetActivity key={asset.id} assetId={asset.id} /> : null}
-            {tab === "holders" ? <Holders assetPrecision={asset.precision} supply={data.dynamic.current_supply ?? 0} page={page} holders={holders} onPage={(next) => {
+            {tab === "holders" ? <Holders assetId={asset.id} symbol={asset.symbol} assetPrecision={asset.precision} supply={data.dynamic.current_supply ?? 0} page={page} holders={holders} onPage={(next) => {
               const copy = new URLSearchParams(params)
               copy.set("page", String(next))
               copy.set("tab", "holders")
@@ -199,7 +200,9 @@ function MarketList({ data, detailed }: { data: AssetPageData; detailed?: boolea
   )
 }
 
-function Holders({ assetPrecision, supply, page, holders, onPage }: {
+function Holders({ assetId, symbol, assetPrecision, supply, page, holders, onPage }: {
+  assetId: string
+  symbol: string
   assetPrecision: number
   supply: string | number
   page: number
@@ -209,6 +212,7 @@ function Holders({ assetPrecision, supply, page, holders, onPage }: {
   const { t } = useI18n()
   return (
     <>
+      <HolderConcentration assetId={assetId} symbol={symbol} precision={assetPrecision} supply={supply} />
       {holders.loading && !holders.data ? <LoadingBlock /> : null}
       {holders.error ? <div className="p-4"><ErrorBox message={holders.error} onRetry={holders.reload} /></div> : null}
       <div className="overflow-x-auto">
@@ -218,7 +222,7 @@ function Holders({ assetPrecision, supply, page, holders, onPage }: {
               <th className="px-4 py-2.5 font-medium">#</th>
               <th className="px-4 py-2.5 font-medium">{t("Account")}</th>
               <th className="px-4 py-2.5 font-medium">{t("Balance")}</th>
-              <th className="px-4 py-2.5 font-medium">{t("Share")}</th>
+              <th className="px-4 py-2.5 font-medium">{t("Share of supply")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">

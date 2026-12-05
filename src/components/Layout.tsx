@@ -33,6 +33,8 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Referral leaderboard", to: "/referrals" },
       { label: "Rankings", to: "/rankings" },
       { label: "24h Large Transfers", to: "/large-transfers" },
+      { label: "Exchange flows", to: "/flows" },
+      { label: "BTS supply composition", to: "/supply" },
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
       { label: "Public key lookup", to: "/key" },
@@ -629,6 +631,8 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/referrals">{t("Referral leaderboard")}</FooterLink>
               <FooterLink to="/rankings">{t("Rankings")}</FooterLink>
               <FooterLink to="/large-transfers">{t("24h Large Transfers")}</FooterLink>
+              <FooterLink to="/flows">{t("Exchange flows")}</FooterLink>
+              <FooterLink to="/supply">{t("BTS supply composition")}</FooterLink>
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
               <FooterLink to="/charts">{t("Charts")}</FooterLink>
               <FooterLink to="/watchlist">{t("Watchlist")}</FooterLink>

@@ -55,6 +55,8 @@ const load = {
   MarginActivity: () => import("../pages/MarginActivity.tsx"),
   OpenOrders: () => import("../pages/OpenOrders.tsx"),
   Rankings: () => import("../pages/Rankings.tsx"),
+  Flows: () => import("../pages/Flows.tsx"),
+  SupplyComposition: () => import("../pages/SupplyComposition.tsx"),
   OpActivity: () => import("../pages/OpActivity.tsx"),
   IssuerIncome: () => import("../pages/IssuerIncome.tsx"),
   VoteConcentration: () => import("../pages/VoteConcentration.tsx"),
@@ -114,6 +116,8 @@ export const OpenInterest = lazyPage(load.OpenInterest)
 export const MarginActivity = lazyPage(load.MarginActivity)
 export const OpenOrders = lazyPage(load.OpenOrders)
 export const Rankings = lazyPage(load.Rankings)
+export const Flows = lazyPage(load.Flows)
+export const SupplyComposition = lazyPage(load.SupplyComposition)
 export const OpActivity = lazyPage(load.OpActivity)
 export const IssuerIncome = lazyPage(load.IssuerIncome)
 export const VoteConcentration = lazyPage(load.VoteConcentration)
@@ -158,6 +162,8 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/margin-activity": load.MarginActivity,
   "/orders": load.OpenOrders,
   "/rankings": load.Rankings,
+  "/flows": load.Flows,
+  "/supply": load.SupplyComposition,
   "/op-activity": load.OpActivity,
   "/issuer-income": load.IssuerIncome,
   "/votes": load.VoteConcentration,
