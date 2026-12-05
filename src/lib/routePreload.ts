@@ -52,6 +52,8 @@ const load = {
   FeedHealth: () => import("../pages/FeedHealth.tsx"),
   OpenInterest: () => import("../pages/OpenInterest.tsx"),
   MarginActivity: () => import("../pages/MarginActivity.tsx"),
+  OpenOrders: () => import("../pages/OpenOrders.tsx"),
+  Rankings: () => import("../pages/Rankings.tsx"),
   IssuerIncome: () => import("../pages/IssuerIncome.tsx"),
   VoteConcentration: () => import("../pages/VoteConcentration.tsx"),
   StorageCatalogs: () => import("../pages/StorageCatalogs.tsx"),
@@ -107,6 +109,8 @@ export const Settlements = lazyPage(load.Settlements)
 export const FeedHealth = lazyPage(load.FeedHealth)
 export const OpenInterest = lazyPage(load.OpenInterest)
 export const MarginActivity = lazyPage(load.MarginActivity)
+export const OpenOrders = lazyPage(load.OpenOrders)
+export const Rankings = lazyPage(load.Rankings)
 export const IssuerIncome = lazyPage(load.IssuerIncome)
 export const VoteConcentration = lazyPage(load.VoteConcentration)
 export const StorageCatalogs = lazyPage(load.StorageCatalogs)
@@ -147,6 +151,8 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/feeds": load.FeedHealth,
   "/open-interest": load.OpenInterest,
   "/margin-activity": load.MarginActivity,
+  "/orders": load.OpenOrders,
+  "/rankings": load.Rankings,
   "/issuer-income": load.IssuerIncome,
   "/votes": load.VoteConcentration,
   "/storage": load.StorageCatalogs,
