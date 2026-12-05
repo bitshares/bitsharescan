@@ -3,7 +3,7 @@ import { AccountLink, Crumbs, ErrorBox, LineChart, LoadingBlock, Panel } from ".
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
 import { CANDLE_BUCKETS, fetchCandles, fetchFills, fetchMarketCandles, fetchOrderBook, fetchTicker, type CandleBucket } from "../lib/chain.ts"
 import { CandleChart, Segmented, type Candle } from "../components/PriceCharts.tsx"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { peekAsset } from "../lib/directory.ts"
 import { columnFractionDigits, formatFixed, priceFractionDigits, toFloat } from "../lib/format.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -14,6 +14,10 @@ import type { OrderLevel } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
 import { PoolVsBook } from "../components/PoolVsBook.tsx"
 import { SettlementBadge, takeProfitOf, TakeProfitBadge, type TakeProfit } from "../components/OrderFlags.tsx"
+import { fetchDepth } from "../lib/depth.ts"
+import { DepthChart } from "../components/DepthChart.tsx"
+import { LiveBadge } from "../components/LiveBadge.tsx"
+import { watchMarket, type LiveStatus } from "../lib/live.ts"
 
 type BookRow = { price: number; amount: number; total: number; id?: string }
 
@@ -57,14 +61,15 @@ export default function MarketDetail() {
   const { t } = useI18n()
   useTitle(`${quoteSymbol}/${baseSymbol}`)
   const query = useQuery(async () => {
-    const [ticker, book, fills, candles] = await Promise.all([
+    const [ticker, book, fills, candles, depth] = await Promise.all([
       fetchTicker(baseSymbol, quoteSymbol),
       fetchOrderBook(baseSymbol, quoteSymbol, 18),
       fetchFills(baseSymbol, quoteSymbol, 20),
       fetchCandles(baseSymbol, quoteSymbol).catch(() => []),
+      fetchDepth(baseSymbol, quoteSymbol, 100, 80).catch(() => null),
     ])
     const flags = await fetchOrderFlags([...book.bids, ...book.asks]).catch((): OrderFlags => new Map())
-    return { ticker, book, fills, candles, flags }
+    return { ticker, book, fills, candles, flags, depth }
   }, [baseSymbol, quoteSymbol])
   const data = query.data
   const invert = useMarketInvert()
@@ -101,6 +106,26 @@ export default function MarketDetail() {
   const totalDp = columnFractionDigits(peekAsset(right)?.precision ?? 4, mid(book.map((row) => row.total)), "total")
   const volumeDp = columnFractionDigits(peekAsset(volumeAsset)?.precision ?? 4, Number(volume) || 0, "amount")
   const num = "px-4 py-1.5 text-end font-mono tabular-nums"
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>("connecting")
+  const liveStatusRef = useRef(liveStatus)
+  liveStatusRef.current = liveStatus
+
+  // Live order book + trades via subscribe_to_market; poll every 30s if the socket is down.
+  useEffect(() => {
+    if (!baseId || !quoteId) return
+    const stop = watchMarket(baseId, quoteId, {
+      onChange: () => query.reload(),
+      onStatus: setLiveStatus,
+    })
+    const poll = window.setInterval(() => {
+      if (liveStatusRef.current !== "live") query.reload()
+    }, 30_000)
+    return () => {
+      stop()
+      window.clearInterval(poll)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [baseId, quoteId])
 
   return (
     <div>
@@ -133,8 +158,20 @@ export default function MarketDetail() {
       {data ? (
         <div className="space-y-4">
           <MarketCandles base={baseSymbol} quote={quoteSymbol} flipped={flipped} unit={right} fallback={candles} />
+          {data.depth ? (
+            <Panel title={t("Depth")} extra={<LiveBadge status={liveStatus} />}>
+              <DepthChart
+                book={data.depth}
+                marketBaseId={baseId}
+                amountAssetId={leftId}
+                priceUnit={right}
+                amountUnit={left}
+                flipped={flipped}
+              />
+            </Panel>
+          ) : null}
           <div className="grid gap-4 lg:grid-cols-2">
-            <Panel title="Order book">
+            <Panel title="Order book" extra={<LiveBadge status={liveStatus} />}>
               <table className="w-full text-start text-sm">
                 <thead className="text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -165,7 +202,7 @@ export default function MarketDetail() {
                 </tbody>
               </table>
             </Panel>
-            <Panel title="Recent trades">
+            <Panel title="Recent trades" extra={<LiveBadge status={liveStatus} />}>
               <table className="w-full text-start text-sm">
                 <thead className="text-[11px] uppercase tracking-wide text-muted">
                   <tr>
