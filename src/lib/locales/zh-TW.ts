@@ -2011,7 +2011,6 @@ export const zhTW: Record<string, string> = {
   "Feed updated": "餵價更新",
   "Filter by symbol or backing asset": "按代號或抵押資產篩選",
   "Globally settled smartcoins": "已全域清算的智能幣",
-  "Index snapshot": "索引快照",
   "MCR / MSSR": "MCR / MSSR",
   "New assets": "新資產",
   "Newest first": "最新優先",
