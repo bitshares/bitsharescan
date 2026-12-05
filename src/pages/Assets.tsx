@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, Pager, Panel } from "../components/widgets.tsx"
+import { AssetFilterBar, AssetSearchResults } from "../components/AssetSearch.tsx"
 import { SmartAssetRiskTable } from "../components/SmartAssetRisk.tsx"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
+import { hasAssetFilters, parseAssetFilters } from "../lib/assetSearch.ts"
 import { fetchCounts, listAssets } from "../lib/chain.ts"
 import { assetTitle, peekAsset } from "../lib/directory.ts"
 import { formatInt, formatRaw } from "../lib/format.ts"
@@ -16,14 +18,17 @@ const PAGE_SIZE = 50
 export default function Assets() {
   const { t } = useI18n()
   const [params, setParams] = useSearchParams()
-  const view = params.get("view") === "risk" ? "risk" : "list"
-  useTitle(view === "risk" ? "Smart asset risk" : "Assets")
+  const view = params.get("view") === "risk" ? "risk" : params.get("view") === "new" ? "new" : "list"
+  useTitle(view === "risk" ? "Smart asset risk" : view === "new" ? "New assets" : "Assets")
+  const filters = parseAssetFilters(params, view === "new" ? "newest" : "symbol")
+  // Default view keeps the node's alphabetical list; any search, filter or date sort switches to the ES index.
+  const searching = view !== "risk" && (view === "new" || hasAssetFilters(filters))
   const page = Math.max(1, Number(params.get("page") || "1") || 1)
   const [cursorStack, setCursorStack] = useState<string[]>([""])
   const start = cursorStack[page - 1] ?? ""
   const counts = useQuery(() => fetchCounts(), [])
   const query = useQuery(async () => {
-    if (view === "risk") return null
+    if (view === "risk" || searching) return null
     const rows = await listAssets(start, PAGE_SIZE + (start ? 2 : 1))
     const sliced = start && rows[0]?.symbol === start ? rows.slice(1) : rows
     const pageRows = sliced.slice(0, PAGE_SIZE)
@@ -33,11 +38,11 @@ export default function Assets() {
       : []
     const supply = new Map(dyn.filter((row): row is NonNullable<typeof row> => !!row).map((row) => [row.id, row.current_supply ?? 0]))
     return { rows: pageRows, next: pageRows.at(-1)?.symbol ?? "", supply, hasMore: sliced.length > PAGE_SIZE }
-  }, [start, view])
+  }, [start, view, searching])
 
   function setView(next: string) {
     const copy = new URLSearchParams()
-    if (next === "risk") copy.set("view", "risk")
+    if (next === "risk" || next === "new") copy.set("view", next)
     setCursorStack([""])
     setParams(copy)
   }
@@ -56,15 +61,24 @@ export default function Assets() {
       <p className="mb-4 mt-1 text-sm text-muted">
         {view === "risk"
           ? t("Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.")
-          : counts.data ? t("{n} user-issued and smart assets, listed by symbol.", { n: formatInt(counts.data.assets) }) : t("User-issued and smart assets.")}
+          : view === "new"
+            ? t("Recently created assets, newest first. Use the filters to narrow by type, flags or issuer.")
+            : counts.data ? t("{n} user-issued and smart assets, listed by symbol.", { n: formatInt(counts.data.assets) }) : t("User-issued and smart assets.")}
       </p>
       <Panel>
         <Tabs value={view} onValueChange={setView}>
           <TabsList className="px-2">
             <TabsTrigger value="list">{t("Assets")}</TabsTrigger>
+            <TabsTrigger value="new">{t("New assets")}</TabsTrigger>
             <TabsTrigger value="risk">{t("Smart asset risk")}</TabsTrigger>
+            <Link to="/smartcoins" className="ms-auto shrink-0 self-center px-3 text-sm text-link hover:underline">{t("Smartcoins & prediction markets")} →</Link>
           </TabsList>
+          <TabsContent value="new" className="pt-0">
+            {view === "new" ? <><AssetFilterBar filters={filters} /><AssetSearchResults filters={filters} /></> : null}
+          </TabsContent>
           <TabsContent value="list" className="pt-0">
+            <AssetFilterBar filters={filters} />
+            {searching ? <AssetSearchResults filters={filters} /> : <>
             {query.loading && !query.data ? <LoadingBlock /> : null}
             {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
             <div className="overflow-x-auto">
@@ -114,6 +128,7 @@ export default function Assets() {
                 setParams(copy)
               }}
             />
+            </>}
           </TabsContent>
           <TabsContent value="risk" className="pt-0">
             <SmartAssetRiskTable />
