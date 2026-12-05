@@ -16,6 +16,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { AssetChangeHistory } from "../components/ChangeHistory.tsx"
 import { AssetOps, SettlementTimeline } from "../components/AssetHistory.tsx"
+import { AssetActivity } from "../components/AssetActivity.tsx"
 
 const PAGE_SIZE = 25
 const BSRM = ["Global settlement", "No settlement", "Individual settlement to fund", "Individual settlement to order"]
@@ -43,6 +44,7 @@ export default function AssetDetail() {
   const showPools = Boolean(data && (data.pools.length || data.offers.length || data.funds.length))
   const tabs = [
     "transfers",
+    "activity",
     "holders",
     ...(smart ? ["feeds", "positions", "settlements"] : []),
     "markets",
@@ -110,6 +112,7 @@ export default function AssetDetail() {
               ))}
             </div>
             {tab === "transfers" ? <AssetOps key={asset.id} assetId={asset.id} /> : null}
+            {tab === "activity" ? <AssetActivity key={asset.id} assetId={asset.id} /> : null}
             {tab === "holders" ? <Holders assetPrecision={asset.precision} supply={data.dynamic.current_supply ?? 0} page={page} holders={holders} onPage={(next) => {
               const copy = new URLSearchParams(params)
               copy.set("page", String(next))
@@ -132,6 +135,7 @@ export default function AssetDetail() {
 
 function tabLabel(tab: string) {
   if (tab === "transfers") return "Operations"
+  if (tab === "activity") return "Activity"
   if (tab === "holders") return "Holders"
   if (tab === "feeds") return "Feeds"
   if (tab === "positions") return "Margin positions"

@@ -427,10 +427,13 @@ export function LineChart({
   points,
   unit = "operations",
   compact = false,
+  idleCaption,
 }: {
   points: { date: string; value: number }[]
   unit?: string
   compact?: boolean
+  /** Text shown while nothing is hovered; defaults to the daily-close / operations caption. */
+  idleCaption?: string
 }) {
   const { t } = useI18n()
   useTimeMode()
@@ -445,7 +448,8 @@ export function LineChart({
   const padB = compact ? 16 : 26
   const innerW = width - padL - padR
   const innerH = height - padT - padB
-  const max = Math.max(...points.map((point) => point.value), 1)
+  const peak = Math.max(...points.map((point) => point.value))
+  const max = peak > 0 ? peak : 1
   const coords = points.map((point, index) => {
     const x = padL + (index / Math.max(points.length - 1, 1)) * innerW
     const y = padT + innerH - (point.value / max) * innerH
@@ -459,7 +463,9 @@ export function LineChart({
     hover == null
       ? compact
         ? ""
-        : unit === "operations"
+        : idleCaption
+          ? idleCaption
+          : unit === "operations"
           ? t("Unique operations per day")
           : t("Daily close ({unit})", { unit })
       : t("{date}: {value} {unit}", {
