@@ -1,5 +1,5 @@
 import { getNode } from "./node.ts"
-import { allOpIndexes, esSearch } from "./es.ts"
+import { allOpIndexes, esSearch, monthIndexes } from "./es.ts"
 import { networkHasEs } from "./network.ts"
 
 /** One key/value row kept by the custom_operations plugin (object space 7.0.x). */
@@ -222,3 +222,95 @@ export async function fetchLastWrites(accountId: string, rows: StorageRow[]): Pr
 }
 
 export const storageRowKey = rowKey
+
+export type StorageCatalogStat = {
+  catalog: string
+  accounts: number
+  writes: number
+  lastWrite: string | null
+}
+
+export type StorageOverview = {
+  catalogs: StorageCatalogStat[]
+  recent: Array<{ time: string; account: string; catalog: string; remove: boolean; keys: number; trxId: string | null }>
+  source: "es" | "none"
+  note: string | null
+}
+
+/** Network-wide custom storage catalogs from recent custom (op 35) writes in Elasticsearch. */
+export async function fetchStorageCatalogOverview(days = 90): Promise<StorageOverview> {
+  if (!networkHasEs()) {
+    return { catalogs: [], recent: [], source: "none", note: "This network has no public operation index." }
+  }
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86400_000)
+  const index = monthIndexes(start, end)
+  type Doc = {
+    operation_id_num?: number
+    block_data?: { block_time?: string; trx_id?: string }
+    account_history?: { account?: string }
+    operation_history?: { fee_payer?: string; op_object?: { payer?: string; data?: unknown } }
+  }
+  const data = await esSearch<Doc>(index, {
+    size: 500,
+    sort: [{ "block_data.block_time": "desc" }],
+    query: {
+      bool: {
+        filter: [
+          { term: { operation_type: 35 } },
+          { range: { "block_data.block_time": { gte: start.toISOString(), lte: end.toISOString() } } },
+          {
+            script: {
+              script: {
+                source:
+                  "doc['operation_history.fee_payer.keyword'].size()!=0 && doc['account_history.account.keyword'].size()!=0 && doc['operation_history.fee_payer.keyword'].value==doc['account_history.account.keyword'].value",
+              },
+            },
+          },
+        ],
+      },
+    },
+    _source: ["operation_id_num", "block_data.block_time", "block_data.trx_id", "account_history.account", "operation_history.op_object"],
+  })
+  const byCatalog = new Map<string, { accounts: Set<string>; writes: number; lastWrite: string | null }>()
+  const recent: StorageOverview["recent"] = []
+  for (const hit of data.hits?.hits ?? []) {
+    const doc = hit._source
+    if (!doc) continue
+    const decoded = decodeStorageOp(doc.operation_history?.op_object?.data)
+    if (!decoded) continue
+    const account = doc.account_history?.account ?? doc.operation_history?.op_object?.payer ?? ""
+    const time = doc.block_data?.block_time ?? null
+    const row = byCatalog.get(decoded.catalog) ?? { accounts: new Set<string>(), writes: 0, lastWrite: null as string | null }
+    if (account) row.accounts.add(account)
+    row.writes += 1
+    if (time && (!row.lastWrite || time > row.lastWrite)) row.lastWrite = time
+    byCatalog.set(decoded.catalog, row)
+    if (recent.length < 40) {
+      recent.push({
+        time: time ?? "",
+        account,
+        catalog: decoded.catalog,
+        remove: decoded.remove,
+        keys: decoded.keys.length,
+        trxId: doc.block_data?.trx_id ?? null,
+      })
+    }
+  }
+  const catalogs = [...byCatalog.entries()]
+    .map(([catalog, row]) => ({
+      catalog,
+      accounts: row.accounts.size,
+      writes: row.writes,
+      lastWrite: row.lastWrite,
+    }))
+    .sort((a, b) => b.writes - a.writes || a.catalog.localeCompare(b.catalog))
+  return {
+    catalogs,
+    recent,
+    source: "es",
+    note: catalogs.length
+      ? `From the last ${days} days of custom operations (op 35) in Elasticsearch. Live plugin catalogs may include rows not written in this window.`
+      : "No decodable account_storage_map custom operations in this window. The connected node may still serve per-account get_storage_info.",
+  }
+}

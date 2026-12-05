@@ -10,6 +10,7 @@ import { blockFeeText, fetchBlocks, fetchChainId, fetchDynamic, fetchGlobal, typ
 import { db } from "../lib/node.ts"
 import { asBig, compactNumber, compactUsd, formatDecimal, formatInt, formatRaw, toFloat } from "../lib/format.ts"
 import { fetchDefiStats, type DefiStats } from "../lib/defi.ts"
+import { fetchDexUsdVolume24h, type DexUsdVolume } from "../lib/dexVolume.ts"
 import { fetchDailyOps, fetchLatestTransactions, fetchOperationTotal } from "../lib/history.ts"
 import type { OpView } from "../lib/ops.ts"
 import { cleanError, linkClass } from "../lib/utils.ts"
@@ -32,6 +33,7 @@ export default function Home() {
   const [quoteInfo, setQuoteInfo] = useState<BtsUsd | null>(null)
   const [supply, setSupply] = useState<string | number | null>(null)
   const [defi, setDefi] = useState<DefiStats | null>(null)
+  const [dexVol, setDexVol] = useState<DexUsdVolume | null>(null)
   const [chainId, setChainId] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [txError, setTxError] = useState<string | null>(null)
@@ -127,6 +129,22 @@ export default function Home() {
     )
     return () => {
       stop = true
+    }
+  }, [])
+
+  useEffect(() => {
+    let stop = false
+    const load = () => {
+      fetchDexUsdVolume24h().then(
+        (value) => { if (!stop) setDexVol(value) },
+        () => { if (!stop) setDexVol(null) },
+      )
+    }
+    load()
+    const timer = window.setInterval(load, 60_000)
+    return () => {
+      stop = true
+      window.clearInterval(timer)
     }
   }, [])
 
@@ -371,7 +389,20 @@ export default function Home() {
         </Panel>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
+        <Link to="/markets" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link" title={dexVol?.approximate ? t("Includes approximate conversions via BTS for non-BTS markets") : undefined}>
+          <div className="text-xs text-muted">{t("DEX 24h volume")}</div>
+          <div className="text-base font-semibold">{dexVol && dexVol.btsUsd != null ? compactUsd(dexVol.totalUsd) : "—"}</div>
+          <div className="truncate text-xs text-muted">
+            {dexVol
+              ? t("Books {book} · Pools {pool}{approx}", {
+                  book: compactUsd(dexVol.bookUsd),
+                  pool: compactUsd(dexVol.poolUsd),
+                  approx: dexVol.approximate ? ` · ${t("est.")}` : "",
+                })
+              : t("Order books + pools")}
+          </div>
+        </Link>
         <Link to="/pools" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link">
           <div className="text-xs text-muted">{t("Liquidity pools")}</div>
           <div className="text-base font-semibold">{defi ? formatInt(defi.pools) : "—"}</div>

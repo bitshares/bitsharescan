@@ -45,6 +45,13 @@ const load = {
   WithdrawPermissions: () => import("../pages/WithdrawPermissions.tsx"),
   KeyLookup: () => import("../pages/KeyLookup.tsx"),
   ProposalDetail: () => import("../pages/ProposalDetail.tsx"),
+  CustomAuthorities: () => import("../pages/CustomAuthorities.tsx"),
+  Settlements: () => import("../pages/Settlements.tsx"),
+  FeedHealth: () => import("../pages/FeedHealth.tsx"),
+  OpenInterest: () => import("../pages/OpenInterest.tsx"),
+  IssuerIncome: () => import("../pages/IssuerIncome.tsx"),
+  VoteConcentration: () => import("../pages/VoteConcentration.tsx"),
+  StorageCatalogs: () => import("../pages/StorageCatalogs.tsx"),
 }
 
 export const AccountPage = lazyPage(load.Account)
@@ -90,6 +97,13 @@ export const Pending = lazyPage(load.Pending)
 export const Htlcs = lazyPage(load.Htlcs)
 export const WithdrawPermissions = lazyPage(load.WithdrawPermissions)
 export const KeyLookup = lazyPage(load.KeyLookup)
+export const CustomAuthorities = lazyPage(load.CustomAuthorities)
+export const Settlements = lazyPage(load.Settlements)
+export const FeedHealth = lazyPage(load.FeedHealth)
+export const OpenInterest = lazyPage(load.OpenInterest)
+export const IssuerIncome = lazyPage(load.IssuerIncome)
+export const VoteConcentration = lazyPage(load.VoteConcentration)
+export const StorageCatalogs = lazyPage(load.StorageCatalogs)
 
 type Loader = () => Promise<{ default: ComponentType<object> }>
 
@@ -120,6 +134,13 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/htlcs": load.Htlcs,
   "/withdraw-permissions": load.WithdrawPermissions,
   "/key": load.KeyLookup,
+  "/custom-authorities": load.CustomAuthorities,
+  "/settlements": load.Settlements,
+  "/feeds": load.FeedHealth,
+  "/open-interest": load.OpenInterest,
+  "/issuer-income": load.IssuerIncome,
+  "/votes": load.VoteConcentration,
+  "/storage": load.StorageCatalogs,
 }
 
 const DYNAMIC_ROUTES: Array<[RegExp, Loader]> = [

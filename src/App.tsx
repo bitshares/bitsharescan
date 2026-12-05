@@ -79,6 +79,13 @@ function AppShell() {
             <Route path="withdraw-permissions" element={<pages.WithdrawPermissions />} />
             <Route path="key" element={<pages.KeyLookup />} />
             <Route path="key/:key" element={<pages.KeyLookup />} />
+            <Route path="custom-authorities" element={<pages.CustomAuthorities />} />
+            <Route path="settlements" element={<pages.Settlements />} />
+            <Route path="feeds" element={<pages.FeedHealth />} />
+            <Route path="open-interest" element={<pages.OpenInterest />} />
+            <Route path="issuer-income" element={<pages.IssuerIncome />} />
+            <Route path="votes" element={<pages.VoteConcentration />} />
+            <Route path="storage" element={<pages.StorageCatalogs />} />
             <Route path="*" element={<pages.NotFound />} />
           </Routes>
         </Suspense>

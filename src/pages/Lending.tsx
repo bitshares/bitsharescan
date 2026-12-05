@@ -4,12 +4,13 @@ import { TimeAgo } from "../components/Now.tsx"
 import { fetchAllDeals, fetchAllOffers, fetchRecentOps } from "../lib/defi.ts"
 import type { CreditDeal, CreditOffer } from "../lib/defi.ts"
 import { peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
-import { feeRatePercent, formatDuration, formatRaw } from "../lib/format.ts"
+import { asBig, feeRatePercent, formatDuration, formatInt, formatRaw } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
 const PAGE_SIZE = 50
+const SOON_MS = 7 * 86400_000
 
 export default function Lending() {
   const { t } = useI18n()
@@ -23,8 +24,22 @@ export default function Lending() {
       fetchAllDeals(),
       fetchRecentOps([69, 70, 71, 72, 73, 74], 10).catch(() => []),
     ])
+    const debtByOffer = new Map<string, bigint>()
+    for (const deal of deals) {
+      debtByOffer.set(deal.offer_id, (debtByOffer.get(deal.offer_id) ?? 0n) + asBig(deal.debt_amount))
+    }
+    const now = Date.now()
+    const soon = deals.filter((deal) => {
+      const ts = Date.parse(`${deal.latest_repay_time}Z`)
+      return Number.isFinite(ts) && ts >= now && ts - now <= SOON_MS
+    }).length
+    const overdue = deals.filter((deal) => {
+      const ts = Date.parse(`${deal.latest_repay_time}Z`)
+      return Number.isFinite(ts) && ts < now
+    }).length
+    const autoRepay = deals.filter((deal) => Number(deal.auto_repay) > 0).length
     const offerSorted = [...offers].sort((a, b) => Number(b.enabled) - Number(a.enabled) || Number(b.current_balance) - Number(a.current_balance))
-    const dealSorted = [...deals].sort((a, b) => (a.latest_repay_time < b.latest_repay_time ? 1 : -1))
+    const dealSorted = [...deals].sort((a, b) => (a.latest_repay_time < b.latest_repay_time ? -1 : 1))
     const offerSlice = offerSorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     const dealSlice = dealSorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
     await Promise.all([
@@ -37,6 +52,10 @@ export default function Lending() {
       enabled: offers.filter((row) => row.enabled).length,
       deals: dealSlice,
       dealTotal: deals.length,
+      debtByOffer,
+      soon,
+      overdue,
+      autoRepay,
       recent,
     }
   }, [page])
@@ -53,13 +72,14 @@ export default function Lending() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Lending" }]} />
       <h1 className="text-2xl font-semibold">{t("Lending")}</h1>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
-        {t("Credit offers (1.21.x) and outstanding credit deals (1.22.x). Fee rate uses the chain scale where 1,000,000 equals 100%. Margin call orders are not globally indexed; they show on the account that holds them.")}
+        {t("Credit offers (1.21.x) and outstanding credit deals (1.22.x). Utilization is borrowed ÷ (available + borrowed). Deals due within 7 days are highlighted.")}
       </p>
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Mini label={t("Offers")} value={query.data ? String(query.data.offerTotal) : "—"} hint={query.data ? t("{n} enabled", { n: query.data.enabled }) : ""} />
         <Mini label={t("Open deals")} value={query.data ? String(query.data.dealTotal) : "—"} hint={t("Borrower still owes debt")} />
-        <Mini label={t("Enabled rate")} value={query.data && query.data.offerTotal ? `${Math.round((query.data.enabled / query.data.offerTotal) * 100)}%` : "—"} hint={t("Offers currently taking deals")} />
-        <Mini label={t("Collateral")} value={t("Per offer")} hint={t("Acceptable assets are set by the lender")} />
+        <Mini label={t("Due in 7 days")} value={query.data ? formatInt(query.data.soon) : "—"} hint={t("Based on repay-by time")} />
+        <Mini label={t("Overdue")} value={query.data ? formatInt(query.data.overdue) : "—"} hint={t("Repay-by already passed")} />
+        <Mini label={t("Auto-repay on")} value={query.data ? formatInt(query.data.autoRepay) : "—"} hint={t("Deals with auto_repay > 0")} />
       </div>
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       <Panel>
@@ -75,7 +95,7 @@ export default function Lending() {
           ))}
         </div>
         {query.loading && !query.data ? <LoadingBlock /> : null}
-        {tab === "offers" && query.data ? <OfferTable rows={query.data.offers} /> : null}
+        {tab === "offers" && query.data ? <OfferTable rows={query.data.offers} debtByOffer={query.data.debtByOffer} /> : null}
         {tab === "deals" && query.data ? <DealTable rows={query.data.deals} /> : null}
         {tab === "activity" ? <OpTable rows={query.data?.recent ?? []} /> : null}
         {tab !== "activity" ? (
@@ -97,16 +117,17 @@ export default function Lending() {
   )
 }
 
-function OfferTable({ rows }: { rows: CreditOffer[] }) {
+function OfferTable({ rows, debtByOffer }: { rows: CreditOffer[]; debtByOffer: Map<string, bigint> }) {
   const { t } = useI18n()
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-start text-sm">
+      <table className="w-full min-w-[960px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t("Offer")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Lender")}</th>
-            <th className="px-4 py-2.5 font-medium">{t("Available")}</th>
+            <th className="px-4 py-2.5 text-end font-medium">{t("Available")}</th>
+            <th className="px-4 py-2.5 text-end font-medium">{t("Utilization")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Fee rate")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Max term")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Status")}</th>
@@ -115,11 +136,19 @@ function OfferTable({ rows }: { rows: CreditOffer[] }) {
         <tbody className="divide-y divide-line">
           {rows.map((offer) => {
             const asset = peekAsset(offer.asset_type)
+            const available = asBig(offer.current_balance)
+            const borrowed = debtByOffer.get(offer.id) ?? 0n
+            const denom = available + borrowed
+            const util = denom > 0n ? Number(borrowed) / Number(denom) : 0
             return (
               <tr key={offer.id} className="hover:bg-row">
                 <td className="px-4 py-3"><Link to={`/credit-offer/${offer.id}`} className={`${linkClass} font-mono text-xs`}>{offer.id}</Link></td>
                 <td className="px-4 py-3"><AccountLink id={offer.owner_account} /></td>
-                <td className="px-4 py-3">{formatRaw(offer.current_balance, asset?.precision ?? 5)} {asset?.symbol ?? ""}</td>
+                <td className="px-4 py-3 text-end">{formatRaw(offer.current_balance, asset?.precision ?? 5)} {asset?.symbol ?? ""}</td>
+                <td className="px-4 py-3 text-end font-mono tabular-nums">
+                  {(util * 100).toFixed(1)}%
+                  <div className="text-[11px] text-muted">{t("Borrowed")} {formatRaw(borrowed, asset?.precision ?? 5)}</div>
+                </td>
                 <td className="px-4 py-3">{feeRatePercent(offer.fee_rate)}</td>
                 <td className="px-4 py-3">{formatDuration(offer.max_duration_seconds)}</td>
                 <td className="px-4 py-3">{offer.enabled ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-success">{t("Enabled")}</span> : <span className="rounded-full bg-canvas px-2 py-0.5 text-xs text-muted">{t("Disabled")}</span>}</td>
@@ -134,9 +163,10 @@ function OfferTable({ rows }: { rows: CreditOffer[] }) {
 
 function DealTable({ rows }: { rows: CreditDeal[] }) {
   const { t } = useI18n()
+  const now = Date.now()
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-start text-sm">
+      <table className="w-full min-w-[960px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
             <th className="px-4 py-2.5 font-medium">{t("Deal")}</th>
@@ -144,18 +174,29 @@ function DealTable({ rows }: { rows: CreditDeal[] }) {
             <th className="px-4 py-2.5 font-medium">{t("Debt")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Collateral")}</th>
             <th className="px-4 py-2.5 font-medium">{t("Repay by")}</th>
+            <th className="px-4 py-2.5 font-medium">{t("Auto-repay")}</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
-          {rows.map((deal) => (
-            <tr key={deal.id} className="hover:bg-row">
-              <td className="px-4 py-3"><Link to={`/credit-deal/${deal.id}`} className={`${linkClass} font-mono text-xs`}>{deal.id}</Link></td>
-              <td className="px-4 py-3"><AccountLink id={deal.borrower} /></td>
-              <td className="px-4 py-3">{formatRaw(deal.debt_amount, peekAsset(deal.debt_asset)?.precision ?? 5)} {peekAsset(deal.debt_asset)?.symbol}</td>
-              <td className="px-4 py-3">{formatRaw(deal.collateral_amount, peekAsset(deal.collateral_asset)?.precision ?? 5)} {peekAsset(deal.collateral_asset)?.symbol}</td>
-              <td className="px-4 py-3 text-muted"><TimeAgo time={deal.latest_repay_time} /></td>
-            </tr>
-          ))}
+          {rows.map((deal) => {
+            const ts = Date.parse(`${deal.latest_repay_time}Z`)
+            const overdue = Number.isFinite(ts) && ts < now
+            const soon = Number.isFinite(ts) && ts >= now && ts - now <= SOON_MS
+            return (
+              <tr key={deal.id} className={`hover:bg-row ${overdue ? "bg-red-50/60" : soon ? "bg-amber-50/50" : ""}`}>
+                <td className="px-4 py-3"><Link to={`/credit-deal/${deal.id}`} className={`${linkClass} font-mono text-xs`}>{deal.id}</Link></td>
+                <td className="px-4 py-3"><AccountLink id={deal.borrower} /></td>
+                <td className="px-4 py-3">{formatRaw(deal.debt_amount, peekAsset(deal.debt_asset)?.precision ?? 5)} {peekAsset(deal.debt_asset)?.symbol}</td>
+                <td className="px-4 py-3">{formatRaw(deal.collateral_amount, peekAsset(deal.collateral_asset)?.precision ?? 5)} {peekAsset(deal.collateral_asset)?.symbol}</td>
+                <td className="px-4 py-3 text-muted">
+                  <TimeAgo time={deal.latest_repay_time} />
+                  {overdue ? <div className="text-[11px] font-medium text-danger">{t("Overdue")}</div> : null}
+                  {soon && !overdue ? <div className="text-[11px] font-medium text-amber-800">{t("Due soon")}</div> : null}
+                </td>
+                <td className="px-4 py-3">{Number(deal.auto_repay) > 0 ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-success">{t("On")} ({String(deal.auto_repay)})</span> : <span className="text-muted">{t("Off")}</span>}</td>
+              </tr>
+            )
+          })}
         </tbody>
       </table>
     </div>

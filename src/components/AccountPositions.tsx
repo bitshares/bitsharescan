@@ -14,6 +14,7 @@ import {
   type Htlc,
   poolTvlBts,
 } from "../lib/defi.ts"
+import { fetchAccountCustomAuthorities, isAuthorityActive, summarizeAuthority } from "../lib/customAuthority.ts"
 import { assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
 import { feeRatePercent, formatDuration, formatInt, formatRaw, protocolPercent } from "../lib/format.ts"
 import type { Amount } from "../lib/directory.ts"
@@ -74,7 +75,7 @@ export function AccountPositions({
 }) {
   const { t } = useI18n()
   const query = useQuery(async () => {
-    const [pools, offers, deals, funds, tickets, htlcs, permissions] = await Promise.all([
+    const [pools, offers, deals, funds, tickets, htlcs, permissions, authorities] = await Promise.all([
       fetchAccountPools(accountId),
       fetchAccountOffers(accountId),
       fetchAccountDeals(accountId),
@@ -82,6 +83,7 @@ export function AccountPositions({
       fetchAccountTickets(accountId),
       fetchAccountHtlcs(accountId),
       fetchAccountWithdrawPermissions(accountId),
+      fetchAccountCustomAuthorities(accountId).catch(() => []),
     ])
     await Promise.all([
       resolveAssets([
@@ -91,7 +93,7 @@ export function AccountPositions({
       ]),
       resolveAccounts(proposals.flatMap((row) => [row.proposer, ...(row.required_active_approvals ?? []), ...(row.required_owner_approvals ?? [])])),
     ])
-    return { pools, offers, deals, funds, tickets, htlcs, permissions }
+    return { pools, offers, deals, funds, tickets, htlcs, permissions, authorities }
   }, [accountId, callOrders.map((row) => row.id).join(","), settleOrders.map((row) => row.id).join(","), proposals.map((row) => row.id).join(",")])
   const data = query.data
 
@@ -215,6 +217,17 @@ export function AccountPositions({
                 `${formatRaw(htlc.transfer?.amount, peekAsset(htlc.transfer?.asset_id)?.precision ?? 5)} ${assetSymbol(htlc.transfer?.asset_id)}`,
                 htlcHash(htlc.conditions?.hash_lock),
                 htlc.conditions?.time_lock?.expiration ? <FormatTime key="exp" time={htlc.conditions.time_lock.expiration} /> : "—",
+              ])}
+            />
+          </Section>
+          <Section title={t("Custom authorities")} empty={!data.authorities.length} emptyText={t("No custom authorities for this account.")}>
+            <SimpleTable
+              headers={[t("Authority"), t("Operation"), t("Summary"), t("Status")]}
+              rows={data.authorities.map((row) => [
+                <Link key="id" className={`${linkClass} font-mono text-xs`} to={`/object/${row.id}`}>{row.id}</Link>,
+                `#${row.operation_type}`,
+                summarizeAuthority(row),
+                isAuthorityActive(row) ? t("Active") : (row.enabled ? t("Expired") : t("Disabled")),
               ])}
             />
           </Section>

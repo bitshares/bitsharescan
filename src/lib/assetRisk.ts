@@ -47,12 +47,14 @@ export type SmartAssetRisk = {
   truncatedSymbols: string[]
 }
 
-type PreparedAsset = {
+export type PreparedBitasset = {
   asset: AssetInfo
   bitasset: BitAsset
   globally: boolean
   individually: boolean
 }
+
+type PreparedAsset = PreparedBitasset
 
 let cache: { at: number; value: Promise<SmartAssetRisk> } | null = null
 
@@ -134,6 +136,19 @@ function compareDistance(a: RiskPosition, b: RiskPosition): number {
   if (bv == null) return -1
   if (av !== bv) return av - bv
   return a.assetSymbol.localeCompare(b.assetSymbol) || a.id.localeCompare(b.id)
+}
+
+let bitassetCache: { at: number; value: Promise<PreparedAsset[]> } | null = null
+
+/** Shared smart-asset list used by risk, settlements, feeds and open-interest views. */
+export function fetchPreparedBitassets(): Promise<PreparedBitasset[]> {
+  if (bitassetCache && Date.now() - bitassetCache.at < CACHE_TTL_MS) return bitassetCache.value
+  const value = loadBitassets().catch((error: unknown) => {
+    if (bitassetCache?.value === value) bitassetCache = null
+    throw error
+  })
+  bitassetCache = { at: Date.now(), value }
+  return value
 }
 
 async function loadBitassets(): Promise<PreparedAsset[]> {

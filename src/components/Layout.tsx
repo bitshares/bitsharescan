@@ -34,11 +34,23 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
       { label: "Public key lookup", to: "/key" },
+      { label: "Custom authorities", to: "/custom-authorities" },
+      { label: "On-chain storage", to: "/storage" },
       { label: "Node tracker", to: "/nodetracker" },
       { label: "Watchlist", to: "/watchlist" },
     ],
   },
-  { label: "Assets", to: "/assets" },
+  {
+    label: "Assets",
+    children: [
+      { label: "Assets", to: "/assets" },
+      { label: "Smart asset risk", to: "/assets?view=risk" },
+      { label: "Force settlements", to: "/settlements" },
+      { label: "Feed health", to: "/feeds" },
+      { label: "Open interest", to: "/open-interest" },
+      { label: "Issuer income", to: "/issuer-income" },
+    ],
+  },
   {
     label: "Markets",
     children: [
@@ -64,6 +76,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Witnesses", to: "/witnesses" },
       { label: "Workers", to: "/workers" },
       { label: "Proposals", to: "/proposals" },
+      { label: "Vote concentration", to: "/votes" },
     ],
   },
   { label: "Network", to: "/network" },
@@ -596,6 +609,13 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/txs">{t("Transactions")}</FooterLink>
               <FooterLink to="/pending">{t("Pending transactions")}</FooterLink>
               <FooterLink to="/key">{t("Public key lookup")}</FooterLink>
+              <FooterLink to="/custom-authorities">{t("Custom authorities")}</FooterLink>
+              <FooterLink to="/settlements">{t("Force settlements")}</FooterLink>
+              <FooterLink to="/feeds">{t("Feed health")}</FooterLink>
+              <FooterLink to="/open-interest">{t("Open interest")}</FooterLink>
+              <FooterLink to="/issuer-income">{t("Issuer income")}</FooterLink>
+              <FooterLink to="/votes">{t("Vote concentration")}</FooterLink>
+              <FooterLink to="/storage">{t("On-chain storage")}</FooterLink>
               <FooterLink to="/accounts">{t("Accounts")}</FooterLink>
               <FooterLink to="/large-transfers">{t("24h Large Transfers")}</FooterLink>
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
