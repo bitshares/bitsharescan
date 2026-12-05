@@ -351,6 +351,138 @@ export async function fetchBlock(num: number): Promise<BlockRow | null> {
   return row
 }
 
+export type BlockHeader = {
+  previous: string
+  timestamp: string
+  witness: string
+  transaction_merkle_root: string
+  extensions?: unknown[]
+}
+
+export type BlockHeaderRow = {
+  num: number
+  time: string
+  witness: string
+  witnessName: string
+  previous: string
+  merkle: string
+}
+
+/**
+ * Light block headers via get_block_header_batch (one call for many nums).
+ * Falls back to per-block get_block_header, then get_block, when the node rejects the batch method.
+ */
+export async function fetchBlockHeaders(nums: number[]): Promise<BlockHeaderRow[]> {
+  if (!nums.length) return []
+  let pairs: Array<[number, BlockHeader | null]> = []
+  let usedBatch = false
+  try {
+    const raw = await db<Array<[number, BlockHeader | null] | null>>("get_block_header_batch", [nums])
+    if (!Array.isArray(raw)) throw new Error("get_block_header_batch returned a non-array")
+    pairs = raw.filter((row): row is [number, BlockHeader | null] => Array.isArray(row) && typeof row[0] === "number")
+    usedBatch = true
+  } catch {
+    pairs = await pool(nums, 8, async (num) => {
+      try {
+        const header = await db<BlockHeader | null>("get_block_header", [num])
+        return [num, header] as [number, BlockHeader | null]
+      } catch {
+        try {
+          const block = await db<SignedBlock | null>("get_block", [num])
+          if (!block) return [num, null] as [number, BlockHeader | null]
+          return [num, {
+            previous: block.previous,
+            timestamp: block.timestamp,
+            witness: block.witness,
+            transaction_merkle_root: block.transaction_merkle_root,
+            extensions: block.extensions,
+          }] as [number, BlockHeader | null]
+        } catch {
+          return [num, null] as [number, BlockHeader | null]
+        }
+      }
+    })
+  }
+  void usedBatch
+  const byNum = new Map(pairs.map(([num, header]) => [num, header]))
+  const ordered = nums.map((num) => ({ num, header: byNum.get(num) ?? null }))
+  const names = await witnessNames(ordered.map((row) => row.header?.witness ?? ""))
+  return ordered.map(({ num, header }) => ({
+    num,
+    time: header?.timestamp ?? "",
+    witness: header?.witness ?? "",
+    witnessName: names.get(header?.witness ?? "") ?? "—",
+    previous: header?.previous ?? "",
+    merkle: header?.transaction_merkle_root ?? "",
+  }))
+}
+
+export type WitnessProductionRow = {
+  witness: string
+  account: string
+  name: string
+  blocks: number
+  share: number
+}
+
+export type WitnessProduction = {
+  head: number
+  from: number
+  to: number
+  method: "batch" | "fallback"
+  elapsedMs: number
+  rows: WitnessProductionRow[]
+}
+
+/** Count who signed the last `count` blocks using get_block_header_batch (chunked). */
+export async function fetchWitnessProduction(count = 1050): Promise<WitnessProduction> {
+  const head = (await fetchDynamic()).head_block_number
+  const to = head
+  const from = Math.max(1, head - count + 1)
+  const nums = Array.from({ length: to - from + 1 }, (_, index) => to - index)
+  const started = performance.now()
+  let method: "batch" | "fallback" = "batch"
+  const tallies = new Map<string, number>()
+  const CHUNK = 100
+  for (let i = 0; i < nums.length; i += CHUNK) {
+    const chunk = nums.slice(i, i + CHUNK)
+    try {
+      const raw = await db<Array<[number, BlockHeader | null] | null>>("get_block_header_batch", [chunk])
+      if (!Array.isArray(raw)) throw new Error("batch unavailable")
+      for (const row of raw) {
+        if (!Array.isArray(row)) continue
+        const witness = row[1]?.witness
+        if (witness) tallies.set(witness, (tallies.get(witness) ?? 0) + 1)
+      }
+    } catch {
+      method = "fallback"
+      const headers = await fetchBlockHeaders(chunk)
+      for (const header of headers) {
+        if (header.witness) tallies.set(header.witness, (tallies.get(header.witness) ?? 0) + 1)
+      }
+    }
+  }
+  const elapsedMs = Math.round(performance.now() - started)
+  const witnessIds = [...tallies.keys()]
+  const names = await witnessNames(witnessIds)
+  const accounts = witnessIds.map((id) => witnessAccounts.get(id) ?? "")
+  await resolveAccounts(accounts)
+  const total = Math.max(1, [...tallies.values()].reduce((sum, n) => sum + n, 0))
+  const rows = witnessIds
+    .map((witness) => {
+      const account = witnessAccounts.get(witness) ?? ""
+      return {
+        witness,
+        account,
+        name: names.get(witness) ?? "—",
+        blocks: tallies.get(witness) ?? 0,
+        share: (tallies.get(witness) ?? 0) / total,
+      }
+    })
+    .sort((a, b) => b.blocks - a.blocks || a.witness.localeCompare(b.witness))
+  return { head, from, to, method, elapsedMs, rows }
+}
+
 export async function fetchTicker(base: string, quote: string): Promise<Ticker> {
   return db<Ticker>("get_ticker", [base, quote])
 }

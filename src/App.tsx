@@ -78,6 +78,7 @@ function AppShell() {
             <Route path="pending" element={<pages.Pending />} />
             <Route path="htlcs" element={<pages.Htlcs />} />
             <Route path="withdraw-permissions" element={<pages.WithdrawPermissions />} />
+            <Route path="tx-tools" element={<pages.TxTools />} />
             <Route path="key" element={<pages.KeyLookup />} />
             <Route path="key/:key" element={<pages.KeyLookup />} />
             <Route path="custom-authorities" element={<pages.CustomAuthorities />} />

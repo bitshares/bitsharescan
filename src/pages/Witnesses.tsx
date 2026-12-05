@@ -9,6 +9,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { WitnessMissedTrend, baselineSnapshot, missedSince, useMissedSnapshots } from "../components/WitnessMissed.tsx"
 import { RecentWitnessKeyChanges, WitnessSchedule, useLiveWitnessSchedule } from "../components/WitnessHistory.tsx"
+import { WitnessProduction } from "../components/WitnessProduction.tsx"
 
 export default function Witnesses() {
   const { t } = useI18n()
@@ -43,6 +44,7 @@ export default function Witnesses() {
         </div>
       </div>
       <WitnessSchedule query={schedule} />
+      <WitnessProduction />
       {query.data ? <WitnessMissedTrend rows={query.data.rows} /> : null}
       <Panel>
         {query.loading && !query.data ? <LoadingBlock /> : null}

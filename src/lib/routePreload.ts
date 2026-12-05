@@ -45,6 +45,7 @@ const load = {
   Htlcs: () => import("../pages/Htlcs.tsx"),
   WithdrawPermissions: () => import("../pages/WithdrawPermissions.tsx"),
   KeyLookup: () => import("../pages/KeyLookup.tsx"),
+  TxTools: () => import("../pages/TxTools.tsx"),
   ProposalDetail: () => import("../pages/ProposalDetail.tsx"),
   CustomAuthorities: () => import("../pages/CustomAuthorities.tsx"),
   Settlements: () => import("../pages/Settlements.tsx"),
@@ -100,6 +101,7 @@ export const Pending = lazyPage(load.Pending)
 export const Htlcs = lazyPage(load.Htlcs)
 export const WithdrawPermissions = lazyPage(load.WithdrawPermissions)
 export const KeyLookup = lazyPage(load.KeyLookup)
+export const TxTools = lazyPage(load.TxTools)
 export const CustomAuthorities = lazyPage(load.CustomAuthorities)
 export const Settlements = lazyPage(load.Settlements)
 export const FeedHealth = lazyPage(load.FeedHealth)
@@ -139,6 +141,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/htlcs": load.Htlcs,
   "/withdraw-permissions": load.WithdrawPermissions,
   "/key": load.KeyLookup,
+  "/tx-tools": load.TxTools,
   "/custom-authorities": load.CustomAuthorities,
   "/settlements": load.Settlements,
   "/feeds": load.FeedHealth,
