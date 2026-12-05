@@ -34,6 +34,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
       { label: "Public key lookup", to: "/key" },
+      { label: "Fee & signature tools", to: "/tx-tools" },
       { label: "Custom authorities", to: "/custom-authorities" },
       { label: "On-chain storage", to: "/storage" },
       { label: "Node tracker", to: "/nodetracker" },

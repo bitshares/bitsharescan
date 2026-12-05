@@ -2,13 +2,54 @@ import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
 import { Crumbs, ErrorBox, LoadingBlock, Pager, Panel } from "../components/widgets.tsx"
-import { blockFeeText, fetchBlocks, fetchDynamic } from "../lib/chain.ts"
+import { blockFeeText, fetchBlockHeaders, fetchBlocks, fetchDynamic, type BlockHeaderRow, type BlockRow } from "../lib/chain.ts"
 import { formatInt } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
 const PAGE_SIZE = 50
+
+type ListRow = {
+  num: number
+  time: string
+  witness: string
+  witnessName: string
+  txCount: number | null
+  feeCore: bigint
+  feeConverted: boolean
+  feesPending: boolean
+}
+
+function mergeRows(light: BlockHeaderRow[] | null | undefined, full: BlockRow[] | null | undefined): ListRow[] {
+  const byFull = new Map((full ?? []).map((row) => [row.num, row]))
+  const source = light?.length ? light : (full ?? [])
+  return source.map((row) => {
+    const rich = byFull.get(row.num)
+    if (rich) {
+      return {
+        num: rich.num,
+        time: rich.time,
+        witness: rich.witness,
+        witnessName: rich.witnessName,
+        txCount: rich.txCount,
+        feeCore: rich.feeCore,
+        feeConverted: rich.feeConverted,
+        feesPending: false,
+      }
+    }
+    return {
+      num: row.num,
+      time: row.time,
+      witness: row.witness,
+      witnessName: row.witnessName,
+      txCount: null,
+      feeCore: 0n,
+      feeConverted: false,
+      feesPending: true,
+    }
+  })
+}
 
 export default function Blocks() {
   const { t } = useI18n()
@@ -20,18 +61,23 @@ export default function Blocks() {
   const headNum = head.data?.head_block_number ?? 0
   const start = headNum - (page - 1) * PAGE_SIZE
   const nums = Array.from({ length: PAGE_SIZE }, (_, index) => start - index).filter((num) => num > 0)
-  const blocks = useQuery(() => (headNum ? fetchBlocks(nums) : Promise.resolve([])), [headNum, page])
+  // Headers first (get_block_header_batch); full get_block fills txn/fee columns when ready.
+  const headers = useQuery(() => (headNum ? fetchBlockHeaders(nums) : Promise.resolve([])), [headNum, page])
+  const full = useQuery(() => (headNum ? fetchBlocks(nums) : Promise.resolve([])), [headNum, page])
+  const rows = mergeRows(headers.data, full.data)
   const pages = headNum ? Math.ceil(headNum / PAGE_SIZE) : 1
+  const loading = (headers.loading || (!headNum && !head.error)) && !rows.length
+  const error = headers.error || full.error
 
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Blocks" }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-<h1 className="text-2xl font-semibold text-ink">{t("Blocks")}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {headNum ? t("Newest block #{n}. BitShares produces a block every 3 seconds.", { n: formatInt(headNum) }) : t("Loading the chain head.")}
-        </p>
+          <h1 className="text-2xl font-semibold text-ink">{t("Blocks")}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {headNum ? t("Newest block #{n}. BitShares produces a block every 3 seconds.", { n: formatInt(headNum) }) : t("Loading the chain head.")}
+          </p>
         </div>
         <form
           className="flex gap-2"
@@ -55,8 +101,18 @@ export default function Blocks() {
       </div>
       {head.error ? <ErrorBox message={head.error} onRetry={head.reload} /> : null}
       <Panel>
-        {(blocks.loading || (!headNum && !head.error)) && !blocks.data?.length ? <LoadingBlock /> : null}
-        {blocks.error ? <div className="p-4"><ErrorBox message={blocks.error} onRetry={blocks.reload} /></div> : null}
+        {loading ? <LoadingBlock /> : null}
+        {error ? (
+          <div className="p-4">
+            <ErrorBox
+              message={error}
+              onRetry={() => {
+                headers.reload()
+                full.reload()
+              }}
+            />
+          </div>
+        ) : null}
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
@@ -70,7 +126,7 @@ export default function Blocks() {
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
-              {blocks.data?.map((block) => (
+              {rows.map((block) => (
                 <tr key={block.num} className="hover:bg-row">
                   <td className="px-4 py-3">
                     <Link to={`/block/${block.num}`} className={linkClass}>
@@ -78,12 +134,14 @@ export default function Blocks() {
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-muted">
-                    <TimeAgo time={block.time} />
+                    {block.time ? <TimeAgo time={block.time} /> : "—"}
                   </td>
                   <td className="px-4 py-3">{block.witnessName}</td>
-                  <td className="px-4 py-3">{block.txCount}</td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{blockFeeText(block)}</td>
-                  <td className="px-4 py-3 font-mono text-xs text-muted">{block.witness}</td>
+                  <td className="px-4 py-3">{block.txCount == null ? <span className="text-muted">…</span> : block.txCount}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">
+                    {block.feesPending ? <span className="text-muted">…</span> : blockFeeText(block)}
+                  </td>
+                  <td className="px-4 py-3 font-mono text-xs text-muted">{block.witness || "—"}</td>
                 </tr>
               ))}
             </tbody>
