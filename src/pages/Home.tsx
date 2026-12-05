@@ -45,7 +45,9 @@ export default function Home() {
   const [loading, setLoading] = useState(true)
   const [liveStatus, setLiveStatus] = useState<LiveStatus>("connecting")
   const liveStatusRef = useRef<LiveStatus>("connecting")
-  liveStatusRef.current = liveStatus
+  useEffect(() => {
+    liveStatusRef.current = liveStatus
+  }, [liveStatus])
   const chainRef = useRef("")
   const supplyRef = useRef<string | number | null>(null)
   const refreshBlocksRef = useRef<(head: number) => Promise<void>>(async () => undefined)

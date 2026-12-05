@@ -47,7 +47,7 @@ export default function TxTools() {
       const { result: next } = await estimateTransferFee({ from, to, amount, asset, feeAsset })
       setResult(next)
     } catch (err) {
-      setError(cleanError(err))
+      setError(t(cleanError(err)))
     } finally {
       setBusy(false)
     }
@@ -62,7 +62,7 @@ export default function TxTools() {
       const tx = parseTxJson(json)
       setResult(await analyzeTransaction(tx))
     } catch (err) {
-      setError(cleanError(err))
+      setError(t(cleanError(err)))
     } finally {
       setBusy(false)
     }
@@ -221,8 +221,8 @@ function ResultView({ result }: { result: TxToolResult }) {
               <p className="text-muted">{t("No additional signatures required from the available set (or the node returned none).")}</p>
             )}
           </div>
-          <StatusRow label={t("verify_authority")} ok={result.verifyAuthority.ok} detail={result.verifyAuthority.detail} />
-          <StatusRow label={t("validate_transaction")} ok={result.validateTransaction.ok} detail={result.validateTransaction.detail} />
+          <StatusRow label={t("verify_authority")} ok={result.verifyAuthority.ok} detail={t(result.verifyAuthority.detail)} />
+          <StatusRow label={t("validate_transaction")} ok={result.validateTransaction.ok} detail={t(result.validateTransaction.detail)} />
         </div>
       </Panel>
     </div>

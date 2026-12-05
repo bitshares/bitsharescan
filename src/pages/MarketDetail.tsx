@@ -108,7 +108,9 @@ export default function MarketDetail() {
   const num = "px-4 py-1.5 text-end font-mono tabular-nums"
   const [liveStatus, setLiveStatus] = useState<LiveStatus>("connecting")
   const liveStatusRef = useRef(liveStatus)
-  liveStatusRef.current = liveStatus
+  useEffect(() => {
+    liveStatusRef.current = liveStatus
+  }, [liveStatus])
 
   // Live order book + trades via subscribe_to_market; poll every 30s if the socket is down.
   useEffect(() => {
