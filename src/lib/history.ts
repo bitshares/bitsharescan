@@ -767,17 +767,31 @@ const FEED_WINDOW_SPEC: Record<FeedWindow, { ms: number; interval: string }> = {
   "1y": { ms: 365 * 86400000, interval: "7d" },
 }
 
-export type FeedBucket = { time: string; median: number; low: number; high: number; count: number }
+export type FeedBucket = { time: string; median: number; low: number; high: number; count: number; cer: number | null }
 
-/** Settlement price as raw core units per raw asset unit, whichever way the feed was published. */
-const FEED_PRICE_SCRIPT = [
-  "def b=doc['operation_history.op_object.feed.settlement_price.base.amount'];",
-  "def q=doc['operation_history.op_object.feed.settlement_price.quote.amount'];",
-  "if (b.size()==0 || q.size()==0) return null;",
-  "double ba=b.value; double qa=q.value; if (ba<=0 || qa<=0) return null;",
-  "def id=doc['operation_history.op_object.feed.settlement_price.base.asset_id.keyword'];",
-  "if (id.size()!=0 && id.value==params.asset) return qa/ba; return ba/qa;",
-].join(" ")
+/** Start of the selected feed window and the matching market-history bucket width in seconds. */
+export function feedWindowRange(window: FeedWindow): { start: Date; end: Date; bucketSec: number } {
+  const end = new Date()
+  const spec = FEED_WINDOW_SPEC[window]
+  const bucketSec = { "1d": 3600, "7d": 14400, "30d": 86400, "1y": 604800 }[window]
+  return { start: new Date(end.getTime() - spec.ms), end, bucketSec }
+}
+
+/** Raw units of the other asset per raw unit of this asset, whichever way the price was published. */
+function feedPriceScript(field: "settlement_price" | "core_exchange_rate"): string {
+  const path = `operation_history.op_object.feed.${field}`
+  return [
+    `def b=doc['${path}.base.amount'];`,
+    `def q=doc['${path}.quote.amount'];`,
+    "if (b.size()==0 || q.size()==0) return null;",
+    "double ba=b.value; double qa=q.value; if (ba<=0 || qa<=0) return null;",
+    `def id=doc['${path}.base.asset_id.keyword'];`,
+    "if (id.size()!=0 && id.value==params.asset) return qa/ba; return ba/qa;",
+  ].join(" ")
+}
+
+const FEED_PRICE_SCRIPT = feedPriceScript("settlement_price")
+const CER_PRICE_SCRIPT = feedPriceScript("core_exchange_rate")
 
 function feedFilter(assetId: string, start: Date): unknown[] {
   return [
@@ -797,6 +811,7 @@ export async function fetchFeedHistory(assetId: string, window: FeedWindow, scal
   const end = new Date()
   const start = new Date(end.getTime() - spec.ms)
   const script = { source: FEED_PRICE_SCRIPT, params: { asset: assetId } }
+  const cerScript = { source: CER_PRICE_SCRIPT, params: { asset: assetId } }
   const data = await esSearch<never>(monthIndexes(start, end), {
     size: 0,
     track_total_hits: false,
@@ -810,6 +825,7 @@ export async function fetchFeedHistory(assetId: string, window: FeedWindow, scal
           mid: { percentiles: { percents: [50], script } },
           lo: { min: { script } },
           hi: { max: { script } },
+          cer: { percentiles: { percents: [50], script: cerScript } },
           n: { cardinality: { field: "operation_id_num" } },
         },
       },
@@ -818,15 +834,23 @@ export async function fetchFeedHistory(assetId: string, window: FeedWindow, scal
   type Agg = {
     ops?: { value?: number }
     publishers?: { value?: number }
-    per?: { buckets?: Array<{ key_as_string?: string; mid?: { values?: Record<string, number | null> }; lo?: { value?: number | null }; hi?: { value?: number | null }; n?: { value?: number } }> }
+    per?: { buckets?: Array<{ key_as_string?: string; mid?: { values?: Record<string, number | null> }; lo?: { value?: number | null }; hi?: { value?: number | null }; cer?: { values?: Record<string, number | null> }; n?: { value?: number } }> }
   }
   const aggs = data.aggregations as unknown as Agg | undefined
   const buckets = (aggs?.per?.buckets ?? []).flatMap((bucket) => {
     const median = Number(bucket.mid?.values?.["50.0"])
     const low = Number(bucket.lo?.value)
     const high = Number(bucket.hi?.value)
+    const cerRaw = Number(bucket.cer?.values?.["50.0"])
     if (!bucket.key_as_string || !Number.isFinite(median) || median <= 0) return []
-    return [{ time: bucket.key_as_string.slice(0, 19), median: median * scale, low: low * scale, high: high * scale, count: bucket.n?.value ?? 0 }]
+    return [{
+      time: bucket.key_as_string.slice(0, 19),
+      median: median * scale,
+      low: low * scale,
+      high: high * scale,
+      count: bucket.n?.value ?? 0,
+      cer: Number.isFinite(cerRaw) && cerRaw > 0 ? cerRaw * scale : null,
+    }]
   })
   return { buckets, total: Number(aggs?.ops?.value ?? 0), publishers: Number(aggs?.publishers?.value ?? 0) }
 }

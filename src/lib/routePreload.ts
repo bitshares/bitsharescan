@@ -137,6 +137,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/flash": load.FlashLoans,
   "/locking": load.Locking,
   "/committee": load.Committee,
+  "/committee/votes": load.Committee,
   "/witnesses": load.Witnesses,
   "/workers": load.Workers,
   "/proposals": load.Proposals,

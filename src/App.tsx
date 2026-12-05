@@ -53,6 +53,7 @@ function AppShell() {
             <Route path="asset/:id" element={<pages.AssetDetail />} />
             <Route path="witnesses" element={<pages.Witnesses />} />
             <Route path="committee" element={<pages.Committee />} />
+            <Route path="committee/votes" element={<pages.Committee />} />
             <Route path="workers" element={<pages.Workers />} />
             <Route path="worker/:id" element={<pages.WorkerDetail />} />
             <Route path="proposals" element={<pages.Proposals />} />
