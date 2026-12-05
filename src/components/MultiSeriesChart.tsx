@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { formatDecimal, formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
@@ -10,6 +10,7 @@ export type ChartSeries = {
   color?: string
   unit?: string
   digits?: number
+  axis?: "left" | "right"
 }
 
 const COLORS = ["#0784c3", "#00a186", "#d97706", "#7c3aed", "#e11d48", "#0f766e"]
@@ -30,6 +31,17 @@ export function MultiSeriesChart({
 }) {
   const { t } = useI18n()
   const [hover, setHover] = useState<number | null>(null)
+  const host = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(760)
+  useEffect(() => {
+    const node = host.current
+    if (!node) return
+    const measure = () => setWidth(Math.max(320, Math.round(node.clientWidth)))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   const dates = useMemo(() => {
     const set = new Set<string>()
     for (const row of series) for (const point of row.points) if (point.date) set.add(point.date)
@@ -51,17 +63,29 @@ export function MultiSeriesChart({
     return <p className="px-4 py-8 text-center text-sm text-muted">{t(empty)}</p>
   }
 
-  const width = 760
+  const leftRows = aligned.filter((row) => row.axis !== "right")
+  const rightRows = aligned.filter((row) => row.axis === "right")
+  const dual = leftRows.length > 0 && rightRows.length > 0
   const height = 240
-  const pad = { l: 56, r: 16, t: 16, b: 28 }
+  const pad = { l: 56, r: dual ? 56 : 16, t: 16, b: 28 }
   const innerW = width - pad.l - pad.r
   const innerH = height - pad.t - pad.b
-  const max = Math.max(1, ...aligned.flatMap((row) => row.values))
+  function scale(rows: typeof aligned) {
+    const max = Math.max(1, ...rows.flatMap((row) => row.values))
+    const digits = rows[0]?.digits ?? (integer ? 0 : 2)
+    return {
+      max,
+      digits,
+      yAt: (value: number) => pad.t + innerH - (value / max) * innerH,
+      ticks: [0, 0.25, 0.5, 0.75, 1].map((part) => part * max),
+    }
+  }
+  const left = scale(dual ? leftRows : aligned)
+  const right = dual ? scale(rightRows) : left
   const xAt = (index: number) => pad.l + (dates.length <= 1 ? innerW / 2 : (index / (dates.length - 1)) * innerW)
-  const yAt = (value: number) => pad.t + innerH - (value / max) * innerH
+  const yFor = (row: (typeof aligned)[number]) => (dual && row.axis === "right" ? right.yAt : left.yAt)
   const labelEvery = Math.ceil(dates.length / 7)
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map((part) => part * max)
-  const tickDigits = aligned[0]?.digits ?? (integer ? 0 : 2)
+  const tickDigits = left.digits
 
   function nearest(clientX: number, svg: SVGSVGElement) {
     const rect = svg.getBoundingClientRect()
@@ -79,24 +103,33 @@ export function MultiSeriesChart({
   }
 
   return (
-    <div className="relative">
+    <div ref={host} dir="ltr" className="relative w-full">
       <svg
         viewBox={`0 0 ${width} ${height}`}
+        width="100%"
+        height={height}
+        preserveAspectRatio="none"
         className="h-56 w-full"
         role="img"
         aria-label={aligned.map((row) => t(row.label)).join(", ")}
         onMouseMove={(event) => nearest(event.clientX, event.currentTarget)}
         onMouseLeave={() => setHover(null)}
       >
-        {yTicks.map((tick) => (
-          <g key={tick}>
-            <line x1={pad.l} x2={width - pad.r} y1={yAt(tick)} y2={yAt(tick)} stroke="var(--color-line)" />
-            <text x={pad.l - 8} y={yAt(tick) + 4} fontSize="11" fill="var(--color-muted)" textAnchor="end">
-              {formatValue(tick, tickDigits, integer)}
+        {left.ticks.map((tick) => (
+          <g key={`l-${tick}`}>
+            <line x1={pad.l} x2={width - pad.r} y1={left.yAt(tick)} y2={left.yAt(tick)} stroke="var(--color-line)" />
+            <text x={pad.l - 8} y={left.yAt(tick) + 4} fontSize="11" fill={dual ? (leftRows[0]?.color ?? "var(--color-muted)") : "var(--color-muted)"} textAnchor="end">
+              {formatValue(tick, left.digits, integer && leftRows[0]?.digits == null)}
             </text>
           </g>
         ))}
+        {dual ? right.ticks.map((tick) => (
+          <text key={`r-${tick}`} x={width - pad.r + 8} y={right.yAt(tick) + 4} fontSize="11" fill={rightRows[0]?.color ?? "var(--color-muted)"} textAnchor="start">
+            {formatValue(tick, right.digits, integer && rightRows[0]?.digits == null)}
+          </text>
+        )) : null}
         {aligned.map((row) => {
+          const yAt = yFor(row)
           const path = row.values
             .map((value, index) => `${index === 0 ? "M" : "L"}${xAt(index).toFixed(2)},${yAt(value).toFixed(2)}`)
             .join(" ")

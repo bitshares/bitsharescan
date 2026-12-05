@@ -584,8 +584,17 @@ export type PoolWindowStats = {
   fees: Map<string, bigint>
 }
 
+export type PoolDailyStats = {
+  date: string
+  swaps: number
+  volume: Map<string, bigint>
+  fees: Map<string, bigint>
+}
+
 export type PoolActivity = {
   windows: PoolWindowStats[]
+  /** One row per UTC day in the history window, including empty days. */
+  daily: PoolDailyStats[]
   /** Operations read; true when the cap stopped the scan before the oldest window was complete. */
   scanned: number
   capped: boolean
@@ -593,7 +602,19 @@ export type PoolActivity = {
 }
 
 export const POOL_ACTIVITY_WINDOWS = [1, 7, 30] as const
+export const POOL_LIST_YIELD_DAYS = 7
+export const POOL_DAILY_HISTORY_DAYS = 90
 const POOL_ACTIVITY_CAP = 20000
+
+/** Same fee-payer script used by the daily-fees and fees-by-type charts, so each exchange is counted once. */
+const POOL_PAYER = {
+  script: {
+    script: {
+      source:
+        "doc['operation_history.fee_payer.keyword'].size()!=0 && doc['account_history.account.keyword'].size()!=0 && doc['operation_history.fee_payer.keyword'].value==doc['account_history.account.keyword'].value",
+    },
+  },
+}
 
 type PoolExchangeSource = {
   operation_id_num?: number
@@ -617,10 +638,11 @@ function addRaw(map: Map<string, bigint>, amount: Amount | undefined) {
 export async function fetchPoolActivity(poolId: string): Promise<PoolActivity | null> {
   if (!networkHasEs()) return null
   const end = new Date()
-  const longest = Math.max(...POOL_ACTIVITY_WINDOWS)
+  const longest = Math.max(...POOL_ACTIVITY_WINDOWS, POOL_DAILY_HISTORY_DAYS)
   const start = new Date(end.getTime() - longest * 86400000)
   const windows: PoolWindowStats[] = POOL_ACTIVITY_WINDOWS.map((days) => ({ days, swaps: 0, volume: new Map(), fees: new Map() }))
   const cutoffs = POOL_ACTIVITY_WINDOWS.map((days) => end.getTime() - days * 86400000)
+  const dailyMap = new Map<string, PoolDailyStats>()
   let after: unknown[] | null = null
   let scanned = 0
   let capped = false
@@ -655,13 +677,25 @@ export async function fetchPoolActivity(poolId: string): Promise<PoolActivity | 
       const result = src.operation_history?.operation_result_object?.data_object
       const fees = result?.fees ?? []
       const poolFee = fees.length >= 3 ? fees[fees.length - 1] : undefined
+      const sold = src.operation_history?.op_object?.amount_to_sell
+      const received = result?.received ?? []
       windows.forEach((window, index) => {
         if (!(at >= cutoffs[index]!)) return
         window.swaps += 1
-        addRaw(window.volume, src.operation_history?.op_object?.amount_to_sell)
-        for (const item of result?.received ?? []) addRaw(window.volume, item)
+        addRaw(window.volume, sold)
+        for (const item of received) addRaw(window.volume, item)
         addRaw(window.fees, poolFee)
       })
+      const date = new Date(at).toISOString().slice(0, 10)
+      let day = dailyMap.get(date)
+      if (!day) {
+        day = { date, swaps: 0, volume: new Map(), fees: new Map() }
+        dailyMap.set(date, day)
+      }
+      day.swaps += 1
+      addRaw(day.volume, sold)
+      for (const item of received) addRaw(day.volume, item)
+      addRaw(day.fees, poolFee)
     }
     scanned += hits.length
     if (hits.length < 1000) break
@@ -672,7 +706,96 @@ export async function fetchPoolActivity(poolId: string): Promise<PoolActivity | 
     after = hits[hits.length - 1]?.sort ?? null
     if (!after) break
   }
-  return { windows, scanned, capped, since: start.toISOString().slice(0, 19) }
+  const daily: PoolDailyStats[] = []
+  const startUtc = Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())
+  const endUtc = Date.UTC(end.getUTCFullYear(), end.getUTCMonth(), end.getUTCDate())
+  for (let stamp = startUtc; stamp <= endUtc; stamp += 86400000) {
+    const date = new Date(stamp).toISOString().slice(0, 10)
+    daily.push(dailyMap.get(date) ?? { date, swaps: 0, volume: new Map(), fees: new Map() })
+  }
+  return { windows, daily, scanned, capped, since: start.toISOString().slice(0, 19) }
+}
+
+type PoolExchangeHit = PoolExchangeSource & { operation_history?: PoolExchangeSource["operation_history"] & { op_object?: { pool?: string; amount_to_sell?: Amount } } }
+
+/**
+ * Pool taker fees over a rolling window, one row per pool, for list APY.
+ * Uses the fee-payer filter so each exchange is counted once, then takes the last
+ * item of the result `fees` list (the pool taker fee that stays in the pool).
+ */
+export async function fetchPoolFeeWindows(days = POOL_LIST_YIELD_DAYS): Promise<Map<string, PoolWindowStats> | null> {
+  if (!networkHasEs()) return null
+  const end = new Date()
+  const start = new Date(end.getTime() - days * 86400000)
+  const byPool = new Map<string, PoolWindowStats>()
+  function rowOf(id: string): PoolWindowStats {
+    let row = byPool.get(id)
+    if (!row) {
+      row = { days, swaps: 0, volume: new Map(), fees: new Map() }
+      byPool.set(id, row)
+    }
+    return row
+  }
+  let after: unknown[] | null = null
+  let scanned = 0
+  for (;;) {
+    const data: EsResponse<PoolExchangeHit> = await esSearch<PoolExchangeHit>(monthIndexes(start, end), {
+      size: 1000,
+      track_total_hits: false,
+      sort: [{ operation_id_num: "desc" }],
+      query: {
+        bool: {
+          filter: [
+            { term: { operation_type: 63 } },
+            { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
+            POOL_PAYER,
+          ],
+        },
+      },
+      _source: [
+        "operation_id_num",
+        "block_data.block_time",
+        "operation_history.op_object.pool",
+        "operation_history.op_object.amount_to_sell",
+        "operation_history.operation_result_object.data_object.received",
+        "operation_history.operation_result_object.data_object.fees",
+      ],
+      ...(after ? { search_after: after } : {}),
+    })
+    const hits: EsHit<PoolExchangeHit>[] = data.hits?.hits ?? []
+    for (const hit of hits) {
+      const src = hit._source ?? {}
+      const poolId = src.operation_history?.op_object?.pool
+      if (!poolId) continue
+      const result = src.operation_history?.operation_result_object?.data_object
+      const fees = result?.fees ?? []
+      const poolFee = fees.length >= 3 ? fees[fees.length - 1] : undefined
+      const row = rowOf(poolId)
+      row.swaps += 1
+      addRaw(row.volume, src.operation_history?.op_object?.amount_to_sell)
+      for (const item of result?.received ?? []) addRaw(row.volume, item)
+      addRaw(row.fees, poolFee)
+    }
+    scanned += hits.length
+    if (hits.length < 1000) break
+    if (scanned >= 100000) break
+    after = hits[hits.length - 1]?.sort ?? null
+    if (!after) break
+  }
+  return byPool
+}
+
+/**
+ * Value of a raw pool-asset amount in BTS, using current TVL and the equal-value both-sides assumption.
+ * Null when TVL is unknown or the asset is not one of the pool's two sides.
+ */
+export function poolAssetValueBts(pool: Pool, tvlBts: number | null, assetId: string, raw: bigint | number, precision: (assetId: string) => number): number | null {
+  if (tvlBts == null || !(tvlBts > 0)) return null
+  const balance = assetId === pool.asset_a ? pool.balance_a : assetId === pool.asset_b ? pool.balance_b : null
+  if (balance == null) return null
+  const units = toFloat(asBig(balance), precision(assetId))
+  if (!(units > 0)) return null
+  return toFloat(asBig(raw), precision(assetId)) * (tvlBts / 2 / units)
 }
 
 /**
@@ -684,13 +807,25 @@ export function poolFeeYield(pool: Pool, window: PoolWindowStats, tvlBts: number
   if (tvlBts == null || !(tvlBts > 0)) return null
   let feeBts = 0
   for (const [assetId, raw] of window.fees) {
-    const balance = assetId === pool.asset_a ? pool.balance_a : assetId === pool.asset_b ? pool.balance_b : null
-    if (balance == null) continue
-    const units = toFloat(asBig(balance), precision(assetId))
-    if (!(units > 0)) continue
-    feeBts += toFloat(raw, precision(assetId)) * (tvlBts / 2 / units)
+    const value = poolAssetValueBts(pool, tvlBts, assetId, raw, precision)
+    if (value == null) continue
+    feeBts += value
   }
   return { feeBts, apr: (feeBts / tvlBts) * (365 / window.days) }
+}
+
+/** Both-direction volume converted to BTS, then halved so one swap is not counted twice. */
+export function poolVolumeBts(pool: Pool, tvlBts: number | null, volume: Map<string, bigint>, precision: (assetId: string) => number): number | null {
+  if (tvlBts == null || !(tvlBts > 0)) return null
+  let sum = 0
+  let priced = false
+  for (const [assetId, raw] of volume) {
+    const value = poolAssetValueBts(pool, tvlBts, assetId, raw, precision)
+    if (value == null) continue
+    priced = true
+    sum += value
+  }
+  return priced ? sum / 2 : null
 }
 
 /** All live HTLC objects (1.16.x), paged with list_htlcs. Redeemed and refunded HTLCs are deleted from state. */

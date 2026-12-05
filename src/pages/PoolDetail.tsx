@@ -1,7 +1,8 @@
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel, SummaryBits, TypeBadge } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
-import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolActivity, fetchPoolHistory, poolFeeYield, poolPrice, poolTvlBts, type Pool, type PoolActivity } from "../lib/defi.ts"
+import { MultiSeriesChart } from "../components/MultiSeriesChart.tsx"
+import { countPoolSwaps, estimatePoolTvls, fetchAllPools, fetchPool, fetchPoolActivity, fetchPoolHistory, poolFeeYield, poolPrice, poolTvlBts, poolVolumeBts, type Pool, type PoolActivity } from "../lib/defi.ts"
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
 import { compactNumber, compactUsd, formatDecimal, formatInt, formatRaw, protocolPercent } from "../lib/format.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
@@ -179,6 +180,45 @@ function PoolActivityPanel({ pool, tvl, btsUsd, activity, loading, error, onRetr
           </p>
         </div>
       ) : null}
+      {activity?.daily?.length ? <PoolDailyChart pool={pool} tvl={tvl} activity={activity} /> : null}
     </Panel>
   )
 }
+
+function PoolDailyChart({ pool, tvl, activity }: { pool: Pool; tvl: number | null; activity: PoolActivity }) {
+  const { t } = useI18n()
+  const precision = (assetId: string) => peekAsset(assetId)?.precision ?? 5
+  if (tvl == null) {
+    return (
+      <div className="border-t border-line px-4 py-4">
+        <h3 className="text-sm font-semibold">{t("Daily volume and fee income")}</h3>
+        <p className="mt-2 text-sm text-muted">{t("No BTS route to price this pool, so daily volume and fees cannot be shown in BTS.")}</p>
+      </div>
+    )
+  }
+  const volume: { date: string; value: number }[] = []
+  const fees: { date: string; value: number }[] = []
+  for (const day of activity.daily) {
+    volume.push({ date: day.date, value: poolVolumeBts(pool, tvl, day.volume, precision) ?? 0 })
+    const yieldRow = poolFeeYield(pool, { days: 1, swaps: day.swaps, volume: day.volume, fees: day.fees }, tvl, precision)
+    fees.push({ date: day.date, value: yieldRow?.feeBts ?? 0 })
+  }
+  const hasData = volume.some((point) => point.value > 0) || fees.some((point) => point.value > 0)
+  return (
+    <div className="border-t border-line px-4 py-4">
+      <h3 className="text-sm font-semibold">{t("Daily volume and fee income")}</h3>
+      <p className="mt-1 mb-3 text-xs text-muted">
+        {t("Daily estimated BTS volume and pool taker fee income, priced at the current TVL. Volume adds both swap directions and is then halved so one trade is not counted twice. The latest day is still in progress. This is not LP profit after impermanent loss.")}
+      </p>
+      {hasData ? (
+        <div className="grid gap-4 xl:grid-cols-2">
+          <MultiSeriesChart series={[{ id: "volume", label: "Volume (BTS)", points: volume, unit: "BTS", digits: 0 }]} />
+          <MultiSeriesChart series={[{ id: "fees", label: "Fee income (BTS)", points: fees, unit: "BTS", digits: 2 }]} />
+        </div>
+      ) : (
+        <p className="py-6 text-center text-sm text-muted">{t("No chart data")}</p>
+      )}
+    </div>
+  )
+}
+

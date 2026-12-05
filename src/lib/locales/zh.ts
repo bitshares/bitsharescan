@@ -2185,4 +2185,13 @@ export const zh: Record<string, string> = {
   "Labels are a curated list of {n} exchange wallets. Largest holders are the top {m} BTS balances that carry no exchange or system label.": "标签是人工整理的 {n} 个交易所钱包。最大持有人指没有交易所或系统标签的前 {m} 大 BTS 余额。",
   "BTS sent to and from labelled exchange wallets: inflow, outflow and net over 24 hours, 7 days and 30 days, plus a daily net chart.": "转入、转出已标注交易所钱包的 BTS：24 小时、7 天、30 天的流入、流出和净额，另有每日净额图。",
   "Where is BTS? Liquid balances, open orders, tickets, smartcoin collateral, DeFi and unclaimed genesis balances against the current supply.": "BTS 都在哪里？可用余额、挂单、票据、智能币抵押、DeFi 和未领取的创世余额，与当前供应量对照。",
+
+  "Fee APY (7d)": "手续费年化收益率（7 天）",
+  "Fee APY (7d) is fee income over the last {n} days ÷ current TVL, annualized with a simple rate, not compounded, and not net of impermanent loss. Pools without a BTS pricing route have no APY.": "7 天手续费年化收益率是过去 {n} 天的手续费收入 ÷ 当前 TVL，按单利年化，不复利，也不扣除无常损失。没有 BTS 计价路径的池没有年化收益率。",
+  "Daily volume and fee income": "每日成交量与手续费收入",
+  "No BTS route to price this pool, so daily volume and fees cannot be shown in BTS.": "这个池没有 BTS 计价路径，因此无法用 BTS 显示每日成交量和手续费。",
+  "Daily estimated BTS volume and pool taker fee income, priced at the current TVL. Volume adds both swap directions and is then halved so one trade is not counted twice. The latest day is still in progress. This is not LP profit after impermanent loss.": "按当前 TVL 估价的每日 BTS 成交量和池子 taker 手续费收入。成交量把兑换的两个方向相加后再减半，避免同一笔交易计两次。最后一天仍在进行中。这不是扣除无常损失后的 LP 净收益。",
+  "Volume (BTS)": "成交量（BTS）",
+  "Fees by operation type over time": "按操作类型的手续费时间序列",
+  "Core-asset network fees stacked by operation type, summed once per operation when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. Smaller types are grouped as Other. The 1 month and 6 month ranges are daily; 1 year and All are monthly.": "按操作类型堆叠的核心资产网络手续费，仅在索引账户是手续费支付者时对每笔操作加总一次。已排除成交手续费等虚拟操作。较小的类型归入“其他”。1 个月和 6 个月范围按日，1 年和全部范围按月。",
 }

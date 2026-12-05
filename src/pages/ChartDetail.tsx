@@ -10,7 +10,12 @@ import { fetchBtsUsd, priceHint, type BtsUsd } from "../lib/usd.ts"
 import { useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 
-const COLORS = ["#0784c3", "#00a186", "#d97706", "#7c3aed", "#e11d48", "#0f766e"]
+const COLORS = ["#0784c3", "#00a186", "#d97706", "#7c3aed", "#e11d48", "#0f766e", "#ca8a04", "#64748b"]
+const OTHER_COLOR = "#64748b"
+
+function seriesColor(row: { id: string }, index: number) {
+  return row.id === "other" ? OTHER_COLOR : COLORS[index % COLORS.length]
+}
 
 export default function ChartDetail() {
   const { id = "" } = useParams()
@@ -166,7 +171,7 @@ export default function ChartDetail() {
                 checked={shown.includes(row.id)}
                 onChange={() => setShown((current) => current.includes(row.id) ? current.filter((item) => item !== row.id) : [...current, row.id])}
               />
-              <span className="h-2 w-2 rounded-full" style={{ background: COLORS[index % COLORS.length] }} />
+              <span className="h-2 w-2 rounded-full" style={{ background: seriesColor(row, index) }} />
               {t(row.label)}
             </label>
           ))}
@@ -177,8 +182,8 @@ export default function ChartDetail() {
       {view !== "line" && (rows || grid) ? <RankView chartId={chart.id} view={view} rows={rows ?? []} grid={grid} digits={chart.digits} unit={chart.unit === "core" ? coreSymbol() : chart.unit} /> : null}
       {view === "line" && points ? (
         <>
-          <ChartSummary series={sliced} digits={chart.digits} bucket={bucket} />
-          <AreaChart series={sliced} digits={chart.digits} bucket={bucket} onZoom={(start, end) => setZoom([start, end])} />
+          <ChartSummary series={sliced} digits={chart.digits} bucket={bucket} stack={Boolean(chart.stack)} />
+          <AreaChart series={sliced} digits={chart.digits} bucket={bucket} stack={Boolean(chart.stack)} onZoom={(start, end) => setZoom([start, end])} />
         </>
       ) : null}
       {view === "line" && rows?.length ? (
@@ -336,27 +341,46 @@ function formatSeriesValue(row: LineSeries, value: number, fallback: number) {
   return row.unit ? `${text} ${row.unit}` : text
 }
 
-function ChartSummary({ series, digits, bucket }: { series: LineSeries[]; digits: number; bucket: "day" | "month" }) {
+function summaryStats(row: LineSeries) {
+  const points = row.points
+  if (points.length < 2) return null
+  const latest = points.at(-1)!
+  let high = points[0]!
+  let low = points[0]!
+  for (const point of points) {
+    if (point.value > high.value) high = point
+    if (point.value < low.value) low = point
+  }
+  return { row, latest, high, low }
+}
+
+function ChartSummary({ series, digits, bucket, stack = false }: { series: LineSeries[]; digits: number; bucket: "day" | "month"; stack?: boolean }) {
   useTimeMode()
   const { t } = useI18n()
-  const stats = series.flatMap((row) => {
-    const points = row.points
-    if (points.length < 2) return []
-    const latest = points.at(-1)!
-    let high = points[0]!
-    let low = points[0]!
-    for (const point of points) {
-      if (point.value > high.value) high = point
-      if (point.value < low.value) low = point
-    }
-    return [{ row, latest, high, low }]
+  const rows = series
+  const totalRow: LineSeries | null = stack && rows.length
+    ? {
+        id: "total",
+        label: "Total",
+        unit: rows[0]?.unit,
+        digits: rows[0]?.digits ?? digits,
+        points: (rows[0]?.points ?? []).map((point, index) => ({
+          date: point.date,
+          value: rows.reduce((sum, row) => sum + (row.points[index]?.value ?? 0), 0),
+        })),
+      }
+    : null
+  const stats = [totalRow, ...rows].flatMap((row) => {
+    if (!row) return []
+    const item = summaryStats(row)
+    return item ? [item] : []
   })
   if (!stats.length) return null
   return (
     <div className="mb-3 flex flex-col gap-1 text-sm text-muted">
       {stats.map(({ row, latest, high, low }) => (
         <div key={row.id} className="flex flex-wrap gap-x-6 gap-y-1">
-          {series.length > 1 ? <span className="font-medium text-ink">{t(row.label)}</span> : null}
+          {rows.length > 1 || totalRow ? <span className="font-medium text-ink">{t(row.label)}</span> : null}
           <span>{t("Latest {value}", { value: formatSeriesValue(row, latest.value, digits) })}</span>
           <span>{t("Highest {value} on {date}", { value: formatSeriesValue(row, high.value, digits), date: dated(high.date, bucket) })}</span>
           <span>{t("Lowest {value} on {date}", { value: formatSeriesValue(row, low.value, digits), date: dated(low.date, bucket) })}</span>
@@ -401,7 +425,37 @@ function linePath(points: Point[], xAt: (index: number) => number, yAt: (value: 
   return cmds.join(" ")
 }
 
-function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; digits: number; bucket: "day" | "month"; onZoom: (start: number, end: number) => void }) {
+function stackedTotals(series: LineSeries[]) {
+  const n = series[0]?.points.length ?? 0
+  const totals = new Array<number>(n).fill(0)
+  for (const row of series) {
+    for (let index = 0; index < n; index += 1) totals[index] = (totals[index] ?? 0) + (row.points[index]?.value ?? 0)
+  }
+  return totals
+}
+
+function stackAreaPaths(series: LineSeries[], xAt: (index: number) => number, yAt: (value: number) => number) {
+  const n = series[0]?.points.length ?? 0
+  const cum: number[][] = []
+  let prev = new Array<number>(n).fill(0)
+  for (const row of series) {
+    const next = prev.map((value, index) => value + (row.points[index]?.value ?? 0))
+    cum.push(next)
+    prev = next
+  }
+  return series.map((row, index) => {
+    const top = cum[index] ?? []
+    const bottom = index === 0 ? new Array<number>(n).fill(0) : (cum[index - 1] ?? [])
+    const cmds: string[] = []
+    for (let i = 0; i < n; i += 1) cmds.push(`${i ? "L" : "M"}${xAt(i).toFixed(1)},${yAt(top[i] ?? 0).toFixed(1)}`)
+    for (let i = n - 1; i >= 0; i -= 1) cmds.push(`L${xAt(i).toFixed(1)},${yAt(bottom[i] ?? 0).toFixed(1)}`)
+    cmds.push("Z")
+    const line = top.map((value, i) => `${i ? "L" : "M"}${xAt(i).toFixed(1)},${yAt(value).toFixed(1)}`).join(" ")
+    return { id: row.id, area: cmds.join(" "), line }
+  })
+}
+
+function AreaChart({ series, digits, bucket, stack = false, onZoom }: { series: LineSeries[]; digits: number; bucket: "day" | "month"; stack?: boolean; onZoom: (start: number, end: number) => void }) {
   useTimeMode()
   const { t } = useI18n()
   const host = useRef<HTMLDivElement>(null)
@@ -420,19 +474,19 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
   const base = series[0]?.points ?? []
   if (base.length < 2) return <p className="text-sm text-muted">{t("No chart data")}</p>
   const height = 340
-  const leftRows = series.filter((row) => row.axis !== "right")
-  const rightRows = series.filter((row) => row.axis === "right")
+  const leftRows = stack ? series : series.filter((row) => row.axis !== "right")
+  const rightRows = stack ? [] : series.filter((row) => row.axis === "right")
   const dual = leftRows.length > 0 && rightRows.length > 0
   const pad = { l: 56, r: dual ? 52 : 16, t: 16, b: 32 }
   const innerW = width - pad.l - pad.r
   const innerH = height - pad.t - pad.b
-  function axisScale(rows: LineSeries[]) {
-    const values = rows.flatMap((row) => row.points.map((point) => point.value))
+  function axisScale(rows: LineSeries[], totals?: number[]) {
+    const values = totals ?? rows.flatMap((row) => row.points.map((point) => point.value))
     if (!values.length) return { min: 0, span: 1, digits, yAt: (_value: number) => pad.t + innerH }
     const hi = Math.max(...values)
-    const lo = Math.min(...values)
+    const lo = stack ? 0 : Math.min(...values)
     const cushion = hi === lo ? Math.abs(hi) * 0.08 || 1 : (hi - lo) * 0.08
-    const min = lo < 0 ? lo - cushion : lo > 0 && lo > hi * 0.35 ? lo - cushion : 0
+    const min = stack || !(lo < 0 || (lo > 0 && lo > hi * 0.35)) ? 0 : lo < 0 ? lo - cushion : lo - cushion
     const max = hi + cushion
     const span = Math.max(max - min, 1e-9)
     return {
@@ -442,12 +496,13 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
       yAt: (value: number) => pad.t + innerH - ((value - min) / span) * innerH,
     }
   }
-  const left = axisScale(dual ? leftRows : series)
+  const left = axisScale(dual ? leftRows : series, stack ? stackedTotals(series) : undefined)
   const right = dual ? axisScale(rightRows) : left
   const xAt = (index: number) => pad.l + (index / (base.length - 1)) * innerW
   const yFor = (row: LineSeries) => (dual && row.axis === "right" ? right.yAt : left.yAt)
-  const paths = series.map((row) => linePath(row.points, xAt, yFor(row), innerW))
-  const area = `${paths[0]} L${xAt(base.length - 1).toFixed(1)},${(pad.t + innerH).toFixed(1)} L${xAt(0).toFixed(1)},${(pad.t + innerH).toFixed(1)} Z`
+  const paths = stack ? [] : series.map((row) => linePath(row.points, xAt, yFor(row), innerW))
+  const stacks = stack ? stackAreaPaths(series, xAt, left.yAt) : []
+  const area = paths[0] ? `${paths[0]} L${xAt(base.length - 1).toFixed(1)},${(pad.t + innerH).toFixed(1)} L${xAt(0).toFixed(1)},${(pad.t + innerH).toFixed(1)} Z` : ""
   const strokeWidth = base.length > 500 ? 1.25 : 2
   const yTicks = (scale: { min: number; span: number }) => Array.from({ length: 5 }, (_, index) => scale.min + (scale.span * index) / 4)
   const xTicks = [0, 0.25, 0.5, 0.75, 1].map((fraction) => Math.round(fraction * (base.length - 1)))
@@ -486,10 +541,21 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
             <text x={width - pad.r + 8} y={right.yAt(tick) + 4} fontSize="11" fill={COLORS[1]} textAnchor="start">{formatTick(tick, right.digits)}</text>
           </g>
         )) : null}
-        <path d={area} fill="var(--color-link)" opacity="0.12" />
-        {paths.map((path, index) => (
-          <path key={series[index]?.id ?? index} d={path} fill="none" stroke={COLORS[index % COLORS.length]} strokeWidth={strokeWidth} />
-        ))}
+        {stack ? (
+          stacks.map((row, index) => (
+            <g key={row.id}>
+              <path d={row.area} fill={seriesColor(series[index] ?? { id: row.id }, index)} opacity="0.72" />
+              <path d={row.line} fill="none" stroke={seriesColor(series[index] ?? { id: row.id }, index)} strokeWidth="1.25" />
+            </g>
+          ))
+        ) : (
+          <>
+            {area ? <path d={area} fill="var(--color-link)" opacity="0.12" /> : null}
+            {paths.map((path, index) => (
+              <path key={series[index]?.id ?? index} d={path} fill="none" stroke={seriesColor(series[index] ?? { id: String(index) }, index)} strokeWidth={strokeWidth} />
+            ))}
+          </>
+        )}
         {hover != null ? <line x1={xAt(hover)} x2={xAt(hover)} y1={pad.t} y2={pad.t + innerH} stroke="var(--color-muted)" strokeDasharray="3 3" /> : null}
         {xTicks.map((index) => (
           <text key={index} x={xAt(index)} y={height - 8} fontSize="11" fill="var(--color-muted)" textAnchor={index === 0 ? "start" : index === base.length - 1 ? "end" : "middle"}>{dateLabel(base[index]?.date ?? "", bucket, bucket === "month" || spansYears(base)).slice(bucket === "day" && !spansYears(base) ? 5 : 0)}</text>
@@ -498,6 +564,11 @@ function AreaChart({ series, digits, bucket, onZoom }: { series: LineSeries[]; d
       {hover != null ? (
         <div className="pointer-events-none absolute right-4 top-3 rounded-md border border-line bg-card px-2 py-1 text-xs text-ink shadow">
           <div className="text-muted">{dated(base[hover]?.date ?? "", bucket)}</div>
+          {stack ? (
+            <div className="font-medium">
+              {t("Total")}: {formatSeriesValue(series[0] ?? { id: "total", label: "Total", points: [], unit: "BTS", digits }, series.reduce((sum, row) => sum + (row.points[hover]?.value ?? 0), 0), digits)}
+            </div>
+          ) : null}
           {series.map((row) => (
             <div key={row.id}>{t(row.label || "Value")}: {formatSeriesValue(row, row.points[hover]?.value ?? 0, digits)}</div>
           ))}
