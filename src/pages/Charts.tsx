@@ -57,6 +57,14 @@ export default function Charts() {
             <div className="text-sm font-medium text-ink">{t("Accounts")}</div>
             <p className="mt-1 text-sm text-muted">{t("24h transfer, order-book, and pool activity leaders, plus current account totals and top BTS holders.")}</p>
           </Link>
+          <Link to="/referrals" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("Referral leaderboard")}</div>
+            <p className="mt-1 text-sm text-muted">{t("Lifetime members and the accounts that referred or registered the most accounts. Counts come from the current account index.")}</p>
+          </Link>
+          <Link to="/margin-activity" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("Margin activity")}</div>
+            <p className="mt-1 text-sm text-muted">{t("Daily borrow and repay activity from call order updates. A positive debt change is a borrow; a negative change is a repay. Updates that only change collateral are counted separately.")}</p>
+          </Link>
         </div>
       </section>
       {!networkHasEs() ? <div className="mt-4"><ErrorBox message={networkNotice} /></div> : null}

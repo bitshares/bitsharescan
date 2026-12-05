@@ -18,6 +18,10 @@ export default function OpenInterest() {
       <h1 className="text-2xl font-semibold">{t("Open interest")}</h1>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t("Per smart asset: total debt and collateral, median and debt-weighted collateral ratios, settlement funds, and feed vs DEX deviation. Position-level risk remains at Assets → Smart asset risk.")}
+        {" "}
+        <Link className={linkClass} to="/margin-activity">{t("Margin activity")}</Link>
+        {": "}
+        {t("Daily borrow and repay from call order updates.")}
       </p>
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <Mini label={t("Smart assets")} value={query.data ? formatInt(query.data.bitassets) : "—"} />
