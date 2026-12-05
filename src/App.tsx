@@ -89,6 +89,7 @@ function AppShell() {
             <Route path="margin-activity" element={<pages.MarginActivity />} />
             <Route path="orders" element={<pages.OpenOrders />} />
             <Route path="rankings" element={<pages.Rankings />} />
+            <Route path="op-activity" element={<pages.OpActivity />} />
             <Route path="issuer-income" element={<pages.IssuerIncome />} />
             <Route path="votes" element={<pages.VoteConcentration />} />
             <Route path="storage" element={<pages.StorageCatalogs />} />

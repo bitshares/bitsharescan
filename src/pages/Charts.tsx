@@ -65,6 +65,10 @@ export default function Charts() {
             <div className="text-sm font-medium text-ink">{t("Margin activity")}</div>
             <p className="mt-1 text-sm text-muted">{t("Daily borrow and repay activity from call order updates. A positive debt change is a borrow; a negative change is a repay. Updates that only change collateral are counted separately.")}</p>
           </Link>
+          <Link to="/op-activity" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("Operation activity")}</div>
+            <p className="mt-1 text-sm text-muted">{t("Daily vesting withdrawals, limit order updates, proposals, asset burns, and a price feed publisher leaderboard.")}</p>
+          </Link>
         </div>
       </section>
       {!networkHasEs() ? <div className="mt-4"><ErrorBox message={networkNotice} /></div> : null}

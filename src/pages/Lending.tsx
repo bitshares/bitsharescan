@@ -4,10 +4,11 @@ import { TimeAgo } from "../components/Now.tsx"
 import { fetchAllDeals, fetchAllOffers, fetchRecentOps } from "../lib/defi.ts"
 import type { CreditDeal, CreditOffer } from "../lib/defi.ts"
 import { peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
-import { asBig, feeRatePercent, formatDuration, formatInt, formatRaw } from "../lib/format.ts"
+import { asBig, feeRatePercent, formatDecimal, formatDuration, formatInt, formatRaw, toFloat } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { fetchLendingExposure } from "../lib/lendingExposure.ts"
 
 const PAGE_SIZE = 50
 const SOON_MS = 7 * 86400_000
@@ -16,7 +17,8 @@ export default function Lending() {
   const { t } = useI18n()
   useTitle("Lending")
   const [params, setParams] = useSearchParams()
-  const tab = params.get("tab") === "deals" ? "deals" : params.get("tab") === "activity" ? "activity" : "offers"
+  const tabParam = params.get("tab")
+  const tab = tabParam === "deals" ? "deals" : tabParam === "activity" ? "activity" : tabParam === "assets" ? "assets" : "offers"
   const page = Math.max(1, Number(params.get("page") || "1") || 1)
   const query = useQuery(async () => {
     const [offers, deals, recent] = await Promise.all([
@@ -87,6 +89,7 @@ export default function Lending() {
           {[
             ["offers", t("Offers")],
             ["deals", t("Deals")],
+            ["assets", t("By asset")],
             ["activity", t("Recent activity")],
           ].map(([value, label]) => (
             <button key={value} type="button" onClick={() => setTab(value)} className={`border-b-2 px-3 py-2.5 text-sm font-medium ${tab === value ? "border-link text-link" : "border-transparent text-muted"}`}>
@@ -94,11 +97,12 @@ export default function Lending() {
             </button>
           ))}
         </div>
-        {query.loading && !query.data ? <LoadingBlock /> : null}
+        {query.loading && !query.data && tab !== "assets" ? <LoadingBlock /> : null}
+        {tab === "assets" ? <AssetExposureTable /> : null}
         {tab === "offers" && query.data ? <OfferTable rows={query.data.offers} debtByOffer={query.data.debtByOffer} /> : null}
         {tab === "deals" && query.data ? <DealTable rows={query.data.deals} /> : null}
         {tab === "activity" ? <OpTable rows={query.data?.recent ?? []} /> : null}
-        {tab !== "activity" ? (
+        {tab === "offers" || tab === "deals" ? (
           <Pager
             page={page}
             hasPrev={page > 1}
@@ -200,6 +204,74 @@ function DealTable({ rows }: { rows: CreditDeal[] }) {
         </tbody>
       </table>
     </div>
+  )
+}
+
+function AssetExposureTable() {
+  const { t } = useI18n()
+  const query = useQuery(fetchLendingExposure, [])
+  const rows = query.data ?? []
+  if (query.error) return <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div>
+  if (!query.data) return <LoadingBlock />
+  const amount = (raw: bigint, precision: number) => formatDecimal(toFloat(raw, precision), 2)
+  return (
+    <>
+      <p className="border-b border-line px-3 py-3 text-xs text-muted">
+        {t("Per-asset exposure from the node's by-asset queries. Available is the unborrowed balance in credit offers; borrowed is debt outstanding in this asset; collateral is this asset locked in deals; pool balance is this asset's side of every liquidity pool it is in. Amounts are in each asset's own units.")}
+      </p>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[900px] text-start text-sm">
+          <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
+            <tr>
+              <th className="px-3 py-2.5 font-medium">{t("Asset")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Offers")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Available")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Borrowed")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Utilization")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Locked as collateral")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("SameT funds")}</th>
+              <th className="px-3 py-2.5 text-end font-medium">{t("Liquidity pools")}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line">
+            {rows.map((row) => {
+              const total = row.available + row.borrowed
+              const util = total > 0n ? Number((row.borrowed * 10000n) / total) / 100 : null
+              return (
+                <tr key={row.id} className="hover:bg-row">
+                  <td className="px-3 py-3">
+                    <Link to={`/asset/${row.symbol}`} className={linkClass}>{row.symbol}</Link>{" "}
+                    <span className="text-xs text-muted">{row.id}</span>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">
+                    {formatInt(row.offers)}
+                    <div className="text-[11px] text-muted">{t("{n} enabled", { n: row.offersEnabled })}</div>
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">{row.offers ? amount(row.available, row.precision) : "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">
+                    {row.deals ? amount(row.borrowed, row.precision) : "—"}
+                    {row.deals ? <div className="text-[11px] text-muted">{t("{n} deals", { n: row.deals })}</div> : null}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">{util == null ? "—" : `${util.toFixed(2)}%`}</td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">
+                    {row.collateralDeals ? amount(row.collateral, row.precision) : "—"}
+                    {row.collateralDeals ? <div className="text-[11px] text-muted">{t("{n} deals", { n: row.collateralDeals })}</div> : null}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">
+                    {row.funds ? amount(row.fundBalance, row.precision) : "—"}
+                    {row.funds ? <div className="text-[11px] text-muted">{t("{n} funds", { n: row.funds })}</div> : null}
+                  </td>
+                  <td className="whitespace-nowrap px-3 py-3 text-end font-mono tabular-nums">
+                    {row.pools ? amount(row.poolBalance, row.precision) : "—"}
+                    {row.pools ? <div className="text-[11px] text-muted">{t("{n} pools", { n: row.pools })}</div> : null}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 

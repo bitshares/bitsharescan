@@ -53,6 +53,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Feed health", to: "/feeds" },
       { label: "Open interest", to: "/open-interest" },
       { label: "Margin activity", to: "/margin-activity" },
+      { label: "Operation activity", to: "/op-activity" },
       { label: "Issuer income", to: "/issuer-income" },
     ],
   },
@@ -620,6 +621,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/feeds">{t("Feed health")}</FooterLink>
               <FooterLink to="/open-interest">{t("Open interest")}</FooterLink>
               <FooterLink to="/margin-activity">{t("Margin activity")}</FooterLink>
+              <FooterLink to="/op-activity">{t("Operation activity")}</FooterLink>
               <FooterLink to="/issuer-income">{t("Issuer income")}</FooterLink>
               <FooterLink to="/votes">{t("Vote concentration")}</FooterLink>
               <FooterLink to="/storage">{t("On-chain storage")}</FooterLink>
