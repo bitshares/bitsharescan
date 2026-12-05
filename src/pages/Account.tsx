@@ -29,7 +29,7 @@ import {
 import { assetTitle, peekAsset, resolveAssets } from "../lib/directory.ts"
 import type { AssetInfo } from "../lib/directory.ts"
 import { asBig, compactUsd, formatFeePercent, formatInt, formatRaw, membershipExpirationDisplay, membershipOf, toFloat } from "../lib/format.ts"
-import { fetchAccountOps } from "../lib/history.ts"
+import { fetchAccountOps, type OpPage } from "../lib/history.ts"
 import { opLabel, OPERATIONS } from "../lib/ops.ts"
 import { linkClass, pool } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
@@ -61,9 +61,10 @@ export default function AccountPage() {
   useTitle(id)
   const account = useQuery(() => fetchFullAccount(id), [id])
   const accountId = account.data?.account.id ?? ""
+  const forceNode = search.get("source") === "node"
   const ops = useQuery(
-    () => (accountId ? fetchAccountOps(accountId, page, PAGE_SIZE, Number.isFinite(type) ? type : null) : Promise.resolve(null)),
-    [accountId, page, type],
+    () => (accountId ? fetchAccountOps(accountId, page, PAGE_SIZE, Number.isFinite(type) ? type : null, forceNode ? "node" : "auto") : Promise.resolve(null)),
+    [accountId, page, type, forceNode],
   )
   const [orders, setOrders] = useState<LimitOrder[] | null>(null)
   const [balances, setBalances] = useState<PricedBalance[] | null>(null)
@@ -348,12 +349,15 @@ export default function AccountPage() {
                 </div>
                 {ops.loading && !ops.data ? <LoadingBlock /> : null}
                 {ops.error ? <div className="p-4"><ErrorBox message={ops.error} onRetry={ops.reload} /></div> : null}
+                {ops.data?.source === "node" ? <NodeHistoryNotice page={ops.data} filtered={type != null && Number.isFinite(type)} /> : null}
                 {ops.data ? <OpTable rows={ops.data.rows} /> : null}
-                <div className="border-t border-line px-4 py-3 text-start">
-                  <Link className="text-sm text-link hover:underline" to={`/export?type=operations&a=${encodeURIComponent(full.account.name)}`}>
-                    [ {t("Download CSV Export")} ]
-                  </Link>
-                </div>
+                {ops.data?.source === "node" ? null : (
+                  <div className="border-t border-line px-4 py-3 text-start">
+                    <Link className="text-sm text-link hover:underline" to={`/export?type=operations&a=${encodeURIComponent(full.account.name)}`}>
+                      [ {t("Download CSV Export")} ]
+                    </Link>
+                  </div>
+                )}
                 <Pager
                   page={page}
                   hasPrev={page > 1}
@@ -751,6 +755,26 @@ function VotingSummary({ full }: { full: FullAccount }) {
           <div className="text-sm text-ink">{value}</div>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Shown when the operation index was unavailable and the list came from the node's history API. */
+function NodeHistoryNotice({ page, filtered }: { page: OpPage; filtered: boolean }) {
+  const { t } = useI18n()
+  const info = page.node
+  const why = page.fallback === "no-index"
+    ? t("This network has no operation index.")
+    : page.fallback === "forced"
+      ? t("Showing history from the node, as requested.")
+      : t("The operation index is not responding.")
+  return (
+    <div className="border-b border-line bg-amber-50 px-4 py-2.5 text-xs text-amber-900" role="status">
+      <span className="font-medium">{why}</span>{" "}
+      {t("Showing this account's history from the node instead.")}{" "}
+      {info && info.retained < info.total ? t("The node keeps only the newest {kept} of {total} operations for this account.", { kept: formatInt(info.retained), total: formatInt(info.total) }) : ""}
+      {filtered && info?.partial ? ` ${t("The type filter has searched the newest {n} operations so far; it searches further back as you page, up to the newest 3,960.", { n: formatInt(info.scanned) })}` : ""}
+      {` ${t("Transaction ids are not available in this mode.")}`}
     </div>
   )
 }

@@ -6,6 +6,7 @@ import type { EsResponse } from "./es.ts"
 import { parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
 import type { OpView } from "./ops.ts"
+import { fetchAccountOpsFromNode } from "./accountHistoryNode.ts"
 
 const SOURCE = ["block_data", "operation_type", "operation_id_num", "operation_history", "account_history"]
 
@@ -15,6 +16,11 @@ export type OpPage = {
   relation: "eq" | "gte"
   /** The total comes from an approximate distinct count. */
   approx?: boolean
+  /** Set when the rows came from the node's history API because the operation index was unavailable. */
+  source?: "node"
+  node?: { total: number; retained: number; scanned: number; partial: boolean }
+  /** Why the fallback was used. */
+  fallback?: "no-index" | "error" | "forced"
 }
 
 const PAYER_ONCE = {
@@ -212,7 +218,54 @@ export async function fetchLatestOperations(limit: number, page = 1, types: numb
   return { rows, total: count, relation: "eq", approx: count > 40000 }
 }
 
+/** After an index failure, go straight to the node for a minute instead of waiting on a dead index again. */
+let indexDownUntil = 0
+const INDEX_TIMEOUT_MS = 15000
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("The operation index timed out")), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+/**
+ * One account's operations, newest first. Reads the operation index; when there is none for this network
+ * or it fails, falls back to the node's history API (see accountHistoryNode.ts). `source: "node"` forces that.
+ */
 export async function fetchAccountOps(
+  accountId: string,
+  page: number,
+  pageSize: number,
+  type: number | null,
+  source: "auto" | "node" = "auto",
+): Promise<OpPage> {
+  const fallback = async (reason: NonNullable<OpPage["fallback"]>) => ({ ...(await fetchAccountOpsFromNode(accountId, page, pageSize, type)), fallback: reason })
+  if (source === "node") return fallback("forced")
+  if (!networkHasEs()) return fallback("no-index")
+  if (Date.now() < indexDownUntil) return fallback("error")
+  try {
+    return await withTimeout(fetchAccountOpsFromIndex(accountId, page, pageSize, type), INDEX_TIMEOUT_MS)
+  } catch (error) {
+    indexDownUntil = Date.now() + 60000
+    try {
+      return await fallback("error")
+    } catch {
+      throw error
+    }
+  }
+}
+
+async function fetchAccountOpsFromIndex(
   accountId: string,
   page: number,
   pageSize: number,

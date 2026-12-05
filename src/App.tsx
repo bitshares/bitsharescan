@@ -86,6 +86,7 @@ function AppShell() {
             <Route path="feeds" element={<pages.FeedHealth />} />
             <Route path="open-interest" element={<pages.OpenInterest />} />
             <Route path="margin-activity" element={<pages.MarginActivity />} />
+            <Route path="op-activity" element={<pages.OpActivity />} />
             <Route path="issuer-income" element={<pages.IssuerIncome />} />
             <Route path="votes" element={<pages.VoteConcentration />} />
             <Route path="storage" element={<pages.StorageCatalogs />} />
