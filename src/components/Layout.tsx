@@ -47,6 +47,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
     children: [
       { label: "Assets", to: "/assets" },
       { label: "Smart asset risk", to: "/assets?view=risk" },
+      { label: "Smartcoins & prediction markets", to: "/smartcoins" },
       { label: "Force settlements", to: "/settlements" },
       { label: "Feed health", to: "/feeds" },
       { label: "Open interest", to: "/open-interest" },

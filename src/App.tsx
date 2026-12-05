@@ -84,6 +84,7 @@ function AppShell() {
             <Route path="custom-authorities" element={<pages.CustomAuthorities />} />
             <Route path="settlements" element={<pages.Settlements />} />
             <Route path="feeds" element={<pages.FeedHealth />} />
+            <Route path="smartcoins" element={<pages.Smartcoins />} />
             <Route path="open-interest" element={<pages.OpenInterest />} />
             <Route path="margin-activity" element={<pages.MarginActivity />} />
             <Route path="issuer-income" element={<pages.IssuerIncome />} />

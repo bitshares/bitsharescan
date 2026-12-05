@@ -50,6 +50,7 @@ const load = {
   CustomAuthorities: () => import("../pages/CustomAuthorities.tsx"),
   Settlements: () => import("../pages/Settlements.tsx"),
   FeedHealth: () => import("../pages/FeedHealth.tsx"),
+  Smartcoins: () => import("../pages/Smartcoins.tsx"),
   OpenInterest: () => import("../pages/OpenInterest.tsx"),
   MarginActivity: () => import("../pages/MarginActivity.tsx"),
   IssuerIncome: () => import("../pages/IssuerIncome.tsx"),
@@ -105,6 +106,7 @@ export const TxTools = lazyPage(load.TxTools)
 export const CustomAuthorities = lazyPage(load.CustomAuthorities)
 export const Settlements = lazyPage(load.Settlements)
 export const FeedHealth = lazyPage(load.FeedHealth)
+export const Smartcoins = lazyPage(load.Smartcoins)
 export const OpenInterest = lazyPage(load.OpenInterest)
 export const MarginActivity = lazyPage(load.MarginActivity)
 export const IssuerIncome = lazyPage(load.IssuerIncome)
@@ -145,6 +147,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/custom-authorities": load.CustomAuthorities,
   "/settlements": load.Settlements,
   "/feeds": load.FeedHealth,
+  "/smartcoins": load.Smartcoins,
   "/open-interest": load.OpenInterest,
   "/margin-activity": load.MarginActivity,
   "/issuer-income": load.IssuerIncome,
