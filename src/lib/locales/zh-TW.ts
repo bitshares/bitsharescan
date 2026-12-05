@@ -1956,4 +1956,5 @@ export const zhTW: Record<string, string> = {
   "{price} {unit} · cumulative {amount} {asset}": "{price} {unit} · 累計 {amount} {asset}",
   "Polling": "輪詢中",
   "Lifetime referred": "終身推薦帳戶數",
+  "+{n} more accounts": "另有 {n} 個帳戶",
 }

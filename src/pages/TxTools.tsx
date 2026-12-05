@@ -7,6 +7,9 @@ import { analyzeTransaction, estimateTransferFee, parseTxJson, type TxToolResult
 import { cleanError, linkClass } from "../lib/utils.ts"
 import { coreSymbol } from "../lib/network.ts"
 
+/** One public key can be referenced by thousands of accounts; list a few and link the rest to the key lookup page. */
+const KEY_ACCOUNT_LIMIT = 25
+
 const SAMPLE = `{
   "ref_block_num": 0,
   "ref_block_prefix": 0,
@@ -191,12 +194,22 @@ function ResultView({ result }: { result: TxToolResult }) {
                     </div>
                     <div className="mt-1 text-xs text-muted">
                       {row.accounts.length
-                        ? row.accounts.map((name, index) => (
-                            <span key={`${row.key}-${name}`}>
-                              {index ? ", " : null}
-                              <Link className={linkClass} to={`/account/${name}`}>{name}</Link>
-                            </span>
-                          ))
+                        ? (
+                            <>
+                              {row.accounts.slice(0, KEY_ACCOUNT_LIMIT).map((name, index) => (
+                                <span key={`${row.key}-${name}`}>
+                                  {index ? ", " : null}
+                                  <Link className={linkClass} to={`/account/${name}`}>{name}</Link>
+                                </span>
+                              ))}
+                              {row.accounts.length > KEY_ACCOUNT_LIMIT ? (
+                                <>
+                                  {" · "}
+                                  <Link className={linkClass} to={`/key/${row.key}`}>{t("+{n} more accounts", { n: row.accounts.length - KEY_ACCOUNT_LIMIT })}</Link>
+                                </>
+                              ) : null}
+                            </>
+                          )
                         : t("No account references this key on-chain.")}
                     </div>
                   </li>

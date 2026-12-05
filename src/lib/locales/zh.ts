@@ -1956,4 +1956,5 @@ export const zh: Record<string, string> = {
   "{price} {unit} · cumulative {amount} {asset}": "{price} {unit} · 累计 {amount} {asset}",
   "Polling": "轮询中",
   "Lifetime referred": "终身推荐账户数",
+  "+{n} more accounts": "另有 {n} 个账户",
 }

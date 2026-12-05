@@ -1896,4 +1896,5 @@ export const ms: Record<string, string> = {
   "{price} {unit} · cumulative {amount} {asset}": "{price} {unit} · cumulative {amount} {asset}",
   "Polling": "Polling",
   "Lifetime referred": "Lifetime referred",
+  "+{n} more accounts": "+{n} more accounts",
 }
