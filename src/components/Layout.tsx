@@ -31,6 +31,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Pending transactions", to: "/pending" },
       { label: "Accounts", to: "/accounts" },
       { label: "Referral leaderboard", to: "/referrals" },
+      { label: "Rankings", to: "/rankings" },
       { label: "24h Large Transfers", to: "/large-transfers" },
       { label: "Confidential transfers", to: "/confidential" },
       { label: "Charts", to: "/charts" },
@@ -59,6 +60,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
     children: [
       { label: "DEX markets", to: "/markets" },
       { label: "BTS markets", to: "/market/BTS" },
+      { label: "Open orders", to: "/orders" },
     ],
   },
   {
@@ -622,6 +624,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/storage">{t("On-chain storage")}</FooterLink>
               <FooterLink to="/accounts">{t("Accounts")}</FooterLink>
               <FooterLink to="/referrals">{t("Referral leaderboard")}</FooterLink>
+              <FooterLink to="/rankings">{t("Rankings")}</FooterLink>
               <FooterLink to="/large-transfers">{t("24h Large Transfers")}</FooterLink>
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
               <FooterLink to="/charts">{t("Charts")}</FooterLink>
@@ -629,6 +632,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/assets">{t("Assets")}</FooterLink>
               <FooterLink to="/markets">{t("Markets")}</FooterLink>
               <FooterLink to="/market/BTS">{t("BTS markets")}</FooterLink>
+              <FooterLink to="/orders">{t("Open orders")}</FooterLink>
             </FooterCol>
             <FooterCol title={t("DeFi")}>
               <FooterLink to="/pools">{t("Liquidity pools")}</FooterLink>
