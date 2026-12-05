@@ -21,6 +21,7 @@ export type ChartData = {
   rowsTitle?: string
   grid?: number[][]
   updatedAt?: string
+  stack?: boolean
 }
 
 export type ChartCategory = "Blockchain Data" | "Market Data" | "Network" | "DeFi"
@@ -34,6 +35,7 @@ export type ChartDef = {
   unit: string
   digits: number
   view?: ChartView
+  stack?: boolean
 }
 
 export const RANGES: RangeId[] = ["1m", "6m", "1y", "all"]
@@ -62,6 +64,7 @@ export const CHARTS: ChartDef[] = [
   { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations.", unit: "operations", digits: 0, view: "rank" },
   { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar.", unit: "accounts", digits: 0, view: "rank" },
   { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
+  { id: "fees-by-type-series", category: "Network", title: "Fees by operation type over time", description: "Core-asset network fees stacked by operation type, summed once per operation when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. Smaller types are grouped as Other. The 1 month and 6 month ranges are daily; 1 year and All are monthly.", unit: "BTS", digits: 2, stack: true },
   { id: "top-assets", category: "Market Data", title: "Top assets transferred", description: "Transfer amounts by asset, counted once for the fee payer. All uses the past year.", unit: "amount", digits: 2, view: "rank" },
   { id: "fills-by-pair", category: "Market Data", title: "Fills by market", description: "Unique fill operations by the asset paid and the asset received. All uses the past year.", unit: "fills", digits: 0, view: "rank" },
   { id: "defi-activity", category: "DeFi", title: "Pool and credit activity", description: "Liquidity pool, credit, and SameT operations. All uses the past year.", unit: "operations", digits: 0, view: "rank" },
@@ -108,6 +111,7 @@ type DayBucket = {
   metric?: { value?: number }
   bts_fee?: { metric?: { value?: number } }
   kinds?: { buckets?: Record<string, { ops?: { value?: number } }> }
+  types?: { buckets?: Array<{ key?: string | number; fee?: { value?: number } }> }
 }
 
 const memory = new Map<string, ChartData>()
@@ -226,9 +230,9 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: num
   return out
 }
 
-async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>) {
+async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, interval: "day" | "month" = "day") {
   const window = rangeWindow(range)
-  if (range !== "all") return oneHistogram(window.index, window.start, window.end, "day", filters, aggs)
+  if (range !== "all") return oneHistogram(window.index, window.start, window.end, interval, filters, aggs)
   const firstYear = currentNetwork() === "testnet" ? 2016 : 2015
   const years: number[] = []
   for (let year = firstYear; year <= window.end.getUTCFullYear(); year += 1) years.push(year)
@@ -241,7 +245,7 @@ async function histogram(range: RangeId, filters: unknown[], aggs: Record<string
     let lastError: unknown
     for (let attempt = 0; attempt < 2 && !buckets; attempt += 1) {
       try {
-        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, "day", filters, aggs)
+        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, interval, filters, aggs)
       } catch (error) {
         const message = error instanceof Error ? error.message : ""
         if (/index_not_found|no such index/i.test(message)) {
@@ -270,15 +274,15 @@ function trimLeadingZeros(points: Point[]): Point[] {
 
 // Only the All view drops the empty days before an index starts. Fixed windows keep every day,
 // and every series of a multi-series chart is cut at the same date so they stay aligned.
-function finish(range: RangeId, points: Point[], series?: LineSeries[]): ChartData {
-  if (range !== "all") return { points, series, bucket: "day", monthlyUnique: false }
+function finish(range: RangeId, points: Point[], series?: LineSeries[], bucket: "day" | "month" = "day"): ChartData {
+  if (range !== "all") return { points, series, bucket, monthlyUnique: false }
   const first = (rows: Point[]) => rows.findIndex((point) => point.value > 0)
   const starts = [first(points), ...(series ?? []).map((row) => first(row.points))].filter((i) => i >= 0)
   const cut = starts.length ? Math.min(...starts) : 0
   return {
     points: points.slice(cut),
     series: series?.map((row) => ({ ...row, points: row.points.slice(cut) })),
-    bucket: "day",
+    bucket,
     monthlyUnique: false,
   }
 }
@@ -697,7 +701,73 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
     )
     return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
+  if (id === "fees-by-type-series") return loadFeesByTypeSeries(range)
   throw new Error("Unknown chart")
+}
+
+const FEE_STACK_TOP = 7
+const FEE_PAYER_FILTERS = [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }]
+
+function feeSeriesInterval(range: RangeId): "day" | "month" {
+  return range === "1m" || range === "6m" ? "day" : "month"
+}
+
+async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
+  const interval = feeSeriesInterval(range)
+  const buckets = await histogram(
+    range,
+    FEE_PAYER_FILTERS,
+    {
+      types: {
+        terms: { field: "operation_type", size: 40, order: { fee: "desc" } },
+        aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } },
+      },
+    },
+    interval,
+  )
+  const totals = new Map<string, number>()
+  for (const bucket of buckets) {
+    for (const row of bucket.types?.buckets ?? []) {
+      const key = String(row.key)
+      totals.set(key, (totals.get(key) ?? 0) + (row.fee?.value ?? 0))
+    }
+  }
+  const ranked = [...totals.entries()].sort((a, b) => b[1] - a[1])
+  const top = ranked.slice(0, FEE_STACK_TOP).map(([key]) => key)
+  const topSet = new Set(top)
+  const hasOther = ranked.length > top.length
+  function typePoints(include: (type: string) => boolean): Point[] {
+    return buckets
+      .filter((bucket) => bucket.key_as_string)
+      .map((bucket) => {
+        let sum = 0
+        for (const row of bucket.types?.buckets ?? []) {
+          if (include(String(row.key))) sum += (row.fee?.value ?? 0) / 1e5
+        }
+        return { date: (bucket.key_as_string ?? "").slice(0, 10), value: sum }
+      })
+  }
+  const series: LineSeries[] = top.map((key) => ({
+    id: `type-${key}`,
+    label: typeLabel(Number(key)),
+    points: typePoints((type) => type === key),
+    unit: "BTS",
+    digits: 2,
+  }))
+  if (hasOther) {
+    series.push({
+      id: "other",
+      label: "Other",
+      points: typePoints((type) => !topSet.has(type)),
+      unit: "BTS",
+      digits: 2,
+    })
+  }
+  const points = (series[0]?.points ?? []).map((point, index) => ({
+    date: point.date,
+    value: series.reduce((sum, row) => sum + (row.points[index]?.value ?? 0), 0),
+  }))
+  return { ...finish(range, points, series, interval), stack: true }
 }
 
 export async function loadChart(id: string, range: RangeId) {

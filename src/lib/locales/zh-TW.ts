@@ -2081,4 +2081,13 @@ export const zhTW: Record<string, string> = {
   "{n} funds": "{n} 個資金",
   "Accounts updating orders": "改單帳戶數",
   "Active feed publishers": "活躍喂價人數",
+
+  "Fee APY (7d)": "手續費年化收益率（7 天）",
+  "Fee APY (7d) is fee income over the last {n} days ÷ current TVL, annualized with a simple rate, not compounded, and not net of impermanent loss. Pools without a BTS pricing route have no APY.": "7 天手續費年化收益率是過去 {n} 天的手續費收入 ÷ 當前 TVL，按單利年化，不複利，也不扣除無常損失。沒有 BTS 計價路徑的池沒有年化收益率。",
+  "Daily volume and fee income": "每日成交量與手續費收入",
+  "No BTS route to price this pool, so daily volume and fees cannot be shown in BTS.": "這個池沒有 BTS 計價路徑，因此無法用 BTS 顯示每日成交量和手續費。",
+  "Daily estimated BTS volume and pool taker fee income, priced at the current TVL. Volume adds both swap directions and is then halved so one trade is not counted twice. The latest day is still in progress. This is not LP profit after impermanent loss.": "按當前 TVL 估價的每日 BTS 成交量和池子 taker 手續費收入。成交量把兌換的兩個方向相加後再減半，避免同一筆交易計兩次。最後一天仍在進行中。這不是扣除無常損失後的 LP 淨收益。",
+  "Volume (BTS)": "成交量（BTS）",
+  "Fees by operation type over time": "按操作類型的手續費時間序列",
+  "Core-asset network fees stacked by operation type, summed once per operation when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. Smaller types are grouped as Other. The 1 month and 6 month ranges are daily; 1 year and All are monthly.": "按操作類型堆疊的核心資產網路手續費，僅在索引帳戶是手續費支付者時對每筆操作加總一次。已排除成交手續費等虛擬操作。較小的類型歸入「其他」。1 個月和 6 個月範圍按日，1 年和全部範圍按月。",
 }
