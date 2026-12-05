@@ -1,9 +1,16 @@
 /** Simplified Chinese translations for BitSharesScan. */
 export const zh: Record<string, string> = {
+  "Already approved by this account": "本账户已批准",
   "Analytics": "分析",
+  "No proposals waiting for this account's approval.": "没有等待该账户批准的提案。",
+  "Proposals waiting for approval": "待该账户批准的提案",
+  "Proposed transactions that require this account's approval, loaded live from the node (get_proposed_transactions).": "需要该账户批准的提案，从节点接口 get_proposed_transactions 实时读取。",
+  "Required vs available approvals": "所需与已有批准",
+  "The node has no proposed transactions that currently require a signature from this account.": "节点上目前没有需要该账户签名的提案。",
   "Transaction Heatmap": "交易热力图",
   "Operations per day involving this account · days in {zone}": "每天涉及该账户的操作数 · 按 {zone} 划分日期",
   "Last 12 months": "近 12 个月",
+  "Waiting for this account": "等待该账户批准",
   "in the last 12 months": "近 12 个月",
   "in {year}": "{year} 年",
   "Active days": "活跃天数",
@@ -24,6 +31,7 @@ export const zh: Record<string, string> = {
   "{amount} from blind to {to} · {n} inputs": "{amount} 从隐私余额转给 {to} · {n} 个输入",
   "Last 30 days": "近 30 天",
   "All-time operations": "历史操作总数",
+  "{n} still waiting": "仍有 {n} 个待批准",
   "{to} to blind · {blind} blind · {from} from blind": "转入 {to} · 隐私 {blind} · 转出 {from}",
   "No asset currently holds a confidential balance.": "目前没有资产持有隐私余额。",
   "No confidential operations in this view.": "这个筛选下没有隐私操作。",
@@ -1905,4 +1913,8 @@ export const zh: Record<string, string> = {
   "Borrow count": "借款笔数",
   "Repay count": "还款笔数",
   "Daily borrow and repay from call order updates.": "来自抵押单更新的每日借款与还款。",
+  "Active approvals": "活跃权限",
+  "Owner approvals": "所有者权限",
+
+  "Not yet approved": "尚未批准",
 }

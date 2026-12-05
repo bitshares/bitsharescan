@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import { FormatTime, TimeAgo } from "../components/Now.tsx"
-import { AccountPositions, type AccountProposal } from "../components/AccountPositions.tsx"
+import { AccountPositions } from "../components/AccountPositions.tsx"
+import { AccountProposals } from "../components/AccountProposals.tsx"
 import { AccountWhitelist } from "../components/AccountWhitelist.tsx"
 import { AccountStorage } from "../components/AccountStorage.tsx"
 import { AccountRelations } from "../components/AccountRelations.tsx"
@@ -36,6 +37,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol } from "../lib/network.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
 import { fetchAccountExtras, type AccountExtras, type ExtraCategory } from "../lib/accountValue.ts"
+import { accountApprovalKeys } from "../lib/proposals.ts"
 
 const PAGE_SIZE = 50
 
@@ -311,6 +313,7 @@ export default function AccountPage() {
                   ["whitelist", t("Whitelist")],
                   ["storage", t("On-chain storage")],
                   ["positions", t("Positions")],
+                  ["proposals", t("Proposals")],
                   ["registered", t("Registered")],
                   ["referred", t("Referred")],
                   ["proxies", t("Vote proxies")],
@@ -428,9 +431,11 @@ export default function AccountPage() {
                   accountId={full.account.id}
                   vesting={full.vesting_balances ?? []}
                   callOrders={full.call_orders ?? []}
-                  proposals={(full.proposals ?? []) as AccountProposal[]}
                   settleOrders={full.settle_orders ?? []}
                 />
+              </TabsContent>
+              <TabsContent value="proposals" className="pt-0">
+                <AccountProposals accountId={full.account.id} keys={accountApprovalKeys(full.account)} />
               </TabsContent>
               <TabsContent value="storage" className="pt-0">
                 <AccountStorage accountId={full.account.id} />
