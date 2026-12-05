@@ -18,6 +18,8 @@ import { useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs, networkInfo } from "../lib/network.ts"
 import { fetchBtsUsd, priceHint, type BtsUsd } from "../lib/usd.ts"
+import { watchBlocks, type LiveStatus } from "../lib/live.ts"
+import { LiveBadge } from "../components/LiveBadge.tsx"
 
 export default function Home() {
   const { t } = useI18n()
@@ -41,65 +43,89 @@ export default function Home() {
   const [totalOps, setTotalOps] = useState<number | null>(null)
   const [accounts, setAccounts] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>("connecting")
+  const liveStatusRef = useRef<LiveStatus>("connecting")
+  liveStatusRef.current = liveStatus
   const chainRef = useRef("")
   const supplyRef = useRef<string | number | null>(null)
+  const refreshBlocksRef = useRef<(head: number) => Promise<void>>(async () => undefined)
 
   useEffect(() => {
     let stop = false
     let timer = 0
     let lastHead = 0
     let lastSlow = 0
+    const loadHead = async (head: number) => {
+      const headChanged = head !== lastHead
+      if (headChanged) {
+        lastHead = head
+        const nums = Array.from({ length: 6 }, (_, index) => head - index).filter((num) => num > 0)
+        const [nextBlocks, nextTxs] = await Promise.all([
+          fetchBlocks(nums),
+          fetchLatestTransactions(6, 1, [], false).catch((err: unknown) => {
+            if (!stop) setTxError(cleanError(err))
+            return null
+          }),
+        ])
+        if (stop) return
+        setBlocks(nextBlocks)
+        if (nextTxs) {
+          setTxs(nextTxs.rows)
+          setTxError(null)
+        }
+      }
+      const slow = Date.now() - lastSlow > 30_000
+      if (slow || lastSlow === 0) {
+        lastSlow = Date.now()
+        const [quote, props, id, asset, accountCount] = await Promise.all([
+          fetchBtsUsd().catch((): BtsUsd => ({ price: null, source: "", anchor: null })),
+          fetchGlobal().catch(() => null),
+          chainRef.current ? Promise.resolve(chainRef.current) : fetchChainId().catch(() => ""),
+          supplyRef.current == null ? fetchDynamicSupply().catch(() => null) : Promise.resolve(supplyRef.current),
+          db<number>("get_account_count", []).catch(() => null),
+        ])
+        if (stop) return
+        if (quote.price != null && quote.price > 0) {
+          setPrice(quote.price)
+          setPriceSource(quote.source)
+          setQuoteInfo(quote)
+        }
+        if (props) setGlobal(props)
+        if (id) {
+          chainRef.current = id
+          setChainId(id)
+        }
+        if (asset != null) {
+          supplyRef.current = asset
+          setSupply(asset)
+        }
+        if (typeof accountCount === "number") setAccounts(accountCount)
+      }
+    }
+    refreshBlocksRef.current = async (head: number) => {
+      if (stop) return
+      try {
+        // Prefer the pushed head; still refresh DGP for irreversible / time.
+        const next = await fetchDynamic()
+        if (stop) return
+        setDgp(next)
+        setError(null)
+        await loadHead(Math.max(head, next.head_block_number))
+        if (!stop) setLoading(false)
+      } catch (err) {
+        if (!stop) {
+          setError(cleanError(err))
+          setLoading(false)
+        }
+      }
+    }
     const tick = async () => {
       try {
         const next = await fetchDynamic()
         if (stop) return
         setDgp(next)
         setError(null)
-        const headChanged = next.head_block_number !== lastHead
-        const slow = Date.now() - lastSlow > 30_000
-        if (headChanged) {
-          lastHead = next.head_block_number
-          const nums = Array.from({ length: 6 }, (_, index) => next.head_block_number - index).filter((num) => num > 0)
-          const [nextBlocks, nextTxs] = await Promise.all([
-            fetchBlocks(nums),
-            fetchLatestTransactions(6, 1, [], false).catch((err: unknown) => {
-              if (!stop) setTxError(cleanError(err))
-              return null
-            }),
-          ])
-          if (stop) return
-          setBlocks(nextBlocks)
-          if (nextTxs) {
-            setTxs(nextTxs.rows)
-            setTxError(null)
-          }
-        }
-        if (slow || lastSlow === 0) {
-          lastSlow = Date.now()
-          const [quote, props, id, asset, accountCount] = await Promise.all([
-            fetchBtsUsd().catch((): BtsUsd => ({ price: null, source: "", anchor: null })),
-            fetchGlobal().catch(() => null),
-            chainRef.current ? Promise.resolve(chainRef.current) : fetchChainId().catch(() => ""),
-            supplyRef.current == null ? fetchDynamicSupply().catch(() => null) : Promise.resolve(supplyRef.current),
-            db<number>("get_account_count", []).catch(() => null),
-          ])
-          if (stop) return
-          if (quote.price != null && quote.price > 0) {
-            setPrice(quote.price)
-            setPriceSource(quote.source)
-            setQuoteInfo(quote)
-          }
-          if (props) setGlobal(props)
-          if (id) {
-            chainRef.current = id
-            setChainId(id)
-          }
-          if (asset != null) {
-            supplyRef.current = asset
-            setSupply(asset)
-          }
-          if (typeof accountCount === "number") setAccounts(accountCount)
-        }
+        await loadHead(next.head_block_number)
         if (!stop) setLoading(false)
       } catch (err) {
         if (!stop) {
@@ -107,13 +133,21 @@ export default function Home() {
           setLoading(false)
         }
       } finally {
-        if (!stop) timer = window.setTimeout(() => void tick(), 3000)
+        // Safety-net poll; when the block callback is live it already refreshes ~every 3s.
+        if (!stop) timer = window.setTimeout(() => void tick(), liveStatusRef.current === "live" ? 15_000 : 3_000)
       }
     }
     void tick()
+    const stopWatch = watchBlocks({
+      onBlock: ({ num }) => {
+        void refreshBlocksRef.current(num)
+      },
+      onStatus: setLiveStatus,
+    })
     return () => {
       stop = true
       window.clearTimeout(timer)
+      stopWatch()
     }
   }, [])
 
@@ -311,6 +345,7 @@ export default function Home() {
           className="flex h-full flex-col"
           bodyClassName="flex flex-1 flex-col"
           title={t("Latest blocks")}
+          extra={<LiveBadge status={liveStatus} />}
           footer={
             <Link to="/blocks" className={linkClass}>
               {t("View all")}
@@ -352,6 +387,7 @@ export default function Home() {
           className="flex h-full flex-col"
           bodyClassName="flex flex-1 flex-col"
           title={t("Latest transactions")}
+          extra={<LiveBadge status={liveStatus} />}
           footer={
             <Link to="/txs" className={linkClass}>
               {t("View all")}
