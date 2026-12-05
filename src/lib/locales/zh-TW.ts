@@ -1,9 +1,16 @@
 /** Traditional Chinese (Taiwan) translations for BitSharesScan. */
 export const zhTW: Record<string, string> = {
+  "Already approved by this account": "本帳戶已批准",
   "Analytics": "分析",
+  "No proposals waiting for this account's approval.": "沒有等待該帳戶批准的提案。",
+  "Proposals waiting for approval": "待該帳戶批准的提案",
+  "Proposed transactions that require this account's approval, loaded live from the node (get_proposed_transactions).": "需要該帳戶批准的提案，從節點介面 get_proposed_transactions 即時讀取。",
+  "Required vs available approvals": "所需與已有批准",
+  "The node has no proposed transactions that currently require a signature from this account.": "節點上目前沒有需要該帳戶簽名的提案。",
   "Transaction Heatmap": "交易熱力圖",
   "Operations per day involving this account · days in {zone}": "每天涉及該帳戶的操作數 · 按 {zone} 劃分日期",
   "Last 12 months": "近 12 個月",
+  "Waiting for this account": "等待該帳戶批准",
   "in the last 12 months": "近 12 個月",
   "in {year}": "{year} 年",
   "Active days": "活躍天數",
@@ -24,6 +31,7 @@ export const zhTW: Record<string, string> = {
   "{amount} from blind to {to} · {n} inputs": "{amount} 從隱私餘額轉給 {to} · {n} 個輸入",
   "Last 30 days": "近 30 天",
   "All-time operations": "歷史操作總數",
+  "{n} still waiting": "仍有 {n} 個待批准",
   "{to} to blind · {blind} blind · {from} from blind": "轉入 {to} · 隱私 {blind} · 轉出 {from}",
   "No asset currently holds a confidential balance.": "目前沒有資產持有隱私餘額。",
   "No confidential operations in this view.": "這個篩選下沒有隱私操作。",
@@ -1835,4 +1843,10 @@ export const zhTW: Record<string, string> = {
   "Smart assets scanned": "已掃描智能資產",
   "Stale": "過期",
   "Stale feeds": "過期餵價",
+  "Active approvals": "活躍權限",
+
+  "Owner approvals": "所有者權限",
+
+  "Not yet approved": "尚未批准",
+
 }

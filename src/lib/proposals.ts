@@ -1,4 +1,5 @@
 import { attachApprovals, fetchLiveProposals, type ApprovalSummary } from "./approvals.ts"
+import { resolveAccounts } from "./directory.ts"
 import { esSearch, esSearchDeep, esTotal, objectIndex } from "./es.ts"
 import { parseChainTime } from "./format.ts"
 import { parseChainJson } from "./json.ts"
@@ -161,4 +162,105 @@ export async function fetchProposal(id: string): Promise<{ obj: ProposalRow; liv
     types: ops.map((op) => op.type),
   }).catch(() => undefined)
   return { obj: enriched ?? obj, live: Boolean(live), ops, approval: enriched?.approval, outcome }
+}
+
+export type AccountProposalRole = "active" | "owner" | "key"
+
+export type AccountProposalStatus = "pending" | "approved"
+
+export type AccountProposedTx = {
+  row: ProposalRow
+  ops: OpView[]
+  status: AccountProposalStatus
+  approvedAs: AccountProposalRole[]
+}
+
+const ACCOUNT_PROPOSAL_HYDRATE_OPS = 80
+
+function accountKeysOf(keys?: string[]): Set<string> {
+  return new Set((keys ?? []).filter(Boolean))
+}
+
+
+/** Active, owner, and memo keys used to detect a key approval from this account. */
+export function accountApprovalKeys(account?: {
+  active?: { key_auths?: unknown }
+  owner?: { key_auths?: unknown }
+  options?: { memo_key?: string }
+}): string[] {
+  const out: string[] = []
+  for (const list of [account?.active?.key_auths, account?.owner?.key_auths]) {
+    if (!Array.isArray(list)) continue
+    for (const row of list) {
+      if (Array.isArray(row) && typeof row[0] === "string") out.push(row[0])
+      else if (row && typeof row === "object" && typeof (row as { key_string?: unknown }).key_string === "string") {
+        out.push((row as { key_string: string }).key_string)
+      }
+    }
+  }
+  if (account?.options?.memo_key) out.push(account.options.memo_key)
+  return [...new Set(out)]
+}
+
+/** Whether this account has already approved a live proposal, and in which roles. */
+export function proposalApprovalByAccount(row: ProposalRow, accountId: string, keys?: string[]): {
+  status: AccountProposalStatus
+  approvedAs: AccountProposalRole[]
+} {
+  const keySet = accountKeysOf(keys)
+  const approvedAs: AccountProposalRole[] = []
+  if (row.available_active_approvals?.includes(accountId)) approvedAs.push("active")
+  if (row.available_owner_approvals?.includes(accountId)) approvedAs.push("owner")
+  if (row.available_key_approvals?.some((key) => keySet.has(key))) approvedAs.push("key")
+  return { status: approvedAs.length ? "approved" : "pending", approvedAs }
+}
+
+/**
+ * Proposed transactions that currently require this account's approval.
+ * Uses the node's get_proposed_transactions API (not the ES proposal index).
+ */
+async function resolveAccountId(account: string): Promise<string> {
+  if (/^1\.2\.\d+$/.test(account)) return account
+  const rows = await db<Array<{ id?: string } | null>>("get_accounts", [[account]])
+  const id = rows?.[0]?.id
+  return id && /^1\.2\.\d+$/.test(id) ? id : account
+}
+
+export async function fetchAccountProposedTransactions(account: string, keys?: string[]): Promise<AccountProposedTx[]> {
+  const [rows, accountId] = await Promise.all([
+    db<ProposalRow[]>("get_proposed_transactions", [account]).then((value) => value ?? []),
+    resolveAccountId(account),
+  ])
+  const items = rows
+    .filter((row) => typeof row?.id === "string" && /^1\.10\.\d+$/.test(row.id))
+    .map((row) => {
+      const ops = operationsOf(row.proposed_transaction?.operations).map((op, index) =>
+        fromSignedOp(0, row.expiration_time ?? "", "", 0, index, op),
+      )
+      return { row: { ...row, live: true }, ops, ...proposalApprovalByAccount(row, accountId, keys) }
+    })
+  items.sort((a, b) => {
+    const at = parseChainTime(a.row.expiration_time)
+    const bt = parseChainTime(b.row.expiration_time)
+    if (at !== bt) return (Number.isFinite(at) ? at : Infinity) - (Number.isFinite(bt) ? bt : Infinity)
+    return (a.row.id ?? "").localeCompare(b.row.id ?? "", "en", { numeric: true })
+  })
+  const toHydrate: OpView[] = []
+  for (const item of items) {
+    if (toHydrate.length >= ACCOUNT_PROPOSAL_HYDRATE_OPS) break
+    toHydrate.push(...item.ops.slice(0, ACCOUNT_PROPOSAL_HYDRATE_OPS - toHydrate.length))
+  }
+  await Promise.all([
+    hydrateOps(toHydrate).catch(() => undefined),
+    resolveAccounts(
+      items.flatMap(({ row }) => [
+        row.proposer,
+        ...(row.required_active_approvals ?? []),
+        ...(row.available_active_approvals ?? []),
+        ...(row.required_owner_approvals ?? []),
+        ...(row.available_owner_approvals ?? []),
+      ]),
+    ).catch(() => undefined),
+  ])
+  return items
 }
