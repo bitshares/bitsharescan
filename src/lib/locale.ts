@@ -184,6 +184,11 @@ function applyScriptFonts(lang: Lang) {
       link = document.createElement("link")
       link.id = SCRIPT_FONT_ID
       link.rel = "stylesheet"
+      // Non-blocking: a slow font host must not stall rendering.
+      link.media = "print"
+      link.onload = () => {
+        link!.media = "all"
+      }
       document.head.appendChild(link)
     }
     if (link.href !== href) link.href = href

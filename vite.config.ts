@@ -22,6 +22,14 @@ function serviceWorker(): Plugin {
 // Hash routing plus a relative base so `dist/` can be hosted on any static server.
 export default defineConfig({
   base: "./",
+  build: {
+    // Explicit floor instead of Vite's moving default: Firefox ESR 115 and up, Chrome 100, Safari 15.
+    // The source uses no newer JS built-ins (checked: no findLast, structuredClone, Object.groupBy, withResolvers,
+    // Set methods or top-level await), so this only pins syntax lowering.
+    target: ["es2020", "chrome100", "firefox115", "safari15"],
+    // Firefox before 115 has no <link rel=modulepreload>; keep the polyfill for them.
+    modulePreload: { polyfill: true },
+  },
   plugins: [react(), tailwindcss(), serviceWorker()],
   server: { host: "0.0.0.0", port: 43123, strictPort: true },
   preview: { host: "0.0.0.0", port: 43123, strictPort: true },

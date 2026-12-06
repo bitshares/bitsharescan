@@ -1,5 +1,6 @@
 import { Suspense, useEffect, useLayoutEffect, useMemo } from "react"
 import { HashRouter, Route, Routes, useLocation } from "react-router-dom"
+import { ErrorBoundary } from "./components/ErrorBoundary.tsx"
 import { Layout } from "./components/Layout.tsx"
 import { LoadingBlock } from "./components/widgets.tsx"
 import { I18nProvider } from "./lib/i18n.tsx"
@@ -32,6 +33,8 @@ function AppShell() {
     <NavigationContext.Provider value={navigation}>
       <ScrollToTop pathname={location.pathname} />
       <Layout>
+        {/* A page that throws (or whose chunk fails to load) shows a message and a reload button; the header stays usable. */}
+        <ErrorBoundary scope="route" resetKey={location.pathname}>
         <Suspense fallback={<LoadingBlock lines={8} />}>
           {/* Keyed by path so a param change (account A -> B) remounts the page and drops the old page's state. */}
           <Routes key={location.pathname} location={location}>
@@ -99,6 +102,7 @@ function AppShell() {
             <Route path="*" element={<pages.NotFound />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </Layout>
     </NavigationContext.Provider>
   )

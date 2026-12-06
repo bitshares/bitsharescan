@@ -57,7 +57,9 @@ async function cacheFirst(request) {
   const hit = await cache.match(request)
   if (hit) return hit
   const response = await fetch(request)
-  if (response.ok) await cache.put(request, response.clone())
+  // Never keep an HTML answer (a host's error or fallback page) under a script URL: cacheFirst would replay it forever.
+  const type = response.headers.get("content-type") || ""
+  if (response.ok && !response.redirected && !/text\/html/i.test(type)) await cache.put(request, response.clone())
   return response
 }
 
