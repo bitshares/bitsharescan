@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, KeyValue, LoadingBlock, Panel, SummaryBits, TypeBadge } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
@@ -41,7 +42,10 @@ export default function PoolDetail() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Liquidity pools", to: "/pools" }, { label: pool ? `${assetSymbol(pool.asset_a)}/${assetSymbol(pool.asset_b)}` : poolId }]} />
-      <h1 className="text-2xl font-semibold">{pool ? `${assetSymbol(pool.asset_a)} / ${assetSymbol(pool.asset_b)}` : "Pool"}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{pool ? `${assetSymbol(pool.asset_a)} / ${assetSymbol(pool.asset_b)}` : "Pool"}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 font-mono text-sm text-muted">{poolId}</p>
       {query.loading ? <LoadingBlock /> : null}
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}

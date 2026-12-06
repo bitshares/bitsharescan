@@ -1,10 +1,12 @@
-import { useMemo, useState } from "react"
+import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { TimeAgo } from "../components/Now.tsx"
 import { AccountLink, AssetLink, Crumbs, ErrorBox, IdLink, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
+import { PageTools } from "../components/PageTools.tsx"
 import { assetSymbol, peekAsset } from "../lib/directory.ts"
-import { compactNumber, formatInt, formatRaw, formatSignificant } from "../lib/format.ts"
+import { compactNumber, formatCount, formatInt, formatRaw, formatSignificant, fullNumber } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
 import {
@@ -25,6 +27,8 @@ const SHOWN = 25
 const CORE = "1.3.0"
 
 type SortKey = "orders" | "value"
+const SORT_KEYS = ["orders", "value"] as const
+const SCOPES = ["bts", "all"] as const
 
 function marketPath(row: MarketRow) {
   // The core asset is the base of its markets, like everywhere else on the site.
@@ -65,11 +69,14 @@ export default function OpenOrders() {
   }, [])
   const data = overview.data
 
-  const [marketSort, setMarketSort] = useState<SortKey>("orders")
-  const [makerSort, setMakerSort] = useState<SortKey>("orders")
-  const [selected, setSelected] = useState("")
-  const [scope, setScope] = useState<"all" | "bts">("bts")
-  const [expiry, setExpiry] = useState<ExpiryWindow>("24h")
+  // Every choice below is kept in the URL (#/orders?msort=value&market=1.3.0~1.3.113&scope=all&expiry=7d).
+  const [marketSort, setMarketSort] = useUrlState<SortKey>("msort", "orders", SORT_KEYS)
+  const [makerSort, setMakerSort] = useUrlState<SortKey>("makers", "orders", SORT_KEYS)
+  const [selectedParam, setSelectedParam] = useUrlState<string>("market", "")
+  const selected = selectedParam.replace("~", "|")
+  const setSelected = (value: string) => setSelectedParam(value.replace("|", "~"))
+  const [scope, setScope] = useUrlState<"all" | "bts">("scope", "bts", SCOPES)
+  const [expiry, setExpiry] = useUrlState<ExpiryWindow>("expiry", "24h", EXPIRY_WINDOWS)
 
   const markets = useMemo(() => {
     if (!data) return []
@@ -117,17 +124,21 @@ export default function OpenOrders() {
             {t("Every resting limit order on the DEX, from the explorer's order-book index: the largest orders per market, who makes the markets, and what expires soon.")}
           </p>
         </div>
+        <PageTools csv={data ? { name: "open-orders-markets", rows: () => [
+          ["market", "orders", "selling_base_orders", "selling_quote_orders", "bts_eq"],
+          ...markets.map((row) => [marketLabel(row), row.orders, row.b === CORE ? row.ordersB : row.ordersA, row.b === CORE ? row.ordersA : row.ordersB, row.bts ?? ""]),
+        ] } : null} />
       </div>
       {missingIndex ? <div className="mt-4"><ErrorBox message={t(networkNotice)} /></div> : null}
       {overview.error && networkHasEs() ? <div className="mt-4"><ErrorBox message={overview.error} onRetry={overview.reload} /></div> : null}
-      {overview.loading && !data ? <div className="mt-4"><LoadingBlock lines={10} /></div> : null}
+      {overview.loading && !data ? <div className="mt-4"><LoadingBlock lines={10} onRetry={overview.reload} /></div> : null}
       {data ? (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Stat label={t("Open orders")} value={formatInt(data.total)} />
-            <Stat label={t("Accounts with orders")} value={formatInt(data.sellers)} />
-            <Stat label={t("Markets with orders")} value={formatInt(data.markets)} />
-            <Stat label={t("BTS locked in sell-BTS orders")} value={compactNumber(data.btsLocked)} hint={t("{n} orders; exact unfilled amounts", { n: formatInt(data.btsLockedOrders) })} />
+            <Stat label={t("Open orders")} value={formatCount(data.total)} title={fullNumber(data.total)} />
+            <Stat label={t("Accounts with orders")} value={formatCount(data.sellers)} title={fullNumber(data.sellers)} />
+            <Stat label={t("Markets with orders")} value={formatCount(data.markets)} title={fullNumber(data.markets)} />
+            <Stat label={t("BTS locked in sell-BTS orders")} value={compactNumber(data.btsLocked)} hint={t("{n} orders; exact unfilled amounts", { n: formatCount(data.btsLockedOrders) })} />
             <div className="rounded-xl border border-line bg-card px-4 py-3">
               <div className="text-[11px] uppercase tracking-wide text-muted">{t("Index snapshot")}</div>
               <div className="mt-1 truncate text-lg font-semibold text-ink"><TimeAgo time={data.newest} /></div>
@@ -173,12 +184,12 @@ export default function OpenOrders() {
                           {" "}
                           <Link to={marketPath(row)} className="text-xs text-muted hover:text-link">{t("Open market")}</Link>
                         </td>
-                        <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.orders)}</td>
+                        <td className="px-4 py-3 text-end font-mono tabular-nums">{formatCount(row.orders)}</td>
                         <td className="px-4 py-3 text-end font-mono tabular-nums">
-                          {formatInt(baseOrders)} · {compactNumber(baseSold / 10 ** precisionOf(baseId))} <span className="text-muted">{assetSymbol(baseId)}</span>
+                          {formatCount(baseOrders)} · {compactNumber(baseSold / 10 ** precisionOf(baseId))} <span className="text-muted">{assetSymbol(baseId)}</span>
                         </td>
                         <td className="px-4 py-3 text-end font-mono tabular-nums">
-                          {formatInt(quoteOrders)} · {compactNumber(quoteSold / 10 ** precisionOf(quoteId))} <span className="text-muted">{assetSymbol(quoteId)}</span>
+                          {formatCount(quoteOrders)} · {compactNumber(quoteSold / 10 ** precisionOf(quoteId))} <span className="text-muted">{assetSymbol(quoteId)}</span>
                         </td>
                         <td className="px-4 py-3 text-end font-mono tabular-nums">{btsText(row.bts, row.partial)}</td>
                       </tr>
@@ -195,7 +206,7 @@ export default function OpenOrders() {
               title={t("Largest resting orders in {market}", { market: marketLabel(selectedRow) })}
               extra={<Link to={marketPath(selectedRow)} className={`${linkClass} text-sm`}>{t("Open market")}</Link>}
             >
-              {marketOrders.loading && !marketOrders.data ? <div className="p-4"><LoadingBlock lines={5} /></div> : null}
+              {marketOrders.loading && !marketOrders.data ? <div className="p-4"><LoadingBlock lines={5} onRetry={marketOrders.reload} /></div> : null}
               {marketOrders.data ? (
                 <div className="divide-y divide-line">
                   <div className="bg-card">
@@ -216,7 +227,7 @@ export default function OpenOrders() {
             title={t("Largest orders on the book")}
             extra={<Toggle value={scope} onChange={setScope} options={[["bts", t("Selling BTS (exact)")], ["all", t("All priced (estimate)")]]} />}
           >
-            {largest.loading && !largest.data ? <div className="p-4"><LoadingBlock lines={5} /></div> : null}
+            {largest.loading && !largest.data ? <div className="p-4"><LoadingBlock lines={5} onRetry={largest.reload} /></div> : null}
             {largest.data ? <OrdersTable rows={largest.data} showValue valueLabel={scope === "bts" ? t("BTS") : t("BTS-eq")} /> : null}
           </Panel>
 
@@ -251,7 +262,7 @@ export default function OpenOrders() {
                 <span key={item}>{t("Within {window}", { window: item })}: <span className="font-mono tabular-nums text-ink">{formatInt(data.expiring[item])}</span></span>
               ))}
             </div>
-            {expiring.loading && !expiring.data ? <div className="p-4"><LoadingBlock lines={4} /></div> : null}
+            {expiring.loading && !expiring.data ? <div className="p-4"><LoadingBlock lines={4} onRetry={expiring.reload} /></div> : null}
             {expiring.data ? (
               <>
                 <p className="px-4 pt-3 text-xs text-muted">{t("The largest priced orders that expire within {window}, by BTS-eq. Many bots use short expirations, so the count is higher than the value.", { window: expiry })}</p>
@@ -270,9 +281,9 @@ export default function OpenOrders() {
   )
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint, title }: { label: string; value: string; hint?: string; title?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-card px-4 py-3">
+    <div className="rounded-xl border border-line bg-card px-4 py-3" title={title}>
       <div className="text-[11px] uppercase tracking-wide text-muted">{label}</div>
       <div className="mt-1 truncate text-lg font-semibold text-ink">{value}</div>
       {hint ? <div className="mt-0.5 truncate text-xs text-muted" title={hint}>{hint}</div> : null}
@@ -365,8 +376,8 @@ function MakerTable({ rows }: { rows: MakerRow[] }) {
             <tr key={row.id} className="hover:bg-row">
               <td className="px-4 py-3 font-mono tabular-nums text-muted">{index + 1}</td>
               <td className="px-4 py-3"><AccountLink id={row.id} className="max-w-full" /></td>
-              <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.orders)}</td>
-              <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.assets)}</td>
+              <td className="px-4 py-3 text-end font-mono tabular-nums">{formatCount(row.orders)}</td>
+              <td className="px-4 py-3 text-end font-mono tabular-nums">{formatCount(row.assets)}</td>
               <td className="px-4 py-3"><AssetLink id={row.topAsset} /></td>
               <td className="px-4 py-3 text-end font-mono tabular-nums">
                 {row.bts > 0 || row.unpriced === 0 ? btsText(row.bts, row.unpriced > 0) : "—"}

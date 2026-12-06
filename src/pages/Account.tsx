@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { ChevronDown } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -175,6 +176,7 @@ export default function AccountPage() {
                 <h1 className="min-w-0 truncate text-2xl font-semibold leading-none text-ink" title={full.account.name}>{full.account.name}</h1>
                 <CopyButton value={full.account.name} />
                 <AccountQr name={full.account.name} id={full.account.id} />
+                <CopyLinkButton iconOnly />
                 <WatchStar kind="account" id={full.account.name} label={full.account.name} />
                 <NoteButton kind="account" id={full.account.name} />
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${member.className}`}>{member.label}</span>

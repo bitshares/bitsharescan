@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { CommitteeVotes } from "../components/CommitteeVotes.tsx"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
@@ -8,6 +8,7 @@ import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { useUrlFlag } from "../hooks/useUrlState.ts"
 
 export default function Committee() {
   const { t } = useI18n()
@@ -16,7 +17,7 @@ export default function Committee() {
   const votes = location.pathname.endsWith("/votes")
   useTitle(votes ? "Committee voting record" : "Committee")
   const query = useQuery(() => fetchCommittee(), [])
-  const [activeOnly, setActiveOnly] = useState(true)
+  const [activeOnly, setActiveOnly] = useUrlFlag("active", true)
   const rows = (query.data?.rows ?? []).filter((row) => (activeOnly ? row.active : true))
   const crumbs = votes
     ? [{ label: "Home", to: "/" }, { label: "Committee", to: "/committee" }, { label: "Voting record" }]
@@ -26,7 +27,10 @@ export default function Committee() {
       <Crumbs items={crumbs} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{votes ? t("Committee voting record") : t("Committee")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{votes ? t("Committee voting record") : t("Committee")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 text-sm text-muted">
             {votes
               ? t("Approvals, removals and proposal updates over the past year, checked against the current committee.")

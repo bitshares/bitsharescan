@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useParams } from "react-router-dom"
 import { FormatTime, HoverLabel, TimeDetail } from "../components/Now.tsx"
 import {
@@ -74,6 +75,7 @@ export default function TxDetail() {
         <h1 className="text-2xl font-semibold text-ink" title={trxId}>
           {t("Transaction")} <span className="font-mono text-xl font-medium text-muted">{shortId}</span>
         </h1>
+        <CopyLinkButton iconOnly />
         {first ? <StatusBadge irreversible={irreversible} confirming={!irreversible} virtual={first.virtual && !first.trxId} /> : null}
         <WatchStar kind="tx" id={trxId} label={trxId} />
         <NoteButton kind="tx" id={trxId} />

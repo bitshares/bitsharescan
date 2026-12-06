@@ -9,7 +9,7 @@ import {
 } from "./assetPage.ts"
 import { fetchPreparedBitassets, type PreparedBitasset } from "./assetRisk.ts"
 import { fetchTickerCached, type Ticker } from "./chain.ts"
-import { assetSymbol, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
+import { assetSymbol, peekAsset, resolveAccounts } from "./directory.ts"
 import { asBig, toFloat } from "./format.ts"
 import { db } from "./node.ts"
 
@@ -59,8 +59,11 @@ export type FeedHealthRow = {
   assetId: string
   assetSymbol: string
   backingSymbol: string
+  backingId: string
   feedPrice: number | null
   dexPrice: number | null
+  /** True when a DEX price is worth asking for (the asset has supply). */
+  tradable: boolean
   /** Absolute relative deviation |feed-dex|/dex when both exist. */
   deviation: number | null
   published: string | null
@@ -214,35 +217,93 @@ async function loadFeedHealth(): Promise<FeedHealth> {
   const prepared = await fetchPreparedBitassets()
   const failedSymbols: string[] = []
   const now = Date.now()
-  const rows = await mapPool(prepared, CONCURRENCY, async (item) => {
+  const supply = await supplyByAsset(prepared).catch(() => new Map<string, number>())
+  // No ticker calls here: the table and the compare chart render from the feed data alone, and the DEX column is
+  // filled in afterwards by `fetchFeedDexPrices` (one ticker per tradable asset, many at once).
+  const list: FeedHealthRow[] = []
+  for (const item of prepared) {
     try {
-      return await feedRow(item, now)
+      list.push(feedRow(item, now, (supply.get(item.asset.id) ?? 1) > 0))
     } catch {
       failedSymbols.push(item.asset.symbol)
-      return null
     }
-  })
-  const list = rows.filter((row): row is FeedHealthRow => !!row)
+  }
+  sortFeedRows(list)
+  return summarizeFeedRows(list, prepared.length, failedSymbols)
+}
+
+async function supplyByAsset(prepared: PreparedBitasset[]): Promise<Map<string, number>> {
+  const pairs = prepared.flatMap((item) => (item.asset.dynamic_asset_data_id ? [[item.asset.id, item.asset.dynamic_asset_data_id] as const] : []))
+  const out = new Map<string, number>()
+  const chunks: Array<typeof pairs> = []
+  for (let i = 0; i < pairs.length; i += 100) chunks.push(pairs.slice(i, i + 100))
+  await Promise.all(
+    chunks.map(async (chunk) => {
+      const rows = (await db<Array<{ current_supply?: string | number } | null>>("get_objects", [chunk.map(([, dyn]) => dyn)]).catch(() => [])) ?? []
+      rows.forEach((row, index) => {
+        if (row) out.set(chunk[index]![0], Number(row.current_supply ?? 0))
+      })
+    }),
+  )
+  return out
+}
+
+/** Most urgent first: stale, then short of publishers, then the widest feed-to-DEX gap, then by name. */
+export function sortFeedRows(list: FeedHealthRow[]) {
   list.sort((a, b) => {
     const as = Number(a.stale) * 4 + Number(a.shortFeeds) * 2 + (a.deviation ?? 0)
     const bs = Number(b.stale) * 4 + Number(b.shortFeeds) * 2 + (b.deviation ?? 0)
     if (as !== bs) return bs - as
     return a.assetSymbol.localeCompare(b.assetSymbol)
   })
+}
+
+export function summarizeFeedRows(list: FeedHealthRow[], bitassets: number, failedSymbols: string[] = []): FeedHealth {
   return {
     rows: list,
     stale: list.filter((row) => row.stale).length,
     shortFeeds: list.filter((row) => row.shortFeeds).length,
     highDeviation: list.filter((row) => row.deviation != null && row.deviation >= 0.05).length,
-    bitassets: prepared.length,
+    bitassets,
     failedSymbols: [...new Set(failedSymbols)],
   }
 }
 
-async function feedRow(item: PreparedBitasset, now: number): Promise<FeedHealthRow> {
+const DEX_CONCURRENCY = 16
+
+/**
+ * DEX last prices for the tradable rows, 16 tickers at once, priority assets first. `onPrice` fires as each one
+ * arrives, so the page can fill the DEX column and the deviation count while the rest are still loading.
+ */
+export async function fetchFeedDexPrices(
+  rows: FeedHealthRow[],
+  priority: string[],
+  onPrice: (assetId: string, price: number | null, done: number, total: number) => void,
+): Promise<void> {
+  const targets = rows.filter((row) => row.tradable && row.backingSymbol && row.backingSymbol !== "—")
+  const rank = (row: FeedHealthRow) => {
+    const index = priority.indexOf(row.assetSymbol)
+    return index < 0 ? priority.length : index
+  }
+  targets.sort((a, b) => rank(a) - rank(b))
+  let done = 0
+  await mapPool(targets, DEX_CONCURRENCY, async (row) => {
+    let price: number | null = null
+    try {
+      const ticker = await fetchTickerCached(row.assetSymbol, row.backingSymbol)
+      const latest = Number(ticker?.latest)
+      if (Number.isFinite(latest) && latest > 0) price = latest
+    } catch {
+      price = null
+    }
+    done += 1
+    onPrice(row.assetId, price, done, targets.length)
+  })
+}
+
+function feedRow(item: PreparedBitasset, now: number, tradable: boolean): FeedHealthRow {
   const bit = item.bitasset
   const backing = bit.options?.short_backing_asset ?? ""
-  await resolveAssets([backing, item.asset.id])
   const feedPrice = priceRate(bit.current_feed?.settlement_price)
   const published = bit.current_feed_publication_time ?? null
   const publishedMs = published ? Date.parse(`${published}Z`) : NaN
@@ -252,22 +313,15 @@ async function feedRow(item: PreparedBitasset, now: number): Promise<FeedHealthR
   const feedCount = (bit.feeds ?? []).length
   const minimumFeeds = Number(bit.options?.minimum_feeds ?? 1)
   const shortFeeds = feedCount < minimumFeeds
-  let dexPrice: number | null = null
-  if (backing) {
-    const ticker = await fetchTickerCached(item.asset.symbol, assetSymbol(backing)).catch(() => null as Ticker | null)
-    if (ticker?.latest) {
-      const latest = Number(ticker.latest)
-      if (Number.isFinite(latest) && latest > 0) dexPrice = latest
-    }
-  }
-  const deviation = relativeDeviation(feedPrice, dexPrice)
   return {
     assetId: item.asset.id,
     assetSymbol: item.asset.symbol,
     backingSymbol: assetSymbol(backing),
+    backingId: backing,
     feedPrice,
-    dexPrice,
-    deviation,
+    dexPrice: null,
+    tradable,
+    deviation: null,
     published,
     ageSec,
     lifetimeSec,

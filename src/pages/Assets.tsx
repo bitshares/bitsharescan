@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, Pager, Panel } from "../components/widgets.tsx"
@@ -57,7 +58,10 @@ export default function Assets() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Assets" }]} />
-      <h1 className="text-2xl font-semibold">{t(view === "risk" ? "Smart asset risk" : "Assets")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t(view === "risk" ? "Smart asset risk" : "Assets")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 text-sm text-muted">
         {view === "risk"
           ? t("Margin positions across smart assets, closest to the margin-call line first. Distance is the collateral ratio minus that position's MCR.")

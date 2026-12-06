@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchWitnesses } from "../lib/chain.ts"
@@ -10,13 +10,14 @@ import { useI18n } from "../lib/i18n.tsx"
 import { WitnessMissedTrend, baselineSnapshot, missedSince, useMissedSnapshots } from "../components/WitnessMissed.tsx"
 import { RecentWitnessKeyChanges, WitnessSchedule, useLiveWitnessSchedule } from "../components/WitnessHistory.tsx"
 import { WitnessProduction } from "../components/WitnessProduction.tsx"
+import { useUrlFlag } from "../hooks/useUrlState.ts"
 
 export default function Witnesses() {
   const { t } = useI18n()
   useTitle("Witnesses")
   const query = useQuery(() => fetchWitnesses(), [])
   const schedule = useLiveWitnessSchedule()
-  const [activeOnly, setActiveOnly] = useState(true)
+  const [activeOnly, setActiveOnly] = useUrlFlag("active", true)
   const snapshots = useMissedSnapshots()
   const weekBase = baselineSnapshot(snapshots.data ?? [], 7)
   const rows = (query.data?.rows ?? [])
@@ -33,7 +34,10 @@ export default function Witnesses() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Witnesses" }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{t("Witnesses")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{t("Witnesses")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 text-sm text-muted">
             {query.data ? t("Block producers. {active} active of {total} registered.", { active: query.data.activeCount, total: formatInt(query.data.total) }) : t("Loading the witness set.")}
           </p>

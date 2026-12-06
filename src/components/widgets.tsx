@@ -9,6 +9,7 @@ import { opActionBits } from "../lib/actions.ts"
 import { isVirtualType, opLabel, opSummaryBits } from "../lib/ops.ts"
 import type { SummaryBit } from "../lib/ops.ts"
 import type { OpView } from "../lib/ops.ts"
+import { useDeadline } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { localeTag } from "../lib/locale.ts"
 import { networkHasEs } from "../lib/network.ts"
@@ -234,7 +235,9 @@ export function Empty({ title, body }: { title: string; body?: string }) {
   )
 }
 
-export function LoadingBlock({ lines = 6 }: { lines?: number }) {
+export function LoadingBlock({ lines = 6, onRetry }: { lines?: number; onRetry?: () => void }) {
+  const { t } = useI18n()
+  const late = useDeadline(true)
   const widths = [100, 92, 100, 84, 96, 88]
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-card shadow-sm" aria-busy="true" aria-live="polite">
@@ -250,7 +253,38 @@ export function LoadingBlock({ lines = 6 }: { lines?: number }) {
           />
         ))}
       </div>
+      {late ? (
+        <p className="border-t border-line px-4 py-2.5 text-xs text-muted" role="status">
+          {t("Still loading. The node or index is slow right now.")}
+          {onRetry ? (
+            <button type="button" className="ms-2 font-medium text-link hover:underline" onClick={onRetry}>
+              {t("Try again")}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
     </div>
+  )
+}
+
+/**
+ * Value of a summary card. While `loading` it shows a pulsing dash; if it is still pending after a few seconds the
+ * dash becomes "No data" with a retry link, so a card never sits on "—" forever.
+ */
+export function CardValue({ value, loading, onRetry, className }: { value: ReactNode; loading?: boolean; onRetry?: () => void; className?: string }) {
+  const { t } = useI18n()
+  const late = useDeadline(Boolean(loading))
+  if (!loading && value != null && value !== "") return <span className={className}>{value}</span>
+  if (loading && !late) return <span className={cn("animate-pulse text-muted", className)} aria-busy="true">…</span>
+  return (
+    <span className={cn("text-muted", className)}>
+      {t("No data")}
+      {onRetry ? (
+        <button type="button" className="ms-1.5 text-[11px] font-medium text-link hover:underline" onClick={onRetry}>
+          {t("Try again")}
+        </button>
+      ) : null}
+    </span>
   )
 }
 

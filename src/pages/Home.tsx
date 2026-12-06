@@ -5,16 +5,16 @@ import { Link } from "react-router-dom"
 import { HeroAd, heroAdEmpty } from "../components/HeroAd.tsx"
 import { SearchBar } from "../components/SearchBar.tsx"
 import { TimeAgo, useTimeMode } from "../components/Now.tsx"
-import { AccountLink, ErrorBox, LineChart, LoadingBlock, OpSummary, Panel, TxLink, TypeBadge } from "../components/widgets.tsx"
+import { AccountLink, CardValue, ErrorBox, LineChart, LoadingBlock, OpSummary, Panel, TxLink, TypeBadge } from "../components/widgets.tsx"
 import { blockFeeText, fetchBlocks, fetchChainId, fetchDynamic, fetchGlobal, type BlockRow, type DynamicGlobal, type GlobalProps } from "../lib/chain.ts"
 import { db } from "../lib/node.ts"
-import { asBig, compactNumber, compactUsd, formatDecimal, formatInt, formatRaw, toFloat } from "../lib/format.ts"
-import { fetchDefiStats, type DefiStats } from "../lib/defi.ts"
+import { asBig, compactNumber, compactUsd, formatCount, formatDecimal, formatInt, formatRaw, fullNumber, toFloat } from "../lib/format.ts"
+import { fetchFlashCard, fetchLendingCard, fetchLockCard, fetchPoolCard } from "../lib/defi.ts"
 import { fetchDexUsdVolume24h, type DexUsdVolume } from "../lib/dexVolume.ts"
 import { fetchDailyOps, fetchLatestTransactions, fetchOperationTotal } from "../lib/history.ts"
 import type { OpView } from "../lib/ops.ts"
 import { cleanError, linkClass } from "../lib/utils.ts"
-import { useTitle } from "../hooks/useQuery.ts"
+import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs, networkInfo } from "../lib/network.ts"
 import { fetchBtsUsd, priceHint, type BtsUsd } from "../lib/usd.ts"
@@ -34,8 +34,13 @@ export default function Home() {
   const [priceSource, setPriceSource] = useState("")
   const [quoteInfo, setQuoteInfo] = useState<BtsUsd | null>(null)
   const [supply, setSupply] = useState<string | number | null>(null)
-  const [defi, setDefi] = useState<DefiStats | null>(null)
+  // Each secondary card has its own query, so a slow one never holds back the others and each ends in a value, "No data" or a retry.
+  const poolCard = useQuery(() => fetchPoolCard(), [])
+  const lendingCard = useQuery(() => fetchLendingCard(), [])
+  const flashCard = useQuery(() => fetchFlashCard(), [])
+  const lockCard = useQuery(() => fetchLockCard(), [])
   const [dexVol, setDexVol] = useState<DexUsdVolume | null>(null)
+  const [dexFailed, setDexFailed] = useState(false)
   const [chainId, setChainId] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [txError, setTxError] = useState<string | null>(null)
@@ -155,25 +160,10 @@ export default function Home() {
 
   useEffect(() => {
     let stop = false
-    fetchDefiStats().then(
-      (stats) => {
-        if (!stop) setDefi(stats)
-      },
-      () => {
-        if (!stop) setDefi(null)
-      },
-    )
-    return () => {
-      stop = true
-    }
-  }, [])
-
-  useEffect(() => {
-    let stop = false
     const load = () => {
       fetchDexUsdVolume24h().then(
-        (value) => { if (!stop) setDexVol(value) },
-        () => { if (!stop) setDexVol(null) },
+        (value) => { if (!stop) { setDexVol(value); setDexFailed(false) } },
+        () => { if (!stop) setDexFailed(true) },
       )
     }
     load()
@@ -275,7 +265,7 @@ export default function Home() {
             <Link to="/charts/bts-price" className="group block min-w-0 cursor-pointer" title={priceSource || undefined}>
               <Stat
                 label={t("{sym} price", { sym: core })}
-                value={price == null ? "—" : `$${formatDecimal(price, 6)}`}
+                value={<CardValue loading={price == null} value={price == null ? null : `$${formatDecimal(price, 6)}`} />}
                 title={priceSource}
                 hint={price == null ? null : priceHint(quoteInfo, t)}
               />
@@ -283,7 +273,7 @@ export default function Home() {
             <Link to="/charts/bts-supply" className="group block min-w-0 cursor-pointer" title={t("BTS supply and reserve")}>
               <Stat
                 label={t("Market cap")}
-                value={marketCap == null ? "—" : compactUsd(marketCap)}
+                value={<CardValue loading={marketCap == null} value={marketCap == null ? null : compactUsd(marketCap)} />}
                 hint={supplyWhole == null ? null : t("{n} {sym} supply", { n: formatInt(supplyWhole), sym: core })}
               />
             </Link>
@@ -292,20 +282,20 @@ export default function Home() {
             <div className="flex items-start justify-between gap-4 px-4 py-3">
               <Stat
                 label={t("Operations")}
-                value={totalOps != null ? `${formatDecimal(totalOps / 1_000_000, 2)} M` : "—"}
+                value={historyGap ? "—" : <CardValue loading={totalOps == null} value={totalOps != null ? <span title={fullNumber(totalOps)}>{compactNumber(totalOps)}</span> : null} />}
                 title={t("Approximate: Elasticsearch cardinality estimate of non-virtual operations")}
                 hint={opsRate == null ? (historyGap ? null : t("All time")) : t("{rate} ops/s", { rate: opsRate.toFixed(2) })}
               />
               <Link to="/network" className="group shrink-0 cursor-pointer text-end" title={priceSource || undefined}>
                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{t("Transfer cost")}</div>
-                <div className="mt-0.5 text-sm font-semibold leading-tight text-ink group-hover:text-link">{transferUsd == null ? "—" : `$${formatDecimal(transferUsd, transferUsd < 0.01 ? 6 : 2)}`}</div>
+                <div className="mt-0.5 text-sm font-semibold leading-tight text-ink group-hover:text-link"><CardValue loading={transferUsd == null} value={transferUsd == null ? null : `$${formatDecimal(transferUsd, transferUsd < 0.01 ? 6 : 2)}`} /></div>
                 <div className="text-[11px] leading-snug text-muted">{transferCore == null ? t("Fee schedule") : `${formatRaw(transferRaw ?? 0, 5)} ${core}`}</div>
               </Link>
             </div>
             <div className="flex items-start justify-between gap-4 px-4 py-3">
               <Stat
                 label={t("Head block")}
-                value={dgp ? `#${formatInt(dgp.head_block_number)}` : "—"}
+                value={<CardValue loading={!dgp} value={dgp ? `#${formatInt(dgp.head_block_number)}` : null} />}
                 hint={
                   dgp ? (
                     <>
@@ -320,7 +310,7 @@ export default function Home() {
               />
               <div className="shrink-0 text-end">
                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted">{t("Total accounts")}</div>
-                <div className="mt-0.5 text-sm font-semibold leading-tight text-ink">{accounts == null ? "—" : formatInt(accounts)}</div>
+                <div className="mt-0.5 text-sm font-semibold leading-tight text-ink"><CardValue loading={accounts == null} value={accounts == null ? null : formatInt(accounts)} /></div>
               </div>
             </div>
           </div>
@@ -430,7 +420,7 @@ export default function Home() {
       <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
         <Link to="/markets" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link" title={dexVol?.approximate ? t("Includes approximate conversions via BTS for non-BTS markets") : undefined}>
           <div className="text-xs text-muted">{t("DEX 24h volume")}</div>
-          <div className="text-base font-semibold">{dexVol && dexVol.btsUsd != null ? compactUsd(dexVol.totalUsd) : "—"}</div>
+          <div className="text-base font-semibold"><CardValue loading={!dexFailed && !(dexVol && dexVol.btsUsd != null)} value={dexVol && dexVol.btsUsd != null ? compactUsd(dexVol.totalUsd) : null} /></div>
           <div className="truncate text-xs text-muted">
             {dexVol
               ? t("Books {book} · Pools {pool}{approx}", {
@@ -443,23 +433,23 @@ export default function Home() {
         </Link>
         <Link to="/pools" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link">
           <div className="text-xs text-muted">{t("Liquidity pools")}</div>
-          <div className="text-base font-semibold">{defi ? formatInt(defi.pools) : "—"}</div>
-          <div className="truncate text-xs text-muted">{defi && price != null ? `${compactUsd(defi.tvlBts * price)} ${t("est. TVL")}` : t("{sym}-paired estimate", { sym: core })}</div>
+          <div className="text-base font-semibold"><CardValue loading={poolCard.loading} onRetry={poolCard.reload} value={poolCard.data ? formatCount(poolCard.data.pools) : null} /></div>
+          <div className="truncate text-xs text-muted">{poolCard.data && price != null ? `${compactUsd(poolCard.data.tvlBts * price)} ${t("est. TVL")}` : t("{sym}-paired estimate", { sym: core })}</div>
         </Link>
         <Link to="/lending" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link">
           <div className="text-xs text-muted">{t("Lending")}</div>
-          <div className="text-base font-semibold">{defi ? formatInt(defi.deals) : "—"}</div>
-          <div className="truncate text-xs text-muted">{defi ? t("{n} enabled offers", { n: formatInt(defi.enabledOffers) }) : t("Credit deals")}</div>
+          <div className="text-base font-semibold"><CardValue loading={lendingCard.loading} onRetry={lendingCard.reload} value={lendingCard.data ? formatCount(lendingCard.data.deals) : null} /></div>
+          <div className="truncate text-xs text-muted">{lendingCard.data ? t("{n} enabled offers", { n: formatCount(lendingCard.data.enabledOffers) }) : t("Credit deals")}</div>
         </Link>
         <Link to="/flash" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link">
           <div className="text-xs text-muted">{t("Flash loans")}</div>
-          <div className="text-base font-semibold">{defi ? formatInt(defi.funds) : "—"}</div>
+          <div className="text-base font-semibold"><CardValue loading={flashCard.loading} onRetry={flashCard.reload} value={flashCard.data ? formatCount(flashCard.data.funds) : null} /></div>
           <div className="truncate text-xs text-muted">{t("SameT funds")}</div>
         </Link>
         <Link to="/locking" className="rounded-xl border border-line bg-card px-3 py-2.5 hover:border-link">
           <div className="text-xs text-muted">{t("{sym} locked", { sym: core })}</div>
-          <div className="text-base font-semibold">{defi ? compactNumber(defi.lockedBts) : "—"}</div>
-          <div className="truncate text-xs text-muted">{defi ? t("{n} voting power", { n: compactNumber(defi.votingPower) }) : t("Tickets")}</div>
+          <div className="text-base font-semibold"><CardValue loading={lockCard.loading} onRetry={lockCard.reload} value={lockCard.data ? compactNumber(lockCard.data.lockedBts) : null} /></div>
+          <div className="truncate text-xs text-muted">{lockCard.data ? t("{n} voting power", { n: compactNumber(lockCard.data.votingPower) }) : t("Tickets")}</div>
         </Link>
       </div>
 

@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useState, type ReactNode } from "react"
 import { Link, useParams, useSearchParams } from "react-router-dom"
 import { AccountLink, AssetLink, CopyButton, Crumbs, ErrorBox, KeyValue, LoadingBlock, Pager, Panel, TxLink } from "../components/widgets.tsx"
@@ -80,6 +81,7 @@ export default function AssetDetail() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold">{asset.symbol}</h1>
               <CopyButton value={asset.symbol} />
+              <CopyLinkButton iconOnly />
               <WatchStar kind="asset" id={asset.symbol} label={asset.symbol} />
               <NoteButton kind="asset" id={asset.symbol} />
               <span className="rounded-full bg-chip px-2 py-0.5 text-xs font-medium text-link">{t(kind)}</span>

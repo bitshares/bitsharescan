@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LineChart, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
@@ -134,7 +135,10 @@ export default function MarketDetail() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Markets", to: "/markets" }, { label: `${left}/${right}` }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{left}/{right}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{left}/{right}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="text-sm text-muted">
             <Link className="text-link" to={`/asset/${left}`}>{left}</Link>
             {` ${t("priced in")} `}

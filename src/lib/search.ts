@@ -1,6 +1,6 @@
 import { lookupAccountPrefix, lookupAssetPrefix, lookupBalanceObjects, lookupKey, type BalanceObject } from "./chain.ts"
 import { searchTxIdPrefix } from "./history.ts"
-import { knownAccountsMatching } from "./labels.ts"
+import { isKnownAccount, knownAccountsMatching } from "./labels.ts"
 import { accountLabel, peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { addressPrefix } from "./network.ts"
 import { db } from "./node.ts"
@@ -18,9 +18,29 @@ export function isAddress(value: string) {
   return /^[1-9A-HJ-NP-Za-km-z]{25,36}$/.test(value.slice(prefix.length))
 }
 
+/** Opens the node connection ahead of the first search so Enter does not pay for the handshake. */
+export function warmSearch() {
+  void db("get_chain_id", []).catch(() => undefined)
+}
+
+const routeCache = new Map<string, { at: number; value: Promise<string | null> }>()
+
+/** quickRoute with a short memory: typing starts the lookup, Enter then reuses it instead of starting over. */
+export function quickRouteCached(raw: string): Promise<string | null> {
+  const q = raw.trim()
+  const hit = routeCache.get(q)
+  if (hit && Date.now() - hit.at < 30_000) return hit.value
+  const value = quickRoute(q).catch(() => null)
+  routeCache.set(q, { at: Date.now(), value })
+  if (routeCache.size > 40) routeCache.delete(routeCache.keys().next().value as string)
+  return value
+}
+
 export async function quickRoute(raw: string): Promise<string | null> {
   const q = raw.trim()
   if (!q) return null
+  // Curated exchange and system accounts resolve without a round trip.
+  if (q === q.toLowerCase() && isKnownAccount(q) && !/^\d+\.\d+\.\d+$/.test(q)) return `/account/${q}`
   if (/^\d+$/.test(q)) return `/block/${Number(q)}`
   if (/^(0x)?[0-9a-fA-F]{40}$/.test(q)) return `/tx/${q.replace(/^0x/i, "").toLowerCase()}`
   if (/^\d+\.\d+\.\d+$/.test(q)) return routeForObject(q)
@@ -36,8 +56,8 @@ export async function quickRoute(raw: string): Promise<string | null> {
   }
   const lower = q.toLowerCase()
   const [accounts, assets] = await Promise.all([
-    db<Array<[string, string]>>("lookup_accounts", [lower, 1]),
-    db<Array<{ symbol: string } | null>>("lookup_asset_symbols", [[q, q.toUpperCase()]]),
+    db<Array<[string, string]>>("lookup_accounts", [lower, 1]).catch(() => [] as Array<[string, string]>),
+    db<Array<{ symbol: string } | null>>("lookup_asset_symbols", [[q, q.toUpperCase()]]).catch(() => [] as Array<{ symbol: string } | null>),
   ])
   const accountHit = accounts?.[0]?.[0] === lower ? accounts[0][0] : null
   const assetHit = assets?.find((row) => row && row.symbol.toLowerCase() === lower)?.symbol ?? null
@@ -63,8 +83,11 @@ export async function searchDirectory(raw: string) {
     resolveAccounts(accounts.map((row) => row[1])),
     resolveAssets(assets.map((asset) => asset.id)),
   ])
+  // Curated exchange and system accounts come first ("gate" -> the Gate wallets), then the index matches.
+  const curated = q && !address ? knownAccountsMatching(q).map((row): [string, string] => [row.name, row.id]) : []
+  const curatedNames = new Set(curated.map(([name]) => name))
   return {
-    accounts: accounts.filter(([name]) => name.startsWith(q.toLowerCase())),
+    accounts: [...curated, ...accounts.filter(([name]) => name.startsWith(q.toLowerCase()) && !curatedNames.has(name))],
     assets: assets.filter((asset) => peekAsset(asset.id)?.symbol),
     keys,
     txs,
@@ -86,6 +109,8 @@ export type SuggestItem = {
   params?: Record<string, string | number>
   /** Exact symbol/name/id match: sorted to the top. */
   exact?: boolean
+  /** A curated exchange or system account: ranked above obscure matches of another kind. */
+  labelled?: boolean
 }
 
 export type SuggestGroup = {
@@ -196,7 +221,7 @@ export async function suggestSearch(raw: string, filter: SearchFilter = "all"): 
       for (const row of knownAccountsMatching(q)) {
         if (seen.has(row.name)) continue
         seen.add(row.name)
-        items.push({ kind: "account", label: row.name, sub: row.id, to: `/account/${row.name}`, exact: row.name === lower })
+        items.push({ kind: "account", label: row.name, sub: row.venue ? `${row.id} · ${row.venue}` : row.id, to: `/account/${row.name}`, exact: row.name === lower, labelled: true })
       }
       for (const [name, id] of rows) {
         if (!name.toLowerCase().startsWith(lower) || seen.has(name)) continue
@@ -241,8 +266,23 @@ export async function suggestSearch(raw: string, filter: SearchFilter = "all"): 
   const groups: SuggestGroup[] = []
   const hasExact = (kind: SuggestKind) => Boolean(found.get(kind)?.some((item) => item.exact))
   const exactKinds = EXACT_ORDER.filter(hasExact)
-  const restKinds = GROUP_ORDER.filter((kind) => !exactKinds.includes(kind))
-  for (const kind of [...exactKinds, ...restKinds]) {
+  // A labelled exchange or system account ("gate" -> Gate wallets) outranks an exact hit on some other asset, unless
+  // the asset is the core asset.
+  const labelledAccounts = Boolean(found.get("account")?.some((item) => item.labelled))
+  const coreAsset = Boolean(found.get("asset")?.some((item) => item.exact && item.sub === "1.3.0"))
+  if (labelledAccounts && !coreAsset) {
+    const at = exactKinds.indexOf("asset")
+    if (!exactKinds.includes("account")) {
+      if (at >= 0) exactKinds.splice(at, 0, "account")
+      else exactKinds.push("account")
+    } else if (at >= 0 && at < exactKinds.indexOf("account")) {
+      exactKinds.splice(exactKinds.indexOf("account"), 1)
+      exactKinds.splice(at, 0, "account")
+    }
+  }
+  const ordered = [...new Set(exactKinds)]
+  const restKinds = GROUP_ORDER.filter((kind) => !ordered.includes(kind))
+  for (const kind of [...ordered, ...restKinds]) {
     const items = found.get(kind)
     if (items?.length) groups.push({ kind, title: GROUP_TITLE[kind], items })
   }
@@ -257,5 +297,6 @@ export async function suggestSearch(raw: string, filter: SearchFilter = "all"): 
 }
 
 function byExact(a: SuggestItem, b: SuggestItem) {
-  return Number(Boolean(b.exact)) - Number(Boolean(a.exact))
+  const rank = (item: SuggestItem) => (item.labelled ? 2 : item.exact ? 1 : 0)
+  return rank(b) - rank(a)
 }

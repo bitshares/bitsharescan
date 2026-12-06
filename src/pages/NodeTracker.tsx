@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { AccountLink, Crumbs, LoadingBlock, Panel } from "../components/widgets.tsx"
+import { useEffect, useState, type ReactNode } from "react"
+import { AccountLink, CardValue, Crumbs, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { useTitle } from "../hooks/useQuery.ts"
 import { fetchWitnesses } from "../lib/chain.ts"
 import type { WitnessRow } from "../lib/chain.ts"
@@ -89,6 +89,7 @@ export default function NodeTracker() {
     }
   }, [witnesses])
 
+  const checkedCount = probes?.length ?? 0
   const online = (probes ?? []).filter((row) => row.online)
   const latency = online.length ? Math.round(online.reduce((sum, row) => sum + (row.latency ?? 0), 0) / online.length) : null
   const byNode = new Map((probes ?? []).map((row) => [row.url, row]))
@@ -109,9 +110,9 @@ export default function NodeTracker() {
       </div>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card label={t("Total nodes")} value={String(apiNodes.length)} />
-        <Card label={t("Online")} value={probes ? String(online.length) : "…"} />
-        <Card label={t("Average latency")} value={latency == null ? "—" : `${latency} ms`} />
-        <Card label={t("Chain match")} value={probes ? String(online.filter((row) => row.chainOk).length) : "…"} />
+        <Card label={t("Online")} value={<CardValue loading={!probes && checking} onRetry={() => void refresh()} value={probes ? String(online.length) : null} />} hint={checking ? t("{done} of {total} checked", { done: checkedCount, total: apiNodes.length }) : undefined} />
+        <Card label={t("Average latency")} value={<CardValue loading={latency == null && checking} onRetry={() => void refresh()} value={latency == null ? null : `${latency} ms`} />} />
+        <Card label={t("Chain match")} value={<CardValue loading={!probes && checking} onRetry={() => void refresh()} value={probes ? String(online.filter((row) => row.chainOk).length) : null} />} />
       </div>
       <div className="mb-4 grid gap-3 lg:grid-cols-2">
         <Panel title={t("Client versions")}>
@@ -122,7 +123,12 @@ export default function NodeTracker() {
         </Panel>
       </div>
       <Panel title={t("API nodes")} className="mb-4">
-        {!probes ? <LoadingBlock /> : (
+        {!probes ? <LoadingBlock lines={4} onRetry={() => void refresh()} /> : !visibleApiNodes.length && !checking ? (
+          <div className="flex items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
+            <span>{t("No data")}</span>
+            <button type="button" onClick={() => void refresh()} className="h-8 rounded-lg border border-line px-3 text-xs font-medium text-ink hover:border-link">{t("Retry")}</button>
+          </div>
+        ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
@@ -171,7 +177,12 @@ export default function NodeTracker() {
         </ul>
       </Panel>
       <Panel title={t("Block producers")}>
-        {!witnesses ? <LoadingBlock /> : (
+        {!witnesses ? <LoadingBlock lines={4} onRetry={() => void refresh()} /> : !witnesses.some((row) => row.active) ? (
+          <div className="flex items-center justify-between gap-3 px-4 py-6 text-sm text-muted">
+            <span>{t("No data")}</span>
+            <button type="button" onClick={() => void refresh()} className="h-8 rounded-lg border border-line px-3 text-xs font-medium text-ink hover:border-link">{t("Retry")}</button>
+          </div>
+        ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
@@ -258,7 +269,7 @@ function P2pSection({ snapshot }: { snapshot: P2pSnapshot | null }) {
                 <td className="px-4 py-2 text-end font-mono tabular-nums">{node.port}</td>
                 <td className="px-4 py-2">{node.country ? `${flagEmoji(node.country_code)} ${t(node.country) === node.country ? node.country : t(node.country)}`.trim() : t("Unknown")}</td>
                 <td className="px-4 py-2 font-mono text-xs">{p2pVersion(node) || "—"}</td>
-                <td className="px-4 py-2 font-mono text-xs text-muted">{node.last_seen || "—"}</td>
+                <td className="px-4 py-2 font-mono text-xs text-muted">{node.last_seen ? formatTime(node.last_seen) : "—"}</td>
                 <td className={`px-4 py-2 ${node.reachable ? "text-success" : "text-danger"}`}>{node.reachable ? t("Reachable") : t("Unreachable")}</td>
               </tr>
             ))}
@@ -282,11 +293,12 @@ function placeLabel(place: HostPlace | null | undefined, t: (text: string) => st
   return `${flag ? `${flag} ` : ""}${name}`
 }
 
-function Card({ label, value }: { label: string; value: string }) {
+function Card({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="rounded-xl border border-line bg-card p-4">
       <div className="text-xs text-muted">{label}</div>
       <div className="text-lg font-semibold">{value}</div>
+      {hint ? <div className="text-[11px] text-muted">{hint}</div> : null}
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { ChevronDown, Search } from "lucide-react"
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react"
 import { useLocation, useNavigate } from "react-router-dom"
 import { useI18n } from "../lib/i18n.tsx"
-import { MSG_TX_NEED_FULL, quickRoute, suggestSearch, type SearchFilter, type SuggestGroup, type SuggestItem } from "../lib/search.ts"
+import { MSG_TX_NEED_FULL, quickRouteCached, suggestSearch, warmSearch, type SearchFilter, type SuggestGroup, type SuggestItem } from "../lib/search.ts"
 import { AccountTags } from "./AccountTags.tsx"
 import { cleanError, cn, routeForObject } from "../lib/utils.ts"
 
@@ -64,6 +64,19 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
     setSuggestOpen(false)
     setFilterOpen(false)
   }, [location.key, location.pathname])
+
+  // Open the node connection once, so the first Enter does not wait for the handshake.
+  useEffect(() => {
+    warmSearch()
+  }, [])
+
+  // Start resolving an exact account or asset name while the user is still typing; Enter then reuses the answer.
+  useEffect(() => {
+    const q = query.trim()
+    if (filter !== "all" || q.length < 2 || !/^[A-Za-z0-9._-]+$/.test(q)) return
+    const handle = window.setTimeout(() => void quickRouteCached(q), 120)
+    return () => window.clearTimeout(handle)
+  }, [query, filter])
 
   useEffect(() => {
     const q = query.trim()
@@ -149,7 +162,7 @@ export function SearchBar({ size = "md", autoFocus = false, id }: { size?: "md" 
         setError(t("Enter an object id like 1.2.3"))
         return
       }
-      const next = path ?? (filter === "all" ? await quickRoute(q) : null) ?? `/search?q=${encodeURIComponent(q)}${filter !== "all" ? `&type=${filter}` : ""}`
+      const next = path ?? (filter === "all" ? await quickRouteCached(q) : null) ?? `/search?q=${encodeURIComponent(q)}${filter !== "all" ? `&type=${filter}` : ""}`
       setSuggestOpen(false)
       navigate(next)
       setQuery("")

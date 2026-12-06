@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
+import { useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, accountCellClass, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchAccountsOverview, type AccountRank } from "../lib/activity.ts"
@@ -7,6 +8,7 @@ import { compactNumber, formatInt, formatRaw } from "../lib/format.ts"
 import { networkNotice } from "../lib/charts.ts"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
 
@@ -17,7 +19,7 @@ export default function Accounts() {
   useTitle("Accounts")
   const [params, setParams] = useSearchParams()
   const topN = TOP_OPTIONS.includes(Number(params.get("n"))) ? Number(params.get("n")) : 25
-  const [search, setSearch] = useState("")
+  const [search, setSearch] = useUrlState<string>("q", "")
   const query = useQuery(() => fetchAccountsOverview(topN), [topN])
   const needle = search.trim().toLowerCase()
   const data = query.data
@@ -43,7 +45,10 @@ export default function Accounts() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Charts", to: "/charts" }, { label: "Accounts" }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Accounts")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("Accounts")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t("Account activity over the last 24 hours, plus current account totals and the largest BTS holders.")}
           </p>
@@ -89,9 +94,9 @@ export default function Accounts() {
       {data ? (
         <>
           <div className="mt-4 grid gap-3 lg:grid-cols-3">
-            <RankTable title={t("24h Transfers")} hint={t("{n} transfers", { n: formatInt(data.transferOps) })} rows={transfers} countLabel={t("Transfer count")} empty={t("No matching accounts.")} />
-            <RankTable title={t("24h Order Book Fills")} hint={t("{n} fills", { n: formatInt(data.fillOps) })} rows={fills} countLabel={t("Fill count")} empty={t("No matching accounts.")} />
-            <RankTable title={t("24h Pool Exchanges")} hint={t("{n} exchanges", { n: formatInt(data.poolOps) })} rows={pools} countLabel={t("Exchange count")} empty={t("No matching accounts.")} />
+            <RankTable id="transfers" title={t("24h Transfers")} hint={t("{n} transfers", { n: formatInt(data.transferOps) })} rows={transfers} countLabel={t("Transfer count")} empty={t("No matching accounts.")} />
+            <RankTable id="fills" title={t("24h Order Book Fills")} hint={t("{n} fills", { n: formatInt(data.fillOps) })} rows={fills} countLabel={t("Fill count")} empty={t("No matching accounts.")} />
+            <RankTable id="pools" title={t("24h Pool Exchanges")} hint={t("{n} exchanges", { n: formatInt(data.poolOps) })} rows={pools} countLabel={t("Exchange count")} empty={t("No matching accounts.")} />
           </div>
           <Panel className="mt-4" title={t("Top BTS Holders")} extra={<span className="text-xs text-muted">{data.supply ? `${compactNumber(data.supply)} ${coreSymbol()}` : null}</span>}>
             {holders.length ? (
@@ -135,10 +140,16 @@ function Stat({ label, value, hint }: { label: string; value: string; hint?: str
   )
 }
 
-function RankTable({ title, hint, rows, countLabel, empty }: { title: string; hint?: string; rows: AccountRank[]; countLabel: string; empty: string }) {
+const ORDERS = ["count-desc", "count-asc", "name-asc", "name-desc"] as const
+
+function RankTable({ id, title, hint, rows, countLabel, empty }: { id: string; title: string; hint?: string; rows: AccountRank[]; countLabel: string; empty: string }) {
   const { t } = useI18n()
-  const [sort, setSort] = useState<"name" | "count">("count")
-  const [dir, setDir] = useState<"asc" | "desc">("desc")
+  // The sort of each table is kept in the URL too: #/accounts?transfers=name-asc
+  const [order, setOrder] = useUrlState<string>(id, "count-desc", ORDERS)
+  const [sortText, dir] = order.split("-") as ["name" | "count", "asc" | "desc"]
+  const sort = sortText
+  const setSort = (next: "name" | "count") => setOrder(`${next}-${dir}`)
+  const setDir = (value: "asc" | "desc" | ((v: "asc" | "desc") => "asc" | "desc")) => setOrder(`${sort}-${typeof value === "function" ? value(dir) : value}`)
   const ordered = useMemo(() => {
     const copy = [...rows]
     copy.sort((a, b) => {

@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock } from "../components/widgets.tsx"
@@ -6,11 +7,13 @@ import { networkHasEs } from "../lib/network.ts"
 import { useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { localeTag } from "../lib/locale.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
+import { compactNumber } from "../lib/format.ts"
 
 export default function Charts() {
   const { t } = useI18n()
   useTitle("BitShares Charts & Statistics")
-  const [query, setQuery] = useState("")
+  const [query, setQuery] = useUrlState<string>("q", "")
   const [snaps, setSnaps] = useState<Snapshots | null>(null)
   const [snapError, setSnapError] = useState<string | null>(null)
   const needle = query.trim().toLowerCase()
@@ -37,7 +40,10 @@ export default function Charts() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Charts" }]} />
-      <h1 className="text-2xl font-semibold tracking-tight">{t("BitShares Charts & Statistics")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{t("BitShares Charts & Statistics")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mt-1 max-w-3xl text-sm text-muted">{t("Daily chain statistics from the operation index and the node. Thumbnails load as they scroll into view.")}</p>
       <input
         value={query}
@@ -209,8 +215,7 @@ function HeatCells({ grid }: { grid: number[][] }) {
 
 function formatCompact(value: number, digits: number) {
   const abs = Math.abs(value)
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1)}M`
-  if (abs >= 1000) return `${(value / 1000).toFixed(abs >= 10_000 ? 0 : 1)}k`
+  if (abs >= 1000) return compactNumber(value)
   return digits ? value.toLocaleString(localeTag(), { maximumFractionDigits: digits }) : Math.round(value).toLocaleString(localeTag())
 }
 

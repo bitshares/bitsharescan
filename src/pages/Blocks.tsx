@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { TimeAgo, TimeHead } from "../components/Now.tsx"
@@ -74,7 +75,10 @@ export default function Blocks() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Blocks" }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold text-ink">{t("Blocks")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold text-ink">{t("Blocks")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 text-sm text-muted">
             {headNum ? t("Newest block #{n}. BitShares produces a block every 3 seconds.", { n: formatInt(headNum) }) : t("Loading the chain head.")}
           </p>

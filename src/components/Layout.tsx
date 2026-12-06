@@ -43,6 +43,7 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "On-chain storage", to: "/storage" },
       { label: "Node tracker", to: "/nodetracker" },
       { label: "Watchlist", to: "/watchlist" },
+      { label: "Data export", to: "/export" },
     ],
   },
   {
@@ -636,6 +637,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
               <FooterLink to="/charts">{t("Charts")}</FooterLink>
               <FooterLink to="/watchlist">{t("Watchlist")}</FooterLink>
+              <FooterLink to="/export">{t("Data export")}</FooterLink>
               <FooterLink to="/assets">{t("Assets")}</FooterLink>
               <FooterLink to="/markets">{t("Markets")}</FooterLink>
               <FooterLink to="/market/BTS">{t("BTS markets")}</FooterLink>

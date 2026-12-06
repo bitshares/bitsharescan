@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link } from "react-router-dom"
 import { MultiSeriesChart, type ChartSeries } from "../components/MultiSeriesChart.tsx"
 import { TimeAgo } from "../components/Now.tsx"
@@ -11,6 +11,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
 import { fetchOpActivity, type OpDay } from "../lib/opActivity.ts"
 import { linkClass } from "../lib/utils.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
 
 const sum = (days: OpDay[], pick: (day: OpDay) => number) => days.reduce((total, day) => total + pick(day), 0)
 const series = (days: OpDay[], id: string, label: string, pick: (day: OpDay) => number, unit?: string, digits = 0): ChartSeries => ({
@@ -24,7 +25,7 @@ const series = (days: OpDay[], id: string, label: string, pick: (day: OpDay) => 
 export default function OpActivity() {
   const { t } = useI18n()
   useTitle("Operation activity")
-  const [range, setRange] = useState<RangeId>("1y")
+  const [range, setRange] = useUrlState<RangeId>("range", "1y", RANGE_IDS)
   const query = useQuery(() => fetchOpActivity(range), [range])
   const data = query.data
   const days = data?.days ?? []
@@ -36,7 +37,10 @@ export default function OpActivity() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Charts", to: "/charts" }, { label: "Operation activity" }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Operation activity")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("Operation activity")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t("Network-wide daily activity for vesting withdrawals, limit order updates, proposals, asset burns, and price feed publishing. Each operation is counted once, under its fee payer.")}
           </p>
@@ -49,7 +53,7 @@ export default function OpActivity() {
               onClick={() => setRange(item)}
               className={`h-8 rounded-md border px-2.5 text-xs font-medium ${range === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}
             >
-              {item === "all" ? t("All") : item.toUpperCase()}
+              {item === "all" ? t("All") : t(item.toUpperCase())}
             </button>
           ))}
         </div>
@@ -99,7 +103,7 @@ export default function OpActivity() {
           <Panel
             className="mt-4"
             title={t("Feed publisher leaderboard")}
-            extra={<span className="text-xs text-muted">{[data.tablesRange === "all" ? "" : data.tablesRange.toUpperCase(), tablesNote].filter(Boolean).join(" · ")}</span>}
+            extra={<span className="text-xs text-muted">{[data.tablesRange === "all" ? "" : t(data.tablesRange.toUpperCase()), tablesNote].filter(Boolean).join(" · ")}</span>}
           >
             {data.publishers.length ? (
               <div className="overflow-x-auto">

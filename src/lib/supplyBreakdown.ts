@@ -23,7 +23,7 @@ import { db } from "./node.ts"
 const CORE = "1.3.0"
 const NULL_ACCOUNT = "1.2.3"
 const CALL_LIMIT = 300
-const CONCURRENCY = 8
+const CONCURRENCY = 32
 const TTL_MS = 5 * 60_000
 
 export type SupplyKey =
@@ -108,24 +108,30 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
 
 type Dyn = { id?: string; current_supply?: string | number; confidential_supply?: string | number; fee_pool?: string | number; accumulated_collateral_fees?: string | number }
 
-async function allDynamicIds(): Promise<string[]> {
-  const ids: string[] = []
-  let after: unknown[] | null = null
-  for (let page = 0; page < 10; page += 1) {
-    const data: Awaited<ReturnType<typeof esSearch<{ dynamic_asset_data_id?: string }>>> = await esSearch<{ dynamic_asset_data_id?: string }>(objectIndex("asset"), {
-      size: 2000,
-      track_total_hits: false,
-      _source: ["dynamic_asset_data_id"],
-      sort: ["_doc"],
-      ...(after ? { search_after: after } : {}),
-    })
-    const hits = data.hits?.hits ?? []
-    if (!hits.length) break
-    for (const hit of hits) if (hit._source?.dynamic_asset_data_id) ids.push(hit._source.dynamic_asset_data_id)
-    after = hits[hits.length - 1]?.sort ?? null
-    if (!after || hits.length < 2000) break
+/**
+ * Every dynamic asset data object (2.3.N, one per asset, ids are contiguous), read as waves of parallel 100-id batches
+ * until a batch comes back empty. This replaced an Elasticsearch listing that took four sequential pages and about
+ * 5 s before anything else could start.
+ */
+async function allDynamicRows(): Promise<Dyn[]> {
+  const rows: Dyn[] = []
+  const WAVE = 40
+  for (let wave = 0; wave < 10; wave += 1) {
+    const results = await Promise.all(
+      Array.from({ length: WAVE }, (_, index) => {
+        const from = (wave * WAVE + index) * 100
+        return db<Array<Dyn | null>>("get_objects", [Array.from({ length: 100 }, (_, j) => `2.3.${from + j}`)]).catch(() => [] as Array<Dyn | null>)
+      }),
+    )
+    let ended = false
+    for (const chunk of results) {
+      const present = (chunk ?? []).filter((row): row is Dyn => !!row && typeof row === "object")
+      if (!present.length) ended = true
+      rows.push(...present)
+    }
+    if (ended) break
   }
-  return ids
+  return rows
 }
 
 type BitRow = {
@@ -155,6 +161,28 @@ async function ticketTrend(): Promise<TicketYear[]> {
   return buckets.map((bucket) => ({ year: bucket.key_as_string ?? "", created: bucket.doc_count ?? 0, amount: whole(bucket.amount?.value ?? 0) }))
 }
 
+export type SupplyHead = { supply: number; maxSupply: number; reserve: number }
+
+/** Current and maximum supply: one node call, so the top cards fill in at once while the breakdown is still loading. */
+export async function fetchSupplyHead(): Promise<SupplyHead> {
+  const rows = await db<Array<Record<string, unknown> | null>>("get_objects", [["2.3.0", CORE]])
+  const supply = whole((rows[0] as Dyn | null)?.current_supply)
+  const maxSupply = whole(((rows[1] ?? {}) as { options?: { max_supply?: string | number } }).options?.max_supply)
+  return { supply, maxSupply, reserve: maxSupply > 0 ? maxSupply - supply : 0 }
+}
+
+/** Indexed liquid BTS balances: one Elasticsearch aggregation. */
+export async function fetchSupplyLiquid(): Promise<{ liquid: number; holders: number }> {
+  const balances = await esSearch<unknown>(objectIndex("balance"), {
+    size: 0,
+    track_total_hits: true,
+    query: { bool: { filter: [{ term: { asset_type: CORE } }, { range: { balance: { gt: 0 } } }] } },
+    aggs: { total: { sum: { field: "balance" } } },
+  })
+  const holders = (typeof balances.hits?.total === "object" ? balances.hits.total.value : Number(balances.hits?.total ?? 0)) || 0
+  return { liquid: whole(balances.aggregations?.total?.value), holders }
+}
+
 let cache: { at: number; value: Promise<SupplyBreakdown> } | null = null
 
 export function fetchSupplyBreakdown(): Promise<SupplyBreakdown> {
@@ -169,14 +197,14 @@ export function fetchSupplyBreakdown(): Promise<SupplyBreakdown> {
 
 async function load(): Promise<SupplyBreakdown> {
   const at = Date.now()
-  const [coreRows, dynIds] = await Promise.all([db<Array<Record<string, unknown> | null>>("get_objects", [["2.3.0", CORE]]), allDynamicIds()])
+  const [coreRows, dynRows] = await Promise.all([db<Array<Record<string, unknown> | null>>("get_objects", [["2.3.0", CORE]]), allDynamicRows()])
   const dyn0 = (coreRows[0] ?? {}) as Dyn
   const asset0 = (coreRows[1] ?? {}) as { options?: { max_supply?: string | number } }
   const supply = whole(dyn0.current_supply)
   const maxSupply = whole(asset0.options?.max_supply)
   const confidential = whole(dyn0.confidential_supply)
 
-  const [balances, liveOrders, nullOrders, bitData, dynRows, tickets, pools, offers, deals, funds, unclaimed, years] = await Promise.all([
+  const [balances, liveOrders, nullOrders, bitData, tickets, pools, offers, deals, funds, unclaimed, years] = await Promise.all([
     esSearch<unknown>(objectIndex("balance"), {
       size: 0,
       track_total_hits: true,
@@ -209,12 +237,6 @@ async function load(): Promise<SupplyBreakdown> {
       query: { term: { "options.short_backing_asset": CORE } },
       _source: ["id", "asset_id", "settlement_fund", "individual_settlement_fund", "is_prediction_market", "options.short_backing_asset"],
     }),
-    (async () => {
-      const chunks: string[][] = []
-      for (let i = 0; i < dynIds.length; i += 100) chunks.push(dynIds.slice(i, i + 100))
-      const rows = await mapPool(chunks, 6, (chunk) => db<Array<Dyn | null>>("get_objects", [chunk]).catch(() => [] as Array<Dyn | null>))
-      return rows.flat().filter((row): row is Dyn => !!row && typeof row === "object")
-    })(),
     fetchAllTickets(),
     fetchAllPools(),
     fetchAllOffers(),

@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, OpTable, Panel } from "../components/widgets.tsx"
 import { fetchAllFunds, fetchRecentOps } from "../lib/defi.ts"
@@ -57,7 +58,10 @@ export default function FlashLoans() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Flash loans" }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{t("Flash loans")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{t("Flash loans")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t("SameT funds (1.20.x) lend an asset inside one transaction. The borrower must repay principal plus the fund fee before the transaction closes. Fee rate uses the chain scale where 1,000,000 equals 100%.")}
           </p>

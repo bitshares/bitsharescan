@@ -60,3 +60,8 @@ export function sharedFetch<T>(key: string, fn: () => Promise<T>): Promise<T> {
   inflight.set(key, request)
   return request
 }
+
+/** Forget a request that is taking too long so a retry starts a new one instead of joining the stuck one. */
+export function forgetInflight(key: string) {
+  inflight.delete(key)
+}

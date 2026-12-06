@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useSearchParams } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { formatInt } from "../lib/format.ts"
@@ -54,7 +55,10 @@ export default function Transactions() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Transactions" }]} />
-      <h1 className="mb-1 text-2xl font-semibold text-ink">{t("Transactions")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="mb-1 text-2xl font-semibold text-ink">{t("Transactions")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 text-sm text-muted">
         {t("Signed transactions are grouped by transaction id. The operations view includes virtual operations such as order fills.")}
       </p>

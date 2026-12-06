@@ -1,10 +1,12 @@
-import { useState } from "react"
 import { Link } from "react-router-dom"
+import { PageTools } from "../components/PageTools.tsx"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
 import { networkNotice } from "../lib/charts.ts"
-import { compactNumber, formatInt, formatTime } from "../lib/format.ts"
+import { compactNumber, formatCount, formatTime, fullNumber } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { accountLabel } from "../lib/directory.ts"
 import { networkHasEs } from "../lib/network.ts"
 import {
   RANKING_WINDOWS,
@@ -16,12 +18,15 @@ import {
 } from "../lib/rankings.ts"
 import { linkClass } from "../lib/utils.ts"
 
+const SORTS = ["count", "value"] as const
+
 export default function Rankings() {
   const { t } = useI18n()
   useTitle("Rankings")
-  const [win, setWin] = useState<RankingWindow>("30d")
-  const [tradeSort, setTradeSort] = useState<RankingSort>("count")
-  const [sendSort, setSendSort] = useState<RankingSort>("count")
+  // Window and sort order live in the URL: #/rankings?range=7d&trades=value&sends=value
+  const [win, setWin] = useUrlState<RankingWindow>("range", "30d", RANKING_WINDOWS)
+  const [tradeSort, setTradeSort] = useUrlState<RankingSort>("trades", "count", SORTS)
+  const [sendSort, setSendSort] = useUrlState<RankingSort>("sends", "count", SORTS)
   const missingIndex = !networkHasEs()
   const fees = useQuery(() => fetchRanking("fees", win, "value"), [win])
   const traders = useQuery(() => fetchRanking("traders", win, tradeSort), [win, tradeSort])
@@ -38,7 +43,12 @@ export default function Rankings() {
             {t("The accounts that pay the most fees, make the most fills and send the most transfers over a rolling window ending now.")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PageTools csv={{ name: `rankings-${win}`, rows: () => [
+            ["board", "rank", "account", "count", "value", "maker_share"],
+            ...([["fees", fees.data], ["traders", traders.data], ["transfers", senders.data]] as const).flatMap(([name, data]) =>
+              (data?.rows ?? []).map((row, index) => [name, index + 1, accountLabel(row.id), row.count, row.value, row.makerShare ?? ""])),
+          ] }} />
           {RANKING_WINDOWS.map((item) => (
             <button
               key={item}
@@ -46,7 +56,7 @@ export default function Rankings() {
               onClick={() => setWin(item)}
               className={`h-8 rounded-md border px-2.5 text-xs font-medium ${win === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}
             >
-              {item.toUpperCase()}
+              {t(item.toUpperCase())}
             </button>
           ))}
         </div>
@@ -149,7 +159,7 @@ function RankPanel({
     >
       <p className="border-b border-line px-4 py-2.5 text-xs text-muted">{note}</p>
       {query.error && !missing ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-      {query.loading && !data ? <div className="p-4"><LoadingBlock lines={6} /></div> : null}
+      {query.loading && !data ? <div className="p-4"><LoadingBlock lines={6} onRetry={query.reload} /></div> : null}
       {data ? (
         data.rows.length ? (
           <div className="overflow-x-auto">
@@ -168,8 +178,8 @@ function RankPanel({
                   <tr key={row.id} className="hover:bg-row">
                     <td className="px-4 py-3 font-mono tabular-nums text-muted">{index + 1}</td>
                     <td className="px-4 py-3"><AccountLink id={row.id} className="max-w-full" /></td>
-                    <td className="px-4 py-3 text-end font-mono tabular-nums">{formatInt(row.count)}</td>
-                    <td className="px-4 py-3 text-end font-mono tabular-nums">{row.value > 0 ? compactNumber(row.value) : "—"}</td>
+                    <td className="px-4 py-3 text-end font-mono tabular-nums"><span title={fullNumber(row.count)}>{formatCount(row.count)}</span></td>
+                    <td className="px-4 py-3 text-end font-mono tabular-nums">{row.value > 0 ? <span title={fullNumber(row.value)}>{compactNumber(row.value)}</span> : "—"}</td>
                     {traders ? (
                       <td className="px-4 py-3 text-end font-mono tabular-nums">
                         {row.makerShare == null ? "—" : `${(row.makerShare * 100).toFixed(row.makerShare >= 0.995 || row.makerShare === 0 ? 0 : 1)}%`}

@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { FormatTime, TimeAgo } from "../components/Now.tsx"
 import { Crumbs, ErrorBox, LoadingBlock, Pager, Panel } from "../components/widgets.tsx"
@@ -39,7 +40,10 @@ export default function Proposals() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Proposals" }]} />
-      <h1 className="text-2xl font-semibold">{t("Proposals")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t("Proposals")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t(
           "Proposed transactions waiting for approvals. Data comes from the Elasticsearch proposal index; a proposal disappears from the chain once it is executed or expires.",

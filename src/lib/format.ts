@@ -115,12 +115,31 @@ export function formatDecimal(value: string | number | null | undefined, maxDigi
   return n.toLocaleString(numberLocale(), { maximumFractionDigits: digits })
 }
 
+/**
+ * Large numbers, one style per locale: 万/亿 (萬/億, 万/億, 만/억) in CJK, K/M/B in English, and the
+ * CLDR short form elsewhere. Below the first unit the value is shown in full with grouping.
+ */
 export function compactNumber(value: number): string {
   if (!Number.isFinite(value)) return "—"
   const loc = numberLocale()
   const compactFrom = isCjk() ? 1e4 : 1e3
   if (Math.abs(value) < compactFrom) return value.toLocaleString(loc, { maximumFractionDigits: 2 })
   return new Intl.NumberFormat(loc, { notation: "compact", compactDisplay: "short", maximumFractionDigits: 2 }).format(value)
+}
+
+/** A count or amount in a table cell: exact below 10,000, compact above, so one column never mixes styles. */
+export function formatCount(value: number | string | bigint | null | undefined): string {
+  if (value == null || value === "") return "—"
+  const n = typeof value === "number" ? value : Number(value)
+  if (!Number.isFinite(n)) return "—"
+  return Math.abs(n) < 1e4 ? n.toLocaleString(numberLocale(), { maximumFractionDigits: 2 }) : compactNumber(n)
+}
+
+/** Full grouped value for a tooltip next to a compact number. */
+export function fullNumber(value: number | string | bigint | null | undefined): string {
+  if (value == null || value === "") return ""
+  const n = typeof value === "number" ? value : Number(value)
+  return Number.isFinite(n) ? Math.round(n).toLocaleString(numberLocale()) : ""
 }
 
 export function compactUsd(value: number): string {
@@ -147,31 +166,70 @@ export function parseChainTime(iso: string | null | undefined): number {
   return Date.parse(`${iso}Z`)
 }
 
+function pad2(n: number) {
+  return String(n).padStart(2, "0")
+}
+
+/** "2026-12-06 07:53:30", read in UTC or in the browser's zone. */
+function isoClock(when: Date, utc: boolean): string {
+  const y = utc ? when.getUTCFullYear() : when.getFullYear()
+  const mo = utc ? when.getUTCMonth() : when.getMonth()
+  const d = utc ? when.getUTCDate() : when.getDate()
+  const h = utc ? when.getUTCHours() : when.getHours()
+  const mi = utc ? when.getUTCMinutes() : when.getMinutes()
+  const s = utc ? when.getUTCSeconds() : when.getSeconds()
+  return `${y}-${pad2(mo + 1)}-${pad2(d)} ${pad2(h)}:${pad2(mi)}:${pad2(s)}`
+}
+
+/** "UTC" or a short offset such as "UTC+8" / "UTC+5:30" for a zone label in parentheses. */
+function zoneLabel(when: Date, utc: boolean): string {
+  if (utc) return "UTC"
+  const minutes = -when.getTimezoneOffset()
+  const sign = minutes >= 0 ? "+" : "-"
+  const abs = Math.abs(minutes)
+  const mins = abs % 60
+  return `UTC${sign}${Math.floor(abs / 60)}${mins ? `:${pad2(mins)}` : ""}`
+}
+
+/** Every language except English reads a numeric 24-hour date: 2026-12-06 07:53:30 (UTC+8). */
+function numericDates() {
+  return getLanguage() !== "en"
+}
+
 export function formatTime(iso: string | null | undefined, withZone = true): string {
   const t = parseChainTime(iso)
   if (!Number.isFinite(t)) return "—"
   const when = new Date(t)
+  const utc = getTimeMode() === "utc"
+  if (numericDates()) {
+    const clock = isoClock(when, utc)
+    return withZone ? `${clock} (${zoneLabel(when, utc)})` : clock
+  }
   const formatted = when.toLocaleString(numberLocale(), {
     year: "numeric",
-    month: isCjk() ? "2-digit" : "short",
-    day: isCjk() ? "2-digit" : "numeric",
+    month: "short",
+    day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     second: "2-digit",
     hour12: false,
-    timeZone: getTimeMode() === "utc" ? "UTC" : undefined,
+    timeZone: utc ? "UTC" : undefined,
   })
   return withZone ? `${formatted} ${timeZoneSuffix(when)}` : formatted
 }
 
 const SCAN_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
-/** Etherscan-style timestamp, e.g. "Nov-28-2026 11:33:35 AM +UTC" or "Nov-28-2026 08:33:35 PM UTC+09". */
+/**
+ * Timestamp for tables and detail pages. English keeps the Etherscan style ("Nov-28-2026 11:33:35 AM +UTC");
+ * every other language uses "2026-12-06 07:53:30 (UTC+8)". `zone` is the existing UTC / local setting.
+ */
 export function formatScanTime(iso: string | null | undefined, zone: "utc" | "local"): string {
   const t = parseChainTime(iso)
   if (!Number.isFinite(t)) return "—"
   const when = new Date(t)
   const useUtc = zone === "utc"
+  if (numericDates()) return `${isoClock(when, useUtc)} (${zoneLabel(when, useUtc)})`
   const year = useUtc ? when.getUTCFullYear() : when.getFullYear()
   const month = SCAN_MONTHS[useUtc ? when.getUTCMonth() : when.getMonth()] ?? "Jan"
   const day = String(useUtc ? when.getUTCDate() : when.getDate()).padStart(2, "0")
@@ -192,6 +250,13 @@ function shortLocalOffset(at: Date): string {
   const hours = String(Math.floor(abs / 60)).padStart(2, "0")
   const mins = abs % 60
   return mins ? `UTC${sign}${hours}:${String(mins).padStart(2, "0")}` : `UTC${sign}${hours}`
+}
+
+/** Locale-independent "2026-12-06 07:53:30" for CSV files, in UTC or the browser's zone. */
+export function formatIsoTime(iso: string | null | undefined, zone: "utc" | "local"): string {
+  const t = parseChainTime(iso)
+  if (!Number.isFinite(t)) return ""
+  return isoClock(new Date(t), zone === "utc")
 }
 
 export function unixTimestamp(iso: string | null | undefined): string {
