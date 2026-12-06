@@ -1234,7 +1234,7 @@ export const ko: Record<string, string> = {
   "Total burned": "총 소각량",
   "Daily close · 30 days": "일별 종가 · 30일",
   "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "색인된 계정이 수수료 납부자일 때만, 작업마다 한 번씩 합산한 BTS 네트워크 수수료입니다. 체결 시 마켓 수수료 같은 가상 작업은 제외합니다.",
-  "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.": "코어 자산 네트워크 수수료를 작업마다 한 번씩 합산하며(가상 작업 제외), 색인된 계정이 수수료 납부자일 때만 포함합니다. ‘전체’는 지난 1년을 사용합니다.",
+  "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.": "코어 자산 네트워크 수수료를 작업마다 한 번씩 합산하며(가상 작업 제외), 색인된 계정이 수수료 납부자일 때만 포함합니다.",
   "{current} of {total}": "{current} / {total}",
   "Active authority": "액티브 권한",
   "All uses the past year.": "‘전체’는 지난 1년을 사용합니다.",

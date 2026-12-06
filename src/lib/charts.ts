@@ -63,7 +63,7 @@ export const CHARTS: ChartDef[] = [
   { id: "ops-heatmap", category: "Blockchain Data", title: "Operations by hour", description: "Unique operations per hour over the last 7 days, UTC.", unit: "operations", digits: 0, view: "heatmap" },
   { id: "top-accounts", category: "Network", title: "Top accounts by operations", description: "Accounts that appear in the most operations.", unit: "operations", digits: 0, view: "rank" },
   { id: "registrars", category: "Network", title: "Account creations by registrar", description: "Account create operations grouped by registrar.", unit: "accounts", digits: 0, view: "rank" },
-  { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.", unit: "core", digits: 2, view: "rank" },
+  { id: "fees-by-type", category: "Network", title: "Fees by operation type", description: "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.", unit: "core", digits: 2, view: "rank" },
   { id: "fees-by-type-series", category: "Network", title: "Fees by operation type over time", description: "Core-asset network fees stacked by operation type, summed once per operation when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. Smaller types are grouped as Other. The 1 month and 6 month ranges are daily; 1 year and All are monthly.", unit: "BTS", digits: 2, stack: true },
   { id: "top-assets", category: "Market Data", title: "Top assets transferred", description: "Transfer amounts by asset, counted once for the fee payer. All uses the past year.", unit: "amount", digits: 2, view: "rank" },
   { id: "fills-by-pair", category: "Market Data", title: "Fills by market", description: "Unique fill operations by the asset paid and the asset received. All uses the past year.", unit: "fills", digits: 0, view: "rank" },
@@ -101,6 +101,18 @@ const MARGIN_CALL = [
   { prefix: { "operation_history.op_object.order_id.keyword": "1.8." } },
   PAYER,
   NOT_REAL,
+]
+
+const VIRTUAL_TYPES = OPERATIONS.map((op, type) => (op.virtual ? type : -1)).filter((type) => type >= 0)
+const FEE_CORE = { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }
+const FEE_PAYER_FILTERS = [REAL, PAYER, FEE_CORE]
+// Older monthly indexes omit is_virtual (often through 2023). A term filter on false
+// would drop those years, so the All range excludes virtual ops by type and by an
+// explicit true flag instead.
+const FEE_PAYER_FILTERS_ALL = [
+  PAYER,
+  FEE_CORE,
+  { bool: { must_not: [{ term: { "operation_history.is_virtual": true } }, { terms: { operation_type: VIRTUAL_TYPES } }] } },
 ]
 
 type DayBucket = {
@@ -391,6 +403,109 @@ async function yearAccountTerms(year: number, lastFull: Date): Promise<TermsBuck
   }
 }
 
+function feeTypeRows(buckets: TermsBucket[], top = 8): RankRow[] {
+  return buckets
+    .map((bucket) => ({ key: String(bucket.key), label: typeLabel(Number(bucket.key)), value: (bucket.fee?.value ?? 0) / 1e5 }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, top)
+}
+
+function mergeFeeBuckets(parts: TermsBucket[][]): TermsBucket[] {
+  const totals = new Map<string, number>()
+  for (const buckets of parts) {
+    for (const bucket of buckets) {
+      const key = String(bucket.key)
+      totals.set(key, (totals.get(key) ?? 0) + (bucket.fee?.value ?? 0))
+    }
+  }
+  return [...totals.entries()].map(([key, value]) => ({ key, fee: { value } }))
+}
+
+async function feeTypeTermBuckets(index: string, start: Date, end: Date, filters: unknown[]): Promise<TermsBucket[]> {
+  const body = {
+    size: 0,
+    track_total_hits: false,
+    query: {
+      bool: {
+        filter: [
+          { range: { "block_data.block_time": { gte: start.toISOString(), lte: end.toISOString() } } },
+          ...filters,
+        ],
+      },
+    },
+    aggs: {
+      rows: {
+        terms: { field: "operation_type", size: 80, order: { fee: "desc" } },
+        aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } },
+      },
+    },
+  }
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const data = await esSearch<unknown>(index, body)
+      return ((data.aggregations as { rows?: { buckets?: TermsBucket[] } } | undefined)?.rows?.buckets ?? [])
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ""
+      if (/index_not_found|no such index/i.test(message)) return []
+      lastError = error
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("The full history query failed. Try again.")
+}
+
+/** High-volume years time out as a single terms+script agg on the public gateway. */
+function heavyFeeYears() {
+  return currentNetwork() === "testnet" ? new Set<number>() : new Set([2017, 2018, 2019, 2020, 2021, 2022, 2023])
+}
+
+async function yearFeeTypeTerms(year: number, lastFull: Date): Promise<TermsBucket[]> {
+  const start = new Date(Date.UTC(year, 0, 1))
+  const end = year === lastFull.getUTCFullYear() ? lastFull : new Date(Date.UTC(year, 11, 31, 23, 59, 59))
+  const byMonth = async () => {
+    const months: Date[] = []
+    for (let month = 0; month < 12; month += 1) {
+      const monthStart = new Date(Date.UTC(year, month, 1))
+      if (monthStart > lastFull) break
+      months.push(monthStart)
+    }
+    const parts = await mapPool(months, 3, async (monthStart) => {
+      const lastMonth = monthStart.getUTCFullYear() === lastFull.getUTCFullYear() && monthStart.getUTCMonth() === lastFull.getUTCMonth()
+      const monthEnd = lastMonth ? lastFull : new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0, 23, 59, 59))
+      try {
+        return await feeTypeTermBuckets(monthIndex(monthStart), monthStart, monthEnd, FEE_PAYER_FILTERS_ALL)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : ""
+        if (/index_not_found|no such index/i.test(message)) return [] as TermsBucket[]
+        throw error
+      }
+    })
+    return mergeFeeBuckets(parts)
+  }
+  if (heavyFeeYears().has(year)) return byMonth()
+  try {
+    return await feeTypeTermBuckets(yearOpIndexes(year), start, end, FEE_PAYER_FILTERS_ALL)
+  } catch (error) {
+    const message = error instanceof Error ? error.message : ""
+    if (/index_not_found|no such index/i.test(message)) return []
+    return byMonth()
+  }
+}
+
+/** Full-history fees by type cannot be queried in one ES request (the gateway times out
+ *  on bitshares-*). Years are aggregated separately and merged; heavy years are split
+ *  by month. Older indexes omit is_virtual, so virtual ops are excluded by type. */
+async function loadFeesByTypeFullHistory(): Promise<ChartData> {
+  const empty = { points: [] as Point[], bucket: "day" as const, monthlyUnique: false }
+  const { lastFull } = lastFullUtcDay()
+  const startYear = currentNetwork() === "testnet" ? 2016 : 2015
+  const endYear = lastFull.getUTCFullYear()
+  const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index)
+  // Two years at a time: monthly queries inside a heavy year already run 3 wide.
+  const parts = await mapPool(years, 2, (year) => yearFeeTypeTerms(year, lastFull))
+  return { ...empty, rows: feeTypeRows(mergeFeeBuckets(parts)) }
+}
+
 /** Full-history top accounts cannot be queried in one ES request (the gateway times out
  *  on bitshares-*). Years are aggregated separately and merged; document counts are
  *  summed because one operation lives in a single year index. */
@@ -460,13 +575,11 @@ async function loadRank(id: string, range: RangeId): Promise<ChartData> {
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }
   }
   if (id === "fees-by-type") {
-    const data = await termAgg(range, [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }], {
+    if (range === "all") return loadFeesByTypeFullHistory()
+    const data = await termAgg(range, FEE_PAYER_FILTERS, {
       rows: { terms: { field: "operation_type", size: 8, order: { fee: "desc" } }, aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } } },
     })
-    return {
-      ...empty,
-      rows: (data.rows?.buckets ?? []).map((bucket) => ({ key: String(bucket.key), label: typeLabel(Number(bucket.key)), value: (bucket.fee?.value ?? 0) / 1e5 })),
-    }
+    return { ...empty, rows: feeTypeRows(data.rows?.buckets ?? []) }
   }
   if (id === "top-assets") {
     const data = await termAgg(range, [PAYER, { term: { operation_type: 0 } }], {
@@ -706,7 +819,6 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
 }
 
 const FEE_STACK_TOP = 7
-const FEE_PAYER_FILTERS = [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }]
 
 function feeSeriesInterval(range: RangeId): "day" | "month" {
   return range === "1m" || range === "6m" ? "day" : "month"

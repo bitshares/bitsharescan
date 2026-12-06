@@ -1234,7 +1234,7 @@ export const ru: Record<string, string> = {
   "Total burned": "Всего сожжено",
   "Daily close · 30 days": "Дневное закрытие · 30 дней",
   "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "Сетевые комиссии в BTS, суммируемые один раз на операцию и только если индексируемый аккаунт — плательщик комиссии. Виртуальные операции, например рыночные комиссии при исполнении, исключены.",
-  "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer. All uses the past year.": "Сетевые комиссии в основном активе, суммируемые один раз на операцию (виртуальные операции исключены) и только если индексируемый аккаунт — плательщик комиссии. «Всё» использует последний год.",
+  "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.": "Сетевые комиссии в основном активе, суммируемые один раз на операцию (виртуальные операции исключены) и только если индексируемый аккаунт — плательщик комиссии.",
   "{current} of {total}": "{current} из {total}",
   "Active authority": "Активные права",
   "All uses the past year.": "«Всё» использует последний год.",
