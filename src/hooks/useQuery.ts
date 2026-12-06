@@ -1,9 +1,47 @@
 import { useEffect, useState } from "react"
 import { useI18n } from "../lib/i18n.tsx"
-import { getCached, makeQueryKey, setCached, sharedFetch } from "../lib/queryCache.ts"
+import { forgetInflight, getCached, makeQueryKey, setCached, sharedFetch } from "../lib/queryCache.ts"
 import { cleanError } from "../lib/utils.ts"
 
-export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
+/** After this long a pending query is shown as "still loading" with a retry button. */
+export const SLOW_AFTER_MS = 8_000
+/** After this long a pending query fails with a timeout error and a retry button, so nothing spins forever. */
+export const QUERY_TIMEOUT_MS = 45_000
+
+const TIMEOUT_MESSAGE = "This is taking too long. Try again."
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error(TIMEOUT_MESSAGE)), ms)
+    promise.then(
+      (value) => {
+        window.clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        window.clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+/** True once `active` has been true for `ms`; resets when it turns false. Drives "still loading" hints. */
+export function useDeadline(active: boolean, ms = SLOW_AFTER_MS): boolean {
+  const [late, setLate] = useState(false)
+  useEffect(() => {
+    if (!active) return
+    const timer = window.setTimeout(() => setLate(true), ms)
+    return () => {
+      window.clearTimeout(timer)
+      setLate(false)
+    }
+  }, [active, ms])
+  return active && late
+}
+
+export function useQuery<T>(fn: () => Promise<T>, deps: unknown[], options?: { timeoutMs?: number }) {
+  const timeoutMs = options?.timeoutMs ?? QUERY_TIMEOUT_MS
   const key = makeQueryKey(fn, deps)
   const [data, setData] = useState<T | null>(() => getCached<T>(key) ?? null)
   const [error, setError] = useState<string | null>(null)
@@ -21,7 +59,7 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
       setLoading(true)
       setError(null)
     }
-    sharedFetch(key, fn).then(
+    withTimeout(sharedFetch(key, fn), timeoutMs).then(
       (value) => {
         if (!cancel) {
           setCached(key, value)
@@ -31,6 +69,7 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
         }
       },
       (err: unknown) => {
+        if (err instanceof Error && err.message === TIMEOUT_MESSAGE) forgetInflight(key)
         if (!cancel) {
           if (hit === undefined) setData(null)
           setError(cleanError(err))
@@ -45,7 +84,8 @@ export function useQuery<T>(fn: () => Promise<T>, deps: unknown[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, reloadToken, key])
 
-  return { data, error, loading, reload: () => setReloadToken((value) => value + 1) }
+  const slow = useDeadline(loading && data === null)
+  return { data, error, loading, slow, reload: () => setReloadToken((value) => value + 1) }
 }
 
 export function useTitle(title: string) {

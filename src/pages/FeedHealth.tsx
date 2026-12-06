@@ -1,14 +1,15 @@
-import { useEffect, useState } from "react"
-import { Link, useSearchParams } from "react-router-dom"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { Link } from "react-router-dom"
 import { FeedDexCompare } from "../components/FeedDexCompare.tsx"
 import { FormatTime } from "../components/Now.tsx"
-import { Crumbs, Empty, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
+import { PageTools } from "../components/PageTools.tsx"
+import { CardValue, Crumbs, Empty, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
-import { peekAsset, resolveAssets } from "../lib/directory.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
 import type { FeedWindow } from "../lib/history.ts"
 import { formatDuration, formatInt, timeAgo } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
-import { fetchFeedHealth, formatDeviation, type FeedHealthRow } from "../lib/smartcoinOverview.ts"
+import { fetchFeedDexPrices, fetchFeedHealth, formatDeviation, relativeDeviation, sortFeedRows, summarizeFeedRows, type FeedHealthRow } from "../lib/smartcoinOverview.ts"
 import { linkClass } from "../lib/utils.ts"
 import { TableScroll } from "../components/ui/table-scroll.tsx"
 
@@ -29,11 +30,54 @@ export default function FeedHealth() {
   const { t } = useI18n()
   useTitle("Feed health")
   const query = useQuery(() => fetchFeedHealth(), [])
-  const [params, setParams] = useSearchParams()
-  const rows = query.data?.rows ?? []
-  const requested = params.get("asset")
-  const rangeParam = params.get("range")
-  const range: FeedWindow = WINDOWS.includes(rangeParam as FeedWindow) ? rangeParam as FeedWindow : "30d"
+  const [requested, setRequested] = useUrlState<string>("asset", "")
+  const [range, setRange] = useUrlState<FeedWindow>("range", "30d", WINDOWS)
+  // DEX prices arrive one ticker at a time after the table is already on screen.
+  const [dex, setDex] = useState<{ prices: Map<string, number | null>; done: number; total: number; finished: boolean }>({ prices: new Map(), done: 0, total: 0, finished: false })
+  const baseRows = query.data?.rows
+  useEffect(() => {
+    if (!baseRows) return
+    let cancelled = false
+    const prices = new Map<string, number | null>()
+    void Promise.resolve().then(() => {
+      if (!cancelled) setDex({ prices, done: 0, total: baseRows.filter((row) => row.tradable).length, finished: false })
+    })
+    let timer = 0
+    const flush = (done: number, total: number, finished: boolean) => {
+      if (!cancelled) setDex({ prices: new Map(prices), done, total, finished })
+    }
+    let last = { done: 0, total: 0 }
+    void fetchFeedDexPrices(baseRows, PRIORITY, (assetId, price, done, total) => {
+      prices.set(assetId, price)
+      last = { done, total }
+      if (!timer) {
+        timer = window.setTimeout(() => {
+          timer = 0
+          flush(last.done, last.total, false)
+        }, 250)
+      }
+    }).finally(() => {
+      window.clearTimeout(timer)
+      timer = 0
+      flush(last.total, last.total, true)
+    })
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [baseRows])
+  const rows = useMemo(() => {
+    if (!baseRows) return []
+    const merged = baseRows.map((row) => {
+      const dexPrice = dex.prices.get(row.assetId) ?? null
+      return dexPrice == null ? row : { ...row, dexPrice, deviation: relativeDeviation(row.feedPrice, dexPrice) }
+    })
+    // Keep the first order while prices are still arriving so rows do not jump; re-rank once they are all in.
+    if (dex.finished) sortFeedRows(merged)
+    return merged
+  }, [baseRows, dex])
+  const summary = baseRows ? summarizeFeedRows(rows, query.data?.bitassets ?? rows.length, query.data?.failedSymbols) : null
+  const dexPending = Boolean(baseRows) && !dex.finished
   const selectedId = (() => {
     if (!rows.length) return ""
     if (requested) {
@@ -45,16 +89,8 @@ export default function FeedHealth() {
   const selected = rows.find((row) => row.assetId === selectedId) ?? null
 
   function setAsset(assetId: string) {
-    const next = new URLSearchParams(params)
     const row = rows.find((item) => item.assetId === assetId)
-    if (row) next.set("asset", row.assetSymbol)
-    setParams(next, { replace: true })
-  }
-
-  function setRange(nextRange: FeedWindow) {
-    const next = new URLSearchParams(params)
-    next.set("range", nextRange)
-    setParams(next, { replace: true })
+    if (row) setRequested(row.assetSymbol)
   }
 
   return (
@@ -64,14 +100,22 @@ export default function FeedHealth() {
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t("Current price-feed status for smart assets: stale feeds, too few publishers, and feed vs DEX deviation. The table is a live snapshot. The chart below overlays recent median settlement prices with DEX closes and the CER.")}
       </p>
+      <PageTools
+        className="mb-3"
+        csv={rows.length ? { name: "feed-health", rows: () => [
+          ["asset", "backing", "feed", "dex", "deviation", "published", "publishers", "minimum", "stale", "settled"],
+          ...rows.map((row) => [row.assetSymbol, row.backingSymbol, row.feedPrice, row.dexPrice, row.deviation, row.published, row.feedCount, row.minimumFeeds, row.stale ? "yes" : "", row.globallySettled ? "global" : row.individuallySettled ? "individual" : ""]),
+        ] } : null}
+      />
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <Mini label={t("Smart assets")} value={query.data ? formatInt(query.data.bitassets) : "—"} />
-        <Mini label={t("Stale feeds")} value={query.data ? formatInt(query.data.stale) : "—"} />
-        <Mini label={t("Short publishers")} value={query.data ? formatInt(query.data.shortFeeds) : "—"} />
-        <Mini label={t("≥5% vs DEX")} value={query.data ? formatInt(query.data.highDeviation) : "—"} />
+        <Mini label={t("Smart assets")} value={<CardValue loading={query.loading} onRetry={query.reload} value={summary ? formatInt(summary.bitassets) : null} />} />
+        <Mini label={t("Stale feeds")} value={<CardValue loading={query.loading} onRetry={query.reload} value={summary ? formatInt(summary.stale) : null} />} />
+        <Mini label={t("Short publishers")} value={<CardValue loading={query.loading} onRetry={query.reload} value={summary ? formatInt(summary.shortFeeds) : null} />} />
+        <Mini label={t("≥5% vs DEX")} value={<CardValue loading={query.loading || (dexPending && summary?.highDeviation === 0)} onRetry={query.reload} value={summary ? formatInt(summary.highDeviation) : null} />} note={dexPending && dex.total ? t("DEX prices {done}/{total}", { done: dex.done, total: dex.total }) : undefined} />
       </div>
       <Panel title={t("Feed vs DEX")}>
-        {query.loading && !query.data ? <LoadingBlock lines={4} /> : null}
+        {query.loading && !query.data ? <LoadingBlock lines={4} onRetry={query.reload} /> : null}
+        {query.error && !query.data ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {selected ? (
           <ComparePanel
             row={selected}
@@ -83,7 +127,7 @@ export default function FeedHealth() {
         ) : query.data ? <p className="px-4 py-6 text-sm text-muted">{t("No smart assets found.")}</p> : null}
       </Panel>
       <Panel title={t("Publishers")} className="mt-4">
-        {query.loading ? <LoadingBlock lines={6} /> : null}
+        {query.loading && !query.data ? <LoadingBlock lines={6} onRetry={query.reload} /> : null}
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !rows.length ? <Empty title={t("No smart assets found.")} /> : null}
         {rows.length ? (
@@ -110,9 +154,9 @@ export default function FeedHealth() {
                       <div className="text-[11px] text-muted">{t("backed by {asset}", { asset: row.backingSymbol || "—" })}</div>
                     </td>
                     <td className="px-4 py-2.5 text-end font-mono tabular-nums">{row.feedPrice == null ? "—" : row.feedPrice.toPrecision(6)}</td>
-                    <td className="px-4 py-2.5 text-end font-mono tabular-nums">{row.dexPrice == null ? "—" : row.dexPrice.toPrecision(6)}</td>
+                    <td className="px-4 py-2.5 text-end font-mono tabular-nums">{row.dexPrice == null ? (dexPending && row.tradable ? <span className="animate-pulse text-muted">…</span> : "—") : row.dexPrice.toPrecision(6)}</td>
                     <td className={`px-4 py-2.5 text-end font-mono tabular-nums ${row.deviation != null && row.deviation >= 0.05 ? "text-danger" : ""}`}>
-                      {formatDeviation(row.deviation)}
+                      {row.deviation == null && dexPending && row.tradable ? <span className="animate-pulse text-muted">…</span> : formatDeviation(row.deviation)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 text-muted text-xs">
                       {row.published ? <FormatTime time={row.published} /> : "—"}
@@ -154,17 +198,7 @@ function ComparePanel({
   onRange: (value: FeedWindow) => void
 }) {
   const { t } = useI18n()
-  const [backingId, setBackingId] = useState("")
-  useEffect(() => {
-    let cancelled = false
-    resolveAssets([row.assetId, row.backingSymbol]).then(() => {
-      if (cancelled) return
-      setBackingId(peekAsset(row.backingSymbol)?.id ?? "")
-    }).catch(() => {
-      if (!cancelled) setBackingId("")
-    })
-    return () => { cancelled = true }
-  }, [row.assetId, row.backingSymbol])
+  const backingId = row.backingId
   const preferred = rows.filter((item) => PRIORITY.includes(item.assetSymbol) || item.assetId === row.assetId)
   const choices = preferred.length ? preferred : rows.slice(0, 8)
   return (
@@ -205,16 +239,17 @@ function ComparePanel({
           onRange={onRange}
           globallySettled={row.globallySettled}
         />
-      ) : <div className="p-4"><LoadingBlock lines={3} /></div>}
+      ) : <p className="px-4 py-6 text-sm text-muted">{t("No data")}</p>}
     </div>
   )
 }
 
-function Mini({ label, value }: { label: string; value: string }) {
+function Mini({ label, value, note }: { label: string; value: ReactNode; note?: string }) {
   return (
     <div className="rounded-xl border border-line bg-card px-4 py-3">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 text-lg font-semibold tabular-nums">{value}</div>
+      {note ? <div className="text-[11px] text-muted">{note}</div> : null}
     </div>
   )
 }

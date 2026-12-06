@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
+import { useMemo } from "react"
 import { Link } from "react-router-dom"
 import { MultiSeriesChart } from "../components/MultiSeriesChart.tsx"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
@@ -11,17 +12,19 @@ import { networkHasEs } from "../lib/network.ts"
 import { fetchReferralsOverview, type ReferralRow } from "../lib/referrals.ts"
 import { linkClass } from "../lib/utils.ts"
 import { TableScroll } from "../components/ui/table-scroll.tsx"
+import { useUrlNumber, useUrlState } from "../hooks/useUrlState.ts"
 
 const TOP_OPTIONS = [25, 50, 100]
 type Board = "referrers" | "registrars" | "lifetimeReferrers"
+const BOARDS = ["referrers", "registrars", "lifetimeReferrers"] as const
 
 export default function Referrals() {
   const { t } = useI18n()
   useTitle("Referral leaderboard")
-  const [range, setRange] = useState<RangeId>("all")
-  const [topN, setTopN] = useState(50)
-  const [board, setBoard] = useState<Board>("referrers")
-  const [search, setSearch] = useState("")
+  const [range, setRange] = useUrlState<RangeId>("range", "all", RANGE_IDS)
+  const [topN, setTopN] = useUrlNumber("top", 50, TOP_OPTIONS)
+  const [board, setBoard] = useUrlState<Board>("board", "referrers", BOARDS)
+  const [search, setSearch] = useUrlState<string>("q", "")
   const query = useQuery(() => fetchReferralsOverview(topN, range), [topN, range])
   const data = query.data
   const missingIndex = !networkHasEs()
@@ -42,7 +45,10 @@ export default function Referrals() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Accounts", to: "/accounts" }, { label: "Referral leaderboard" }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Referral leaderboard")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("Referral leaderboard")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t("Lifetime members and the accounts that referred or registered the most accounts. Counts come from the current account index.")}
           </p>
@@ -128,7 +134,7 @@ export default function Referrals() {
                     onClick={() => setRange(item)}
                     className={`h-8 rounded-md border px-2.5 text-xs font-medium ${range === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}
                   >
-                    {item === "all" ? t("All") : item.toUpperCase()}
+                    {item === "all" ? t("All") : t(item.toUpperCase())}
                   </button>
                 ))}
               </div>

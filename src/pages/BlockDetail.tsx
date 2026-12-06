@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { useEffect } from "react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -97,7 +98,10 @@ export default function BlockDetail() {
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Blocks", to: "/blocks" }, { label: block ? `#${formatInt(block.num)}` : "Block" }]} />
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold text-ink">{block ? `${t("Block")} #${formatInt(block.num)}` : t("Block")}</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-2xl font-semibold text-ink">{block ? `${t("Block")} #${formatInt(block.num)}` : t("Block")}</h1>
+          <CopyLinkButton iconOnly />
+        </div>
         {block ? <StatusBadge irreversible={irreversible} confirming={!irreversible} /> : null}
       </div>
       {query.loading ? <LoadingBlock lines={8} /> : null}

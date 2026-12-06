@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { TimeAgo } from "../components/Now.tsx"
@@ -73,7 +74,10 @@ export default function Lending() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Lending" }]} />
-      <h1 className="text-2xl font-semibold">{t("Lending")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t("Lending")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t("Credit offers (1.21.x) and outstanding credit deals (1.22.x). Utilization is borrowed ÷ (available + borrowed). Deals due within 7 days are highlighted.")}
       </p>

@@ -79,11 +79,23 @@ export function exchangeAccounts(): Array<{ name: string; id: string; venue: str
   return out
 }
 
-export function knownAccountsMatching(prefix: string): Array<{ name: string; id: string }> {
+/**
+ * Curated accounts whose name, id or exchange name starts with `prefix`, so "gate" and "mexc" find the exchange wallets
+ * even when the account name does not spell the venue.
+ */
+export function knownAccountsMatching(prefix: string): Array<{ name: string; id: string; venue?: string }> {
   const q = prefix.trim().toLowerCase()
   if (!q) return []
-  return STATIC_ENTRIES.filter((entry) => entry.name.startsWith(q) || entry.id === q || entry.id.startsWith(q))
-    .map((entry) => ({ name: entry.name, id: entry.id }))
+  return STATIC_ENTRIES.filter((entry) => {
+    if (entry.name.startsWith(q) || entry.id === q || entry.id.startsWith(q)) return true
+    const venue = entry.tags.find((tag) => tag.kind === "exchange")?.detail?.toLowerCase()
+    return Boolean(venue && q.length >= 2 && venue.startsWith(q))
+  }).map((entry) => ({ name: entry.name, id: entry.id, venue: entry.tags.find((tag) => tag.kind === "exchange")?.detail }))
+}
+
+/** True when `name` (an account name or 1.2.x id) is in the curated list: exchange wallets and system accounts. */
+export function isKnownAccount(name: string): boolean {
+  return staticByKey.has(name.trim().toLowerCase())
 }
 
 const ROLE_KEY = "bitscan.role-tags"

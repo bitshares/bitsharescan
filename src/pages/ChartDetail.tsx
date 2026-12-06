@@ -1,14 +1,16 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock } from "../components/widgets.tsx"
 import { RANGES, chartById, loadChart, type LineSeries, type Point, type RangeId, type RankRow } from "../lib/charts.ts"
-import { formatDecimal, formatInt, formatTime } from "../lib/format.ts"
+import { compactNumber, formatDecimal, formatInt, formatTime } from "../lib/format.ts"
 import { useFormatTime, useTimeMode } from "../components/Now.tsx"
 import { timeZoneSuffix } from "../lib/timePref.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { fetchBtsUsd, priceHint, type BtsUsd } from "../lib/usd.ts"
 import { useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { useUrlState } from "../hooks/useUrlState.ts"
 
 const COLORS = ["#0784c3", "#00a186", "#d97706", "#7c3aed", "#e11d48", "#0f766e", "#ca8a04", "#64748b"]
 const OTHER_COLOR = "#64748b"
@@ -16,6 +18,7 @@ const OTHER_COLOR = "#64748b"
 function seriesColor(row: { id: string }, index: number) {
   return row.id === "other" ? OTHER_COLOR : COLORS[index % COLORS.length]
 }
+
 
 export default function ChartDetail() {
   const { id = "" } = useParams()
@@ -25,7 +28,7 @@ export default function ChartDetail() {
   useTimeMode()
   const isPrice = chart?.id === "bts-price"
   useTitle(isPrice ? "BitShares (BTS) Price Chart" : (chart?.title ?? "Chart"))
-  const [range, setRange] = useState<RangeId>("1y")
+  const [range, setRange] = useUrlState<RangeId>("range", "1y", RANGES)
   const [points, setPoints] = useState<Point[] | null>(null)
   const [rows, setRows] = useState<RankRow[] | null>(null)
   const [rowsTitle, setRowsTitle] = useState<string | null>(null)
@@ -33,6 +36,7 @@ export default function ChartDetail() {
   const [series, setSeries] = useState<LineSeries[] | null>(null)
   const [shown, setShown] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+  // Bucket and the monthly-unique flag come from the loaded data (they depend on the range), so they are not kept in the URL.
   const [bucket, setBucket] = useState<"day" | "month">("day")
   const [monthlyUnique, setMonthlyUnique] = useState(false)
   const [zoom, setZoom] = useState<[number, number] | null>(null)
@@ -140,7 +144,10 @@ export default function ChartDetail() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Charts", to: "/charts" }, { label: isPrice ? "BitShares (BTS) Price Chart" : chart.title }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{t(isPrice ? "BitShares (BTS) Price Chart" : chart.title)}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{t(isPrice ? "BitShares (BTS) Price Chart" : chart.title)}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">{t(chart.description)}</p>
           {monthlyUnique ? <p className="mt-1 text-sm text-muted">{t("All range shows monthly unique accounts, not a daily average.")}</p> : null}
           {isPrice ? (
@@ -155,7 +162,7 @@ export default function ChartDetail() {
         <div className="flex flex-wrap items-center gap-2">
           {ranges.map((item) => (
             <button key={item} type="button" onClick={() => setRange(item)} className={`h-8 rounded-md border px-2.5 text-xs font-medium ${range === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}>
-              {item === "all" ? t("All") : item.toUpperCase()}
+              {item === "all" ? t("All") : t(item.toUpperCase())}
             </button>
           ))}
           <button type="button" onClick={download} className="h-8 rounded-md border border-line px-2.5 text-xs font-medium text-ink">{t("Download CSV")}</button>
@@ -276,8 +283,7 @@ function rowLink(chartId: string, row: RankRow, t: (text: string) => string) {
 function formatTick(value: number, digits: number) {
   const abs = Math.abs(value)
   if (digits > 0 && abs < 1000) return formatDecimal(value, digits)
-  if (abs >= 1_000_000) return `${(value / 1_000_000).toFixed(abs >= 10_000_000 ? 0 : 1).replace(/\.0$/, "")}M`
-  if (abs >= 1000) return `${(value / 1000).toFixed(abs >= 10_000 ? 0 : 1).replace(/\.0$/, "")}k`
+  if (abs >= 1000) return compactNumber(value)
   return digits ? formatDecimal(value, digits) : formatInt(Math.round(value))
 }
 

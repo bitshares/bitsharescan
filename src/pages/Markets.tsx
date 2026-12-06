@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useState, type FormEvent } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
@@ -30,7 +31,10 @@ export default function Markets() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Markets" }]} />
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">{t("DEX markets")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold">{t("DEX markets")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 text-sm text-muted">{t("On-chain tickers. Price is the amount of the base asset for one quote asset.")}</p>
         </div>
         <form onSubmit={open} className="flex flex-wrap items-center gap-2">

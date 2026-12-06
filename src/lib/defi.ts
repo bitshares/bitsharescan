@@ -2,7 +2,7 @@ import { peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { translate } from "./i18n.tsx"
 import type { Amount } from "./directory.ts"
 import { allOpIndexes, esSearch, esTotal, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
-import { networkHasEs } from "./network.ts"
+import { currentNetwork, networkHasEs } from "./network.ts"
 import { asBig, parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
 import type { OpView } from "./ops.ts"
@@ -210,6 +210,34 @@ export type DefiStats = {
   lockedBts: number
   votingPower: number
   byLock: Array<{ type: string; count: number; amount: number; power: number }>
+}
+
+/* Home page cards: each reads only what it shows, so the quick ones do not wait for the slow ones. */
+
+export async function fetchPoolCard(): Promise<{ pools: number; tvlBts: number }> {
+  const pools = await fetchAllPools()
+  const tvls = await estimatePoolTvls(pools)
+  return { pools: pools.length, tvlBts: [...tvls.values()].reduce<number>((sum, value) => sum + (value ?? 0), 0) }
+}
+
+export async function fetchLendingCard(): Promise<{ deals: number; enabledOffers: number }> {
+  const [offers, deals] = await Promise.all([fetchAllOffers(), fetchAllDeals()])
+  return { deals: deals.length, enabledOffers: offers.filter((offer) => offer.enabled).length }
+}
+
+export async function fetchFlashCard(): Promise<{ funds: number }> {
+  return { funds: (await fetchAllFunds()).length }
+}
+
+export async function fetchLockCard(): Promise<{ lockedBts: number; votingPower: number }> {
+  const tickets = await fetchAllTickets()
+  let lockedBts = 0
+  let votingPower = 0
+  for (const ticket of tickets) {
+    if (ticket.amount?.asset_id === "1.3.0") lockedBts += toFloat(ticket.amount.amount, 5)
+    votingPower += toFloat(ticket.value, 5)
+  }
+  return { lockedBts, votingPower }
 }
 
 export async function fetchDefiStats(): Promise<DefiStats> {
@@ -723,7 +751,32 @@ type PoolExchangeHit = PoolExchangeSource & { operation_history?: PoolExchangeSo
  * Uses the fee-payer filter so each exchange is counted once, then takes the last
  * item of the result `fees` list (the pool taker fee that stays in the pool).
  */
-export async function fetchPoolFeeWindows(days = POOL_LIST_YIELD_DAYS): Promise<Map<string, PoolWindowStats> | null> {
+const FEE_SLICE_MS = 6 * 3600_000
+const FEE_SLICE_PARALLEL = 12
+const FEE_PAGE = 3000
+const FEE_CACHE_TTL_MS = 2 * 60_000
+const feeWindowCache = new Map<string, { at: number; value: Promise<Map<string, PoolWindowStats> | null> }>()
+
+export function fetchPoolFeeWindows(days = POOL_LIST_YIELD_DAYS): Promise<Map<string, PoolWindowStats> | null> {
+  const hit = feeWindowCache.get(`${currentNetwork()}:${days}`)
+  if (hit && Date.now() - hit.at < FEE_CACHE_TTL_MS) return hit.value
+  const value = loadPoolFeeWindows(days).catch((error: unknown) => {
+    feeWindowCache.delete(`${currentNetwork()}:${days}`)
+    throw error
+  })
+  feeWindowCache.set(`${currentNetwork()}:${days}`, { at: Date.now(), value })
+  return value
+}
+
+/**
+ * Pool taker fees over a rolling window, one row per pool, for list APY.
+ * Uses the fee-payer filter so each exchange is counted once, then takes the last
+ * item of the result `fees` list (the pool taker fee that stays in the pool).
+ *
+ * The window is cut into 6-hour slices that are read in parallel (12 at a time), each paged with search_after.
+ * Read one page after another, a week of exchanges took about 30 s; in slices it takes about 6 s.
+ */
+async function loadPoolFeeWindows(days: number): Promise<Map<string, PoolWindowStats> | null> {
   if (!networkHasEs()) return null
   const end = new Date()
   const start = new Date(end.getTime() - days * 86400000)
@@ -736,52 +789,67 @@ export async function fetchPoolFeeWindows(days = POOL_LIST_YIELD_DAYS): Promise<
     }
     return row
   }
-  let after: unknown[] | null = null
-  let scanned = 0
-  for (;;) {
-    const data: EsResponse<PoolExchangeHit> = await esSearch<PoolExchangeHit>(monthIndexes(start, end), {
-      size: 1000,
-      track_total_hits: false,
-      sort: [{ operation_id_num: "desc" }],
-      query: {
-        bool: {
-          filter: [
-            { term: { operation_type: 63 } },
-            { range: { "block_data.block_time": { gte: start.toISOString().slice(0, 19) } } },
-            POOL_PAYER,
-          ],
-        },
-      },
-      _source: [
-        "operation_id_num",
-        "block_data.block_time",
-        "operation_history.op_object.pool",
-        "operation_history.op_object.amount_to_sell",
-        "operation_history.operation_result_object.data_object.received",
-        "operation_history.operation_result_object.data_object.fees",
-      ],
-      ...(after ? { search_after: after } : {}),
-    })
-    const hits: EsHit<PoolExchangeHit>[] = data.hits?.hits ?? []
-    for (const hit of hits) {
-      const src = hit._source ?? {}
-      const poolId = src.operation_history?.op_object?.pool
-      if (!poolId) continue
-      const result = src.operation_history?.operation_result_object?.data_object
-      const fees = result?.fees ?? []
-      const poolFee = fees.length >= 3 ? fees[fees.length - 1] : undefined
-      const row = rowOf(poolId)
-      row.swaps += 1
-      addRaw(row.volume, src.operation_history?.op_object?.amount_to_sell)
-      for (const item of result?.received ?? []) addRaw(row.volume, item)
-      addRaw(row.fees, poolFee)
-    }
-    scanned += hits.length
-    if (hits.length < 1000) break
-    if (scanned >= 100000) break
-    after = hits[hits.length - 1]?.sort ?? null
-    if (!after) break
+  const slices: Array<{ from: number; to: number | null }> = []
+  for (let from = start.getTime(); from < end.getTime(); from += FEE_SLICE_MS) {
+    slices.push({ from, to: from + FEE_SLICE_MS < end.getTime() ? from + FEE_SLICE_MS : null })
   }
+  const stamp = (ms: number) => new Date(ms).toISOString().slice(0, 19)
+  const indexes = monthIndexes(start, end)
+  async function scan(slice: { from: number; to: number | null }) {
+    let after: unknown[] | null = null
+    for (;;) {
+      const data: EsResponse<PoolExchangeHit> = await esSearch<PoolExchangeHit>(indexes, {
+        size: FEE_PAGE,
+        track_total_hits: false,
+        sort: [{ operation_id_num: "desc" }],
+        query: {
+          bool: {
+            filter: [
+              { term: { operation_type: 63 } },
+              { range: { "block_data.block_time": slice.to == null ? { gte: stamp(slice.from) } : { gte: stamp(slice.from), lt: stamp(slice.to) } } },
+              POOL_PAYER,
+            ],
+          },
+        },
+        _source: [
+          "operation_id_num",
+          "block_data.block_time",
+          "operation_history.op_object.pool",
+          "operation_history.op_object.amount_to_sell",
+          "operation_history.operation_result_object.data_object.received",
+          "operation_history.operation_result_object.data_object.fees",
+        ],
+        ...(after ? { search_after: after } : {}),
+      })
+      const hits: EsHit<PoolExchangeHit>[] = data.hits?.hits ?? []
+      for (const hit of hits) {
+        const src = hit._source ?? {}
+        const poolId = src.operation_history?.op_object?.pool
+        if (!poolId) continue
+        const result = src.operation_history?.operation_result_object?.data_object
+        const fees = result?.fees ?? []
+        const poolFee = fees.length >= 3 ? fees[fees.length - 1] : undefined
+        const row = rowOf(poolId)
+        row.swaps += 1
+        addRaw(row.volume, src.operation_history?.op_object?.amount_to_sell)
+        for (const item of result?.received ?? []) addRaw(row.volume, item)
+        addRaw(row.fees, poolFee)
+      }
+      if (hits.length < FEE_PAGE) break
+      after = hits[hits.length - 1]?.sort ?? null
+      if (!after) break
+    }
+  }
+  let next = 0
+  await Promise.all(
+    Array.from({ length: Math.min(FEE_SLICE_PARALLEL, slices.length) }, async () => {
+      while (next < slices.length) {
+        const slice = slices[next]!
+        next += 1
+        await scan(slice)
+      }
+    }),
+  )
   return byPool
 }
 

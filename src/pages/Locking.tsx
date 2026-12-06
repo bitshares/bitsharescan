@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, DirArrow, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { fetchAllTickets, fetchRecentOps, lockInfo } from "../lib/defi.ts"
@@ -55,7 +56,10 @@ export default function Locking() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Locking" }]} />
-      <h1 className="text-2xl font-semibold">{t("Locking")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t("Locking")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t("Tickets (1.18.x) lock core BTS for voting power: 180 days is 2×, 360 days is 4×, and 720 days or forever is 8×. Vesting balances are a separate lock and show on each account.")}
       </p>

@@ -1,12 +1,14 @@
-import { Fragment } from "react"
+import { Fragment, type ReactNode } from "react"
 import { Link } from "react-router-dom"
-import { AssetLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
+import { PageTools } from "../components/PageTools.tsx"
+import { AssetLink, CardValue, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { networkNotice } from "../lib/charts.ts"
-import { compactNumber, formatInt, formatTime } from "../lib/format.ts"
+import { compactNumber, formatCount, formatInt, formatTime } from "../lib/format.ts"
+import { localeTag } from "../lib/locale.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
-import { fetchSupplyBreakdown, type SupplyBreakdown, type SupplyKey } from "../lib/supplyBreakdown.ts"
+import { fetchSupplyBreakdown, fetchSupplyHead, fetchSupplyLiquid, type SupplyBreakdown, type SupplyKey } from "../lib/supplyBreakdown.ts"
 import { linkClass } from "../lib/utils.ts"
 import { TableScroll } from "../components/ui/table-scroll.tsx"
 
@@ -72,9 +74,18 @@ export default function SupplyComposition() {
   const { t } = useI18n()
   useTitle("BTS supply composition")
   const missingIndex = !networkHasEs()
+  // Three queries so the top cards fill in as soon as their own data arrives: supply (one node call), liquid balances
+  // (one index aggregation), and the full breakdown (the slow one: call orders, tickets, pools, offers).
   const query = useQuery(() => fetchSupplyBreakdown(), [])
+  const head = useQuery(() => fetchSupplyHead(), [])
+  const liquid = useQuery(() => fetchSupplyLiquid(), [])
   const data = query.data
   const core = coreSymbol()
+  const supply = data?.supply ?? head.data?.supply
+  const reserve = data?.reserve ?? head.data?.reserve
+  const maxSupply = data?.maxSupply ?? head.data?.maxSupply
+  const liquidAmount = data ? (data.parts.find((part) => part.key === "liquid")?.amount ?? 0) : liquid.data?.liquid
+  const holders = data?.holders ?? liquid.data?.holders
 
   return (
     <div>
@@ -83,10 +94,25 @@ export default function SupplyComposition() {
       <p className="mt-1 max-w-3xl text-sm text-muted">
         {t("Where is BTS? The current supply split into liquid balances, open orders, tickets, smartcoin collateral, DeFi and the rest. Each part is read from its own source, so the remainder is shown as unclassified.")}
       </p>
+      <PageTools
+        className="mt-3"
+        csv={data ? { name: "bts-supply-composition", rows: () => [
+          ["part", "amount_bts", "share_of_supply"],
+          ...data.parts.map((part) => [part.key, Math.round(part.amount), data.supply > 0 ? (part.amount / data.supply).toFixed(6) : ""]),
+          ["supply", Math.round(data.supply), "1"],
+          ["reserve", Math.round(data.reserve), data.supply > 0 ? (data.reserve / data.supply).toFixed(6) : ""],
+        ] } : null}
+      />
+      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label={t("Current supply")} value={<CardValue loading={head.loading && !data} onRetry={head.reload} value={supply != null ? `${compactNumber(supply)} ${core}` : null} />} hint={supply != null ? whole(supply) : undefined} />
+        <Stat label={t("Reserve (max supply − supply)")} value={<CardValue loading={head.loading && !data} onRetry={head.reload} value={reserve != null ? `${compactNumber(reserve)} ${core}` : null} />} hint={maxSupply != null ? t("Max supply {n}", { n: compactNumber(maxSupply) }) : undefined} />
+        <Stat label={t("Indexed liquid balances")} value={<CardValue loading={liquid.loading && !data} onRetry={liquid.reload} value={liquidAmount != null ? `${compactNumber(liquidAmount)} ${core}` : null} />} hint={liquidAmount != null && supply != null && holders != null ? `${pct(liquidAmount, supply)} · ${t("{n} holders", { n: formatCount(holders) })}` : undefined} />
+        <Stat label={t("Unclassified")} value={<CardValue loading={query.loading && !data} onRetry={query.reload} value={data ? `${compactNumber(data.unclassified)} ${core}` : null} />} hint={data ? pct(data.unclassified, data.supply) : undefined} />
+      </div>
       {missingIndex ? <div className="mt-4"><ErrorBox message={t(networkNotice)} /></div> : null}
       {query.error && !missingIndex ? <div className="mt-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-      {query.loading && !data ? <div className="mt-4"><LoadingBlock lines={10} /></div> : null}
-      {data ? <Body data={data} core={core} /> : null}
+      {query.loading && !data ? <div className="mt-4"><LoadingBlock lines={10} onRetry={query.reload} /></div> : null}
+      {data ? <Body data={data} /> : null}
       <p className="mt-4 text-sm text-muted">
         <Link to="/asset/BTS?tab=holders" className={linkClass}>{t("BTS holder concentration")}</Link>
         {" · "}
@@ -102,10 +128,10 @@ export default function SupplyComposition() {
   )
 }
 
-const pct = (value: number, total: number) => (total > 0 ? `${((value / total) * 100).toLocaleString("en-US", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}%` : "—")
-const whole = (value: number) => Math.round(value).toLocaleString("en-US")
+const pct = (value: number, total: number) => (total > 0 ? `${((value / total) * 100).toLocaleString(localeTag(), { maximumFractionDigits: 2, minimumFractionDigits: 2 })}%` : "—")
+const whole = (value: number) => Math.round(value).toLocaleString(localeTag())
 
-function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
+function Body({ data }: { data: SupplyBreakdown }) {
   const { t } = useI18n()
   const byKey = new Map(data.parts.map((part) => [part.key, part]))
   const groups = GROUPS.map((group) => ({ ...group, parts: group.keys.map((key) => byKey.get(key)!).filter(Boolean) })).map((group) => ({
@@ -119,13 +145,6 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
 
   return (
     <>
-      <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label={t("Current supply")} value={`${compactNumber(data.supply)} ${core}`} hint={whole(data.supply)} />
-        <Stat label={t("Reserve (max supply − supply)")} value={`${compactNumber(data.reserve)} ${core}`} hint={t("Max supply {n}", { n: compactNumber(data.maxSupply) })} />
-        <Stat label={t("Indexed liquid balances")} value={`${compactNumber(byKey.get("liquid")?.amount ?? 0)} ${core}`} hint={`${pct(byKey.get("liquid")?.amount ?? 0, data.supply)} · ${t("{n} holders", { n: formatInt(data.holders) })}`} />
-        <Stat label={t("Unclassified")} value={`${compactNumber(data.unclassified)} ${core}`} hint={pct(data.unclassified, data.supply)} />
-      </div>
-
       <Panel className="mt-4" title={t("Where the current supply sits")}>
         <div className="px-4 pt-4">
           <div className="flex h-5 w-full overflow-hidden rounded-md bg-canvas" role="img" aria-label={t("Where the current supply sits")}>
@@ -315,7 +334,7 @@ function Note({ kind }: { kind: "snapshot" | "lowerBound" | "residual" }) {
   return <span className="ms-2 rounded-full bg-chip px-1.5 py-0.5 text-[10px] font-medium text-link">{label}</span>
 }
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="rounded-xl border border-line bg-card px-4 py-3">
       <div className="text-[11px] uppercase tracking-wide text-muted">{label}</div>

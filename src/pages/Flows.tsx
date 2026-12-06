@@ -3,9 +3,11 @@ import { Link } from "react-router-dom"
 import { FormatTime } from "../components/Now.tsx"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel, TxLink } from "../components/widgets.tsx"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
+import { useUrlState } from "../hooks/useUrlState.ts"
+import { PageTools } from "../components/PageTools.tsx"
 import { networkNotice } from "../lib/charts.ts"
 import { dailyFlows, fetchFlowSource, FLOW_WINDOWS, largestTransfers, summarizeFlows, type DailyFlow, type FlowRow, type FlowWindow } from "../lib/flows.ts"
-import { compactNumber, formatInt, formatTime } from "../lib/format.ts"
+import { compactNumber, formatCount, formatInt, formatTime } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
@@ -14,12 +16,15 @@ import { TableScroll } from "../components/ui/table-scroll.tsx"
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${compactNumber(Math.abs(value))}`
 const netClass = (value: number) => (value > 0 ? "text-success" : value < 0 ? "text-danger" : "text-muted")
 
+const VIEWS = ["venue", "account"] as const
+
 export default function Flows() {
   const { t } = useI18n()
   useTitle("Exchange flows")
-  const [win, setWin] = useState<FlowWindow>("30d")
-  const [view, setView] = useState<"venue" | "account">("venue")
-  const [scope, setScope] = useState("")
+  // Window, table view and chart scope live in the URL: #/flows?range=7d&view=account&scope=Gate
+  const [win, setWin] = useUrlState<FlowWindow>("range", "30d", FLOW_WINDOWS)
+  const [view, setView] = useUrlState<"venue" | "account">("view", "venue", VIEWS)
+  const [scope, setScope] = useUrlState<string>("scope", "")
   const missingIndex = !networkHasEs()
   const query = useQuery(() => fetchFlowSource(), [])
   const source = query.data
@@ -40,7 +45,11 @@ export default function Flows() {
             {t("BTS sent to and from labelled exchange wallets and the largest unlabelled holders: inflow, outflow and net over 24 hours, 7 days and 30 days, plus a daily net chart.")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <PageTools csv={summary ? { name: `exchange-flows-${win}-${view}`, rows: () => [
+            [view === "venue" ? "exchange" : "account", "inflow", "outflow", "net", "transfers_in", "transfers_out"],
+            ...rows.map((row) => [row.label || row.key, row.inflow, row.outflow, row.net, row.inCount, row.outCount]),
+          ] } : null} />
           {FLOW_WINDOWS.map((item) => (
             <button
               key={item}
@@ -48,14 +57,14 @@ export default function Flows() {
               onClick={() => setWin(item)}
               className={`h-8 rounded-md border px-2.5 text-xs font-medium ${win === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}
             >
-              {item.toUpperCase()}
+              {t(item.toUpperCase())}
             </button>
           ))}
         </div>
       </div>
       {missingIndex ? <div className="mt-4"><ErrorBox message={t(networkNotice)} /></div> : null}
       {query.error && !missingIndex ? <div className="mt-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-      {query.loading && !source ? <div className="mt-4"><LoadingBlock lines={8} /></div> : null}
+      {query.loading && !source ? <div className="mt-4"><LoadingBlock lines={8} onRetry={query.reload} /></div> : null}
       {source && summary ? (
         <>
           <p className="mt-3 text-sm text-muted">
@@ -63,13 +72,13 @@ export default function Flows() {
             {t("Newest transfer: {time}.", { time: formatTime(new Date(source.newest).toISOString()) })}
           </p>
           <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Stat label={t("Exchange inflow")} value={`${compactNumber(summary.exchanges.inflow)} ${core}`} hint={t("{n} transfers", { n: formatInt(summary.exchanges.inCount) })} />
-            <Stat label={t("Exchange outflow")} value={`${compactNumber(summary.exchanges.outflow)} ${core}`} hint={t("{n} transfers", { n: formatInt(summary.exchanges.outCount) })} />
+            <Stat label={t("Exchange inflow")} value={`${compactNumber(summary.exchanges.inflow)} ${core}`} hint={t("{n} transfers", { n: formatCount(summary.exchanges.inCount) })} />
+            <Stat label={t("Exchange outflow")} value={`${compactNumber(summary.exchanges.outflow)} ${core}`} hint={t("{n} transfers", { n: formatCount(summary.exchanges.outCount) })} />
             <Stat label={t("Exchange net flow")} value={`${signed(summary.exchanges.net)} ${core}`} valueClass={netClass(summary.exchanges.net)} hint={summary.exchanges.net >= 0 ? t("More BTS moved onto exchanges") : t("More BTS moved off exchanges")} />
             <Stat
               label={t("Exchange share of BTS moved")}
               value={summary.all.amount > 0 ? `${((summary.all.exchangeAmount / summary.all.amount) * 100).toFixed(1)}%` : "—"}
-              hint={t("{a} of {b} BTS in {n} transfers", { a: compactNumber(summary.all.exchangeAmount), b: compactNumber(summary.all.amount), n: formatInt(summary.all.count) })}
+              hint={t("{a} of {b} BTS in {n} transfers", { a: compactNumber(summary.all.exchangeAmount), b: compactNumber(summary.all.amount), n: formatCount(summary.all.count) })}
             />
           </div>
 
@@ -231,7 +240,7 @@ function FlowTable({ rows, view, balances }: { rows: FlowRow[]; view: "venue" | 
               <td className="px-4 py-2.5 text-end font-mono tabular-nums whitespace-nowrap">{row.inflow > 0 ? compactNumber(row.inflow) : "—"}</td>
               <td className="px-4 py-2.5 text-end font-mono tabular-nums whitespace-nowrap">{row.outflow > 0 ? compactNumber(row.outflow) : "—"}</td>
               <td className={`px-4 py-2.5 text-end font-mono tabular-nums whitespace-nowrap font-medium ${netClass(row.net)}`}>{row.inflow || row.outflow ? signed(row.net) : "—"}</td>
-              <td className="px-4 py-2.5 text-end font-mono tabular-nums whitespace-nowrap text-muted">{formatInt(row.inCount)} / {formatInt(row.outCount)}</td>
+              <td className="px-4 py-2.5 text-end font-mono tabular-nums whitespace-nowrap text-muted">{formatCount(row.inCount)} / {formatCount(row.outCount)}</td>
             </tr>
           ))}
         </tbody>

@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
 import { fetchWorkers, type WorkerRow } from "../lib/chain.ts"
@@ -38,7 +39,10 @@ export default function Workers() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Workers" }]} />
-      <h1 className="text-2xl font-semibold">{t("Workers")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t("Workers")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">{t("Active workers are the vote-ranked proposals currently being paid. Proposed means not started yet, or active but below the pay threshold.")}</p>
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Card label={t("Daily budget")} value={query.data ? money(query.data.dailyBudget, btsUsd, core) : "—"} hint={query.data ? t("This interval {amount}", { amount: `${formatRaw(query.data.intervalBudget, 5)} ${core}` }) : ""} />

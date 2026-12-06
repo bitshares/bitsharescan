@@ -688,6 +688,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <FooterLink to="/confidential">{t("Confidential transfers")}</FooterLink>
               <FooterLink to="/charts">{t("Charts")}</FooterLink>
               <FooterLink to="/watchlist">{t("Watchlist")}</FooterLink>
+              <FooterLink to="/export">{t("Data export")}</FooterLink>
               <FooterLink to="/assets">{t("Assets")}</FooterLink>
               <FooterLink to="/markets">{t("Markets")}</FooterLink>
               <FooterLink to="/market/BTS">{t("BTS markets")}</FooterLink>

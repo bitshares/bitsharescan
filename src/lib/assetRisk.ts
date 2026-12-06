@@ -157,18 +157,29 @@ async function loadBitassets(): Promise<PreparedAsset[]> {
   return assets
 }
 
+/** Bitasset data objects 2.4.N, read in waves of parallel batches (a round trip each) until a whole wave is empty. */
+const WAVE_BATCHES = 6
+
 async function listBitassetObjects(): Promise<BitAsset[]> {
   const found: BitAsset[] = []
-  for (let start = 0; start < BITASSET_ID_CAP; start += OBJECT_BATCH) {
-    const ids = Array.from({ length: OBJECT_BATCH }, (_, index) => `2.4.${start + index}`)
-    const rows = await db<Array<BitAsset | null>>("get_objects", [ids]).catch(() => null)
-    if (!rows) {
-      if (start === 0) return []
-      break
+  const batchSpan = OBJECT_BATCH
+  for (let start = 0; start < BITASSET_ID_CAP; start += batchSpan * WAVE_BATCHES) {
+    const starts = Array.from({ length: WAVE_BATCHES }, (_, index) => start + index * batchSpan).filter((from) => from < BITASSET_ID_CAP)
+    const waves = await Promise.all(
+      starts.map((from) => {
+        const ids = Array.from({ length: OBJECT_BATCH }, (_, index) => `2.4.${from + index}`)
+        return db<Array<BitAsset | null>>("get_objects", [ids]).catch(() => null)
+      }),
+    )
+    if (start === 0 && !waves[0]) return []
+    let any = false
+    for (const rows of waves) {
+      if (!rows) continue
+      const present = rows.filter((row): row is BitAsset => !!row && typeof row === "object")
+      if (present.length) any = true
+      found.push(...present)
     }
-    const present = rows.filter((row): row is BitAsset => !!row && typeof row === "object")
-    if (!present.length) break
-    found.push(...present)
+    if (!any) break
   }
   return found
 }

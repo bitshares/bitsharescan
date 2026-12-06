@@ -1,3 +1,4 @@
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useMemo } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { FormatTime } from "../components/Now.tsx"
@@ -79,7 +80,10 @@ export default function Smartcoins() {
   return (
     <div>
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Assets", to: "/assets" }, { label: "Smartcoins & prediction markets" }]} />
-      <h1 className="text-2xl font-semibold">{t("Smartcoins & prediction markets")}</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-2xl font-semibold">{t("Smartcoins & prediction markets")}</h1>
+        <CopyLinkButton iconOnly />
+      </div>
       <p className="mb-4 mt-1 max-w-3xl text-sm text-muted">
         {t("Every market-pegged asset and prediction market in one view, read from a single index query: backing asset, current feed price, collateral ratios, settlement status and funds.")}
       </p>

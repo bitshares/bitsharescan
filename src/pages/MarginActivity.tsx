@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link } from "react-router-dom"
 import { MultiSeriesChart } from "../components/MultiSeriesChart.tsx"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, Panel } from "../components/widgets.tsx"
@@ -11,12 +11,13 @@ import { fetchMarginActivity } from "../lib/marginActivity.ts"
 import { networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { TableScroll } from "../components/ui/table-scroll.tsx"
+import { useUrlState } from "../hooks/useUrlState.ts"
 
 export default function MarginActivity() {
   const { t } = useI18n()
   useTitle("Margin activity")
-  const [range, setRange] = useState<RangeId>("1y")
-  const [assetId, setAssetId] = useState("")
+  const [range, setRange] = useUrlState<RangeId>("range", "1y", RANGE_IDS)
+  const [assetId, setAssetId] = useUrlState<string>("asset", "")
   const query = useQuery(() => fetchMarginActivity(range, assetId || undefined), [range, assetId])
   const data = query.data
   const missingIndex = !networkHasEs()
@@ -29,7 +30,10 @@ export default function MarginActivity() {
       <Crumbs items={[{ label: "Home", to: "/" }, { label: "Open interest", to: "/open-interest" }, { label: "Margin activity" }]} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Margin activity")}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-2xl font-semibold tracking-tight">{t("Margin activity")}</h1>
+            <CopyLinkButton iconOnly />
+          </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">
             {t("Daily borrow and repay activity from call order updates. A positive debt change is a borrow; a negative change is a repay. Updates that only change collateral are counted separately.")}
           </p>
@@ -42,7 +46,7 @@ export default function MarginActivity() {
               onClick={() => setRange(item)}
               className={`h-8 rounded-md border px-2.5 text-xs font-medium ${range === item ? "border-link bg-tint text-link" : "border-line text-ink"}`}
             >
-              {item === "all" ? t("All") : item.toUpperCase()}
+              {item === "all" ? t("All") : t(item.toUpperCase())}
             </button>
           ))}
           <label className="flex items-center gap-2 text-sm">

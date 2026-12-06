@@ -1,4 +1,4 @@
-import { fetchAllPools, fetchPoolVolumes } from "./defi.ts"
+import { fetchPoolVolumes } from "./defi.ts"
 import { priceOfAssetInBts } from "./chain.ts"
 import { peekAsset, resolveAssets } from "./directory.ts"
 import { toFloat } from "./format.ts"
@@ -55,10 +55,10 @@ async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null
 
 async function load(): Promise<DexUsdVolume> {
   const core = coreSymbol()
-  const [top, poolVolumes, pools, quote] = await Promise.all([
+  // The pool list is not needed: the volume buckets already name every asset that traded, so nothing waits on the slow pool scan.
+  const [top, poolVolumes, quote] = await Promise.all([
     db<TopMarket[]>("get_top_markets", [100]).catch(() => [] as TopMarket[]),
     withTimeout(fetchPoolVolumes().catch(() => null), 12_000),
-    withTimeout(fetchAllPools().catch(() => []), 12_000).then((rows) => rows ?? []),
     fetchBtsUsd().catch(() => ({ price: null as number | null, source: "", anchor: null })),
   ])
   const btsUsd = quote.price != null && quote.price > 0 ? quote.price : null
@@ -69,16 +69,9 @@ async function load(): Promise<DexUsdVolume> {
     symbols.add(row.base)
     symbols.add(row.quote)
   }
-  for (const pool of pools) {
-    const a = peekAsset(pool.asset_a)?.symbol
-    const b = peekAsset(pool.asset_b)?.symbol
-    if (a) symbols.add(a)
-    if (b) symbols.add(b)
-  }
-  await resolveAssets([
-    ...[...symbols].filter(Boolean),
-    ...pools.flatMap((pool) => [pool.asset_a, pool.asset_b]),
-  ])
+  const poolAssetIds = new Set<string>()
+  for (const [, activity] of poolVolumes?.byPool ?? []) for (const assetId of activity.raw.keys()) poolAssetIds.add(assetId)
+  await resolveAssets([...[...symbols].filter(Boolean), ...poolAssetIds])
 
   const pxCache = new Map<string, number | null>([[core, 1]])
   async function btsPer(symbol: string): Promise<number | null> {
@@ -91,19 +84,24 @@ async function load(): Promise<DexUsdVolume> {
     return value
   }
 
-  // Prefetch prices for symbols that appear opposite BTS, then the rest (capped).
-  const prefer = new Set<string>()
-  const other = new Set<string>()
+  // Every price is requested at once; the node answers in parallel, so this costs one round trip rather than several.
+  const wanted = new Set<string>()
   for (const row of top ?? []) {
-    if (row.base === core) prefer.add(row.quote)
-    else if (row.quote === core) prefer.add(row.base)
+    if (row.base === core) wanted.add(row.quote)
+    else if (row.quote === core) wanted.add(row.base)
     else {
-      other.add(row.base)
-      other.add(row.quote)
+      wanted.add(row.base)
+      wanted.add(row.quote)
     }
   }
-  await Promise.all([...prefer].map((symbol) => btsPer(symbol)))
-  await Promise.all([...[...other].slice(0, 40)].map((symbol) => btsPer(symbol)))
+  for (const assetId of poolAssetIds) {
+    const symbol = peekAsset(assetId)?.symbol ?? (assetId === "1.3.0" ? core : "")
+    if (symbol) wanted.add(symbol)
+  }
+  const queue = [...wanted].slice(0, 120)
+  await Promise.all(Array.from({ length: 40 }, async () => {
+    for (let symbol = queue.shift(); symbol !== undefined; symbol = queue.shift()) await btsPer(symbol)
+  }))
 
   let bookBts = 0
   for (const row of top ?? []) {
