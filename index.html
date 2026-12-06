@@ -41,11 +41,148 @@
           if (fonts[lang]) {
             var fontLink = document.createElement("link")
             fontLink.id = "bitscan-script-fonts"
+            /* media=print + swap keeps a slow or blocked font host from holding up first paint and the app script. */
             fontLink.rel = "stylesheet"
+            fontLink.media = "print"
+            fontLink.onload = function () { fontLink.media = "all" }
             fontLink.href = "https://fonts.googleapis.com/css2?" + fonts[lang] + "&display=swap"
             document.head.appendChild(fontLink)
           }
         } catch (e) {}
+      })()
+    </script>
+    <style>
+      /* Shown from first paint until the app mounts, so the page is never blank. React replaces it. */
+      html.dark { background: #0b1117; }
+      #boot { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; box-sizing: border-box; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif; color: #334155; text-align: center; }
+      html.dark #boot { color: #cbd5e1; }
+      #boot .boot-name { font-size: 20px; font-weight: 600; letter-spacing: .2px; }
+      #boot .boot-spin { width: 26px; height: 26px; border-radius: 50%; border: 3px solid rgba(7,132,195,.25); border-top-color: #0784c3; animation: boot-spin .9s linear infinite; }
+      #boot .boot-body { max-width: 420px; margin: 0; }
+      #boot button { font: inherit; font-weight: 500; color: #fff; background: #0784c3; border: 0; border-radius: 6px; padding: 8px 18px; cursor: pointer; }
+      #boot details { max-width: 520px; font-size: 12px; opacity: .75; text-align: left; }
+      #boot pre { white-space: pre-wrap; word-break: break-word; margin: 6px 0 0; }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @media (prefers-reduced-motion: reduce) { #boot .boot-spin { animation-duration: 3s; } }
+    </style>
+    <script>
+      /* Boot watchdog. Runs before any bundle. If the app script or a chunk fails to load, throws before it draws, or
+         never finishes, show a message with a reload button (and retry once automatically) instead of a white page.
+         After the app is up it only reacts to stale-chunk errors and to React having left the page empty.
+         recovery.ts holds the same logic for the in-app error boundary. */
+      (function () {
+        var W = window, D = document
+        var mounted = false, shown = false
+        var KEY = "bitscan.boot-reload"
+        var T = {
+          en: ["This page could not be displayed", "Something went wrong while loading BitSharesScan. This is usually a stale cached copy or a dropped connection. Reloading normally fixes it.", "Reload", "Technical details", "Still loading… this is taking longer than usual."],
+          zh: ["页面无法显示", "加载 BitSharesScan 时出了问题，通常是缓存了旧版本或网络中断。重新加载一般就能恢复。", "重新加载", "技术细节", "仍在加载…比平时慢。"],
+          "zh-TW": ["頁面無法顯示", "載入 BitSharesScan 時發生問題，通常是快取了舊版本或網路中斷。重新載入一般就能恢復。", "重新載入", "技術細節", "仍在載入…比平常慢。"],
+          ja: ["ページを表示できませんでした", "BitSharesScan の読み込み中に問題が発生しました。古いキャッシュや接続の中断が原因のことが多く、再読み込みで直ります。", "再読み込み", "技術的な詳細", "読み込み中です…通常より時間がかかっています。"],
+          ko: ["페이지를 표시할 수 없습니다", "BitSharesScan을 불러오는 중 문제가 발생했습니다. 오래된 캐시나 연결 끊김이 원인인 경우가 많으며 새로고침하면 해결됩니다.", "새로고침", "기술 정보", "아직 불러오는 중입니다…평소보다 오래 걸리고 있습니다."],
+          ru: ["Не удалось показать страницу", "При загрузке BitSharesScan произошла ошибка. Обычно это устаревший кеш или обрыв соединения; перезагрузка помогает.", "Перезагрузить", "Технические подробности", "Всё ещё загружается… это занимает больше времени, чем обычно."]
+        }
+        function strings() {
+          var l = (D.documentElement.lang || "en").toLowerCase()
+          if (l.indexOf("zh-tw") === 0 || l.indexOf("zh-hk") === 0 || l.indexOf("zh-hant") === 0) return T["zh-TW"]
+          return T[l.split("-")[0]] || T.en
+        }
+        function chunkError(text) {
+          return /dynamically imported module|Importing a module script failed|Loading chunk|Loading CSS chunk|Unable to preload CSS/i.test(String(text || ""))
+        }
+        function hardReload() {
+          var go = function () {
+            try {
+              var u = new URL(W.location.href)
+              u.searchParams.set("r", Date.now().toString(36))
+              W.location.replace(u.toString())
+            } catch (e) { W.location.reload() }
+          }
+          var done = false
+          var once = function () { if (!done) { done = true; go() } }
+          setTimeout(once, 2500)
+          try {
+            var jobs = []
+            if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+              jobs.push(navigator.serviceWorker.getRegistrations().then(function (r) { return Promise.all(r.map(function (x) { return x.unregister() })) }))
+            }
+            if (W.caches && caches.keys) {
+              jobs.push(caches.keys().then(function (k) { return Promise.all(k.filter(function (n) { return n.indexOf("bitscan-") === 0 }).map(function (n) { return caches.delete(n) })) }))
+            }
+            Promise.all(jobs).then(once, once)
+          } catch (e) { once() }
+        }
+        /* One automatic reload per minute per tab. Without sessionStorage there is no loop guard, so none happens. */
+        function autoReload() {
+          try {
+            var last = Number(sessionStorage.getItem(KEY)) || 0
+            if (Date.now() - last < 60000) return false
+            sessionStorage.setItem(KEY, String(Date.now()))
+          } catch (e) { return false }
+          hardReload()
+          return true
+        }
+        function show(detail, soft) {
+          var root = D.getElementById("root")
+          if (!root || shown && !soft) return
+          if (mounted && root.childElementCount > 0) return
+          var s = strings()
+          shown = shown || !soft
+          while (root.firstChild) root.removeChild(root.firstChild)
+          var box = D.createElement("div"); box.id = "boot"; box.setAttribute("role", soft ? "status" : "alert"); if (!soft) box.setAttribute("data-bitscan-fallback", "1")
+          var name = D.createElement("div"); name.className = "boot-name"; name.textContent = "BitSharesScan"
+          box.appendChild(name)
+          if (soft) {
+            var spin = D.createElement("div"); spin.className = "boot-spin"; box.appendChild(spin)
+          }
+          var title = D.createElement("div"); title.className = "boot-name"; title.style.fontSize = "16px"
+          title.textContent = soft ? s[4] : s[0]
+          box.appendChild(title)
+          if (!soft) { var body = D.createElement("p"); body.className = "boot-body"; body.textContent = s[1]; box.appendChild(body) }
+          var btn = D.createElement("button"); btn.type = "button"; btn.textContent = s[2]
+          btn.onclick = function () { btn.disabled = true; hardReload() }
+          box.appendChild(btn)
+          if (detail && !soft) {
+            var det = D.createElement("details"); var sum = D.createElement("summary"); sum.textContent = s[3]
+            var pre = D.createElement("pre"); pre.textContent = String(detail).slice(0, 600)
+            det.appendChild(sum); det.appendChild(pre); box.appendChild(det)
+          }
+          root.appendChild(box)
+        }
+        function fatal(detail) {
+          if (autoReload()) return
+          show(detail, false)
+        }
+        function ours(file) { return !!file && String(file).indexOf("/assets/") >= 0 }
+        W.__bitscanBoot = {
+          mounted: function () { mounted = true; if (watchdog) clearTimeout(watchdog) }
+        }
+        /* Resource errors do not bubble, so listen in the capture phase for our own script/stylesheet files. */
+        W.addEventListener("error", function (e) {
+          var t = e.target
+          if (t && t !== W && t.tagName) {
+            var src = t.src || t.href || ""
+            if ((t.tagName === "SCRIPT" || t.tagName === "LINK") && src.indexOf("/assets/") >= 0) fatal("Failed to load " + src)
+            return
+          }
+          var msg = e.message || (e.error && e.error.message) || ""
+          if (!mounted) { if (ours(e.filename)) fatal(msg + (e.filename ? " (" + e.filename + ")" : "")); return }
+          if (chunkError(msg)) { if (autoReload()) return }
+          /* React unmounts the whole tree on an uncaught render error; make sure that never stays a white page. */
+          setTimeout(function () {
+            var root = D.getElementById("root")
+            if (root && root.childElementCount === 0) show(msg, false)
+          }, 400)
+        }, true)
+        W.addEventListener("unhandledrejection", function (e) {
+          var r = e.reason, msg = (r && r.message) || String(r || "")
+          if (chunkError(msg)) { if (mounted) autoReload(); else fatal(msg) }
+        })
+        /* Never-finishes case (a blocked or hung request): say so after 8 s, then offer the reload after 20 s. */
+        var soft = setTimeout(function () { if (!mounted) show("", true) }, 8000)
+        var watchdog = setTimeout(function () { if (!mounted) show("Timed out waiting for the app to start.", false) }, 20000)
+        var m0 = W.__bitscanBoot.mounted
+        W.__bitscanBoot.mounted = function () { clearTimeout(soft); m0() }
       })()
     </script>
     <link rel="icon" type="image/svg+xml" href="./favicon-light.svg" media="(prefers-color-scheme: light)" />
@@ -109,14 +246,27 @@
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Web font loaded without blocking: a plain stylesheet link here holds back first paint AND the module script
+         until fonts.googleapis.com answers, which is a white page when that host is slow or unreachable. -->
     <link
       href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    </noscript>
     <title>BitShares (BTS) Blockchain Explorer</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="boot" role="status" aria-live="polite">
+        <div class="boot-name">BitSharesScan</div>
+        <div class="boot-spin"></div>
+        <noscript><p class="boot-body">BitSharesScan needs JavaScript to run.</p></noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

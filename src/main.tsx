@@ -1,3 +1,5 @@
+// Must stay first: swaps in an in-memory store when the browser blocks web storage (see the file).
+import './lib/storageShim.ts'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -6,13 +8,24 @@ import { loadNetworkState, persistNetworkState } from './lib/network.ts'
 import './lib/theme.ts'
 import { getLanguage } from './lib/locale.ts'
 import { loadLocale } from './lib/i18n.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary.tsx'
+import { BootDone } from './components/BootDone.tsx'
+
+/** The translated first paint is nice to have, but never worth a blank page: give the locale chunk 1.5 s, then render anyway (the provider swaps strings in when it lands). */
+const LOCALE_WAIT_MS = 1500
 
 persistNetworkState(loadNetworkState())
 
-void loadLocale(getLanguage()).catch(() => undefined).then(() => {
+void Promise.race([
+  loadLocale(getLanguage()).catch(() => undefined),
+  new Promise((resolve) => window.setTimeout(resolve, LOCALE_WAIT_MS)),
+]).then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <ErrorBoundary scope="app">
+        <BootDone />
+        <App />
+      </ErrorBoundary>
     </StrictMode>,
   )
 })
