@@ -5,6 +5,7 @@ import { formatDecimal, formatInt } from "../lib/format.ts"
 import { coreSymbol } from "../lib/network.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -52,7 +53,7 @@ export function AccountRelations({
       {list.error ? <div className="p-4"><ErrorBox message={list.error} onRetry={list.reload} /></div> : null}
       {list.data && !list.data.rows.length ? <Empty title="No accounts" body="Nothing matched this view yet." /> : null}
       {list.data?.rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -67,7 +68,7 @@ export function AccountRelations({
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
       <Pager
         page={page}

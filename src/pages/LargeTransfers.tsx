@@ -10,6 +10,7 @@ import { peekAsset } from "../lib/directory.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 25
 const MIN_OPTIONS = [0, 1_000, 10_000, 50_000, 100_000]
@@ -98,7 +99,7 @@ export default function LargeTransfers() {
         {query.loading && !query.data ? <LoadingBlock /> : null}
         {query.data && !pageRows.length ? <p className="px-4 py-8 text-center text-sm text-muted">{t("No large transfers in this view.")}</p> : null}
         {pageRows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[960px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -125,7 +126,7 @@ export default function LargeTransfers() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <Pager
           page={page}

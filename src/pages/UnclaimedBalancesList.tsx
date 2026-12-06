@@ -6,6 +6,7 @@ import { formatInt, formatRaw } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { currentNetwork } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 /** Row: [id without "1.15.", owner address, raw amount, flags (1 vesting, 2 partly claimed), last claim time when flag 2]. */
 type RankingRow = [number, string, number, number, string?]
@@ -70,7 +71,7 @@ export default function UnclaimedBalancesList() {
                 <span>{t("block {n}", { n: formatInt(data.headBlock) })}</span>
                 <span>{t("{n} objects", { n: formatInt(total) })}</span>
               </p>
-              <div className="overflow-x-auto" data-unclaimed-ranking="">
+              <TableScroll data-unclaimed-ranking="">
                 <table className="w-full min-w-[820px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -106,7 +107,7 @@ export default function UnclaimedBalancesList() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
               <Pager
                 page={page}
                 hasPrev={page > 1}

@@ -11,6 +11,7 @@ import {
 } from "../lib/customAuthority.ts"
 import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function CustomAuthorities() {
   const { t } = useI18n()
@@ -35,7 +36,7 @@ export default function CustomAuthorities() {
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !rows.length ? <Empty title={t("No custom authorities on chain.")} body={t("Objects appear after custom_authority_create (op 54).")} /> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[960px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -73,7 +74,7 @@ export default function CustomAuthorities() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
     </div>

@@ -8,6 +8,7 @@ import { fetchBitassetIndex, type BitassetRow } from "../lib/bitassetIndex.ts"
 import { compactNumber, formatDuration, formatInt, formatSignificant, formatTrimmed, timeAgo } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 100
 
@@ -108,6 +109,7 @@ export default function Smartcoins() {
                 value={search}
                 onChange={(event) => update({ q: event.target.value || null })}
                 placeholder={t("Filter by symbol or backing asset")}
+                aria-label={t("Filter by symbol or backing asset")}
                 className="h-8 w-56 rounded-lg border border-line bg-card px-2 text-xs text-ink"
               />
               <select
@@ -138,9 +140,9 @@ export default function Smartcoins() {
             {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
             {data && !shown.length ? <Empty title={t("Nothing matches this filter.")} /> : null}
             {pageRows.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 {view === "prediction" ? <PredictionTable rows={pageRows} /> : <CoinTable rows={pageRows} />}
-              </div>
+              </TableScroll>
             ) : null}
             {data && shown.length ? (
               <Pager

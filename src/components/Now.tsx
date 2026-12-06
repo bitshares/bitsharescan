@@ -229,7 +229,7 @@ function FormatCopy({ value }: { value: string }) {
     <HoverLabel text={tip} immediate>
       <button
         type="button"
-        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-link"
+        className="bx-tap inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-muted hover:bg-canvas hover:text-link"
         aria-label={tip}
         onClick={(event) => {
           event.preventDefault()

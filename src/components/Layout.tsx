@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog"
-import { ChevronDown, Globe, Menu, Settings, Star, X } from "lucide-react"
+import { ChevronDown, Clock, Globe, Menu, Settings, Star, X } from "lucide-react"
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import { loadConfig, saveConfig, type AppConfig } from "../lib/config.ts"
@@ -21,8 +21,13 @@ import { SearchBar } from "./SearchBar.tsx"
 import { Button } from "./ui/button.tsx"
 import { DialogContent } from "./ui/dialog.tsx"
 
-const NAV: Array<{ label: string; to?: string; children?: { label: string; to: string }[] }> = [
-  { label: "Home", to: "/" },
+type NavChild = { label: string; to: string }
+type NavItem = { label: string; to?: string; mobileOnly?: boolean; children?: NavChild[] }
+
+// Groups follow how people use the explorer: browse the chain, look at ranked data, then drill into assets, markets,
+// DeFi, governance and the small tools. Newer pages (rankings, flows, supply, open orders) sit in "Data" up front.
+const NAV: NavItem[] = [
+  { label: "Home", to: "/", mobileOnly: true },
   {
     label: "Blockchain",
     children: [
@@ -30,19 +35,20 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Transactions", to: "/txs" },
       { label: "Pending transactions", to: "/pending" },
       { label: "Accounts", to: "/accounts" },
-      { label: "Referral leaderboard", to: "/referrals" },
+      { label: "Charts", to: "/charts" },
+      { label: "Watchlist", to: "/watchlist" },
+    ],
+  },
+  {
+    label: "Data",
+    children: [
       { label: "Rankings", to: "/rankings" },
-      { label: "24h Large Transfers", to: "/large-transfers" },
       { label: "Exchange flows", to: "/flows" },
       { label: "BTS supply composition", to: "/supply" },
-      { label: "Confidential transfers", to: "/confidential" },
-      { label: "Charts", to: "/charts" },
-      { label: "Public key lookup", to: "/key" },
-      { label: "Fee & signature tools", to: "/tx-tools" },
-      { label: "Custom authorities", to: "/custom-authorities" },
-      { label: "On-chain storage", to: "/storage" },
-      { label: "Node tracker", to: "/nodetracker" },
-      { label: "Watchlist", to: "/watchlist" },
+      { label: "Open orders", to: "/orders" },
+      { label: "24h Large Transfers", to: "/large-transfers" },
+      { label: "Operation activity", to: "/op-activity" },
+      { label: "Referral leaderboard", to: "/referrals" },
     ],
   },
   {
@@ -51,11 +57,10 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Assets", to: "/assets" },
       { label: "Smart asset risk", to: "/assets?view=risk" },
       { label: "Smartcoins & prediction markets", to: "/smartcoins" },
-      { label: "Force settlements", to: "/settlements" },
       { label: "Feed health", to: "/feeds" },
+      { label: "Force settlements", to: "/settlements" },
       { label: "Open interest", to: "/open-interest" },
       { label: "Margin activity", to: "/margin-activity" },
-      { label: "Operation activity", to: "/op-activity" },
       { label: "Issuer income", to: "/issuer-income" },
     ],
   },
@@ -64,7 +69,6 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
     children: [
       { label: "DEX markets", to: "/markets" },
       { label: "BTS markets", to: "/market/BTS" },
-      { label: "Open orders", to: "/orders" },
     ],
   },
   {
@@ -86,10 +90,30 @@ const NAV: Array<{ label: string; to?: string; children?: { label: string; to: s
       { label: "Workers", to: "/workers" },
       { label: "Proposals", to: "/proposals" },
       { label: "Vote concentration", to: "/votes" },
+      { label: "Parameters & fees", to: "/network" },
     ],
   },
-  { label: "Network", to: "/network" },
+  {
+    label: "Tools",
+    children: [
+      { label: "Fee & signature tools", to: "/tx-tools" },
+      { label: "Public key lookup", to: "/key" },
+      { label: "Export Data", to: "/export" },
+      { label: "Custom authorities", to: "/custom-authorities" },
+      { label: "On-chain storage", to: "/storage" },
+      { label: "Confidential transfers", to: "/confidential" },
+      { label: "Node tracker", to: "/nodetracker" },
+    ],
+  },
 ]
+
+function pathOf(to: string) {
+  return to.split("?")[0]
+}
+
+function groupActive(item: NavItem, pathname: string) {
+  return Boolean(item.children?.some((child) => pathOf(child.to) === pathname || (pathOf(child.to) !== "/" && pathname.startsWith(`${pathOf(child.to)}/`))))
+}
 
 function navClass(active: boolean) {
   return cn(
@@ -379,7 +403,9 @@ export function Layout({ children }: { children: ReactNode }) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const settingsMotion = useMountTransition(settingsOpen)
   const [endpointsOpen, setEndpointsOpen] = useState(false)
+  const [openGroups, setOpenGroups] = useState<string[]>([])
   const settingsRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLElement>(null)
   useTimeMode()
   const [theme, setThemeChoice] = useState<ThemeChoice>(getTheme)
   const network = networkInfo()
@@ -388,10 +414,23 @@ export function Layout({ children }: { children: ReactNode }) {
 
   useEffect(() => getNode().subscribe(setStatus), [])
   useEffect(() => { void ensureAccountRoleTags() }, [network.id])
+  // Popovers, the mobile menu and the node dialog never outlive a route change.
   useEffect(() => {
     setOpen(false)
     setSettingsOpen(false)
-  }, [location.pathname])
+    setEndpointsOpen(false)
+  }, [location.pathname, location.search])
+  // Sticky page furniture (the account and asset tab bars) pins itself right under the header, whatever its height.
+  useEffect(() => {
+    const node = headerRef.current
+    if (!node) return
+    const write = () => document.documentElement.style.setProperty("--bx-header-h", `${Math.round(node.getBoundingClientRect().height)}px`)
+    write()
+    if (typeof ResizeObserver === "undefined") return
+    const observer = new ResizeObserver(write)
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
   useEffect(() => {
     if (!settingsOpen) return
     const onKey = (event: KeyboardEvent) => {
@@ -428,6 +467,19 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <NowProvider>
       <AlertRunner />
+      <a
+        href="#main-content"
+        className="bx-skip"
+        onClick={(event) => {
+          // Hash routing owns the URL, so focus the content by hand instead of letting the anchor change the hash.
+          event.preventDefault()
+          const main = document.getElementById("main-content")
+          main?.focus({ preventScroll: true })
+          main?.scrollIntoView({ block: "start" })
+        }}
+      >
+        {t("Skip to main content")}
+      </a>
       <div className="flex min-h-screen flex-col bg-page">
         <div
           className={cn("nav-progress-bar transition-opacity duration-150", isNavigating ? "opacity-100" : "opacity-0")}
@@ -438,17 +490,17 @@ export function Layout({ children }: { children: ReactNode }) {
         </div>
         <NoticeBanner />
         <div className="border-b border-line bg-canvas black:bg-black">
-          <div className="shell flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-1 text-xs text-muted">
-            <span className="inline-flex items-center gap-2">
-              <span className={`h-2 w-2 rounded-full ${dot}`} />
-              {t("BitShares {net}", { net: t(network.label) })} · {statusLabel}
+          <div className="shell flex items-center justify-between gap-x-3 gap-y-1 py-1 text-xs text-muted max-md:min-h-9 md:flex-wrap">
+            <span className="inline-flex min-w-0 items-center gap-2">
+              <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} />
+              <span className="truncate">{t("BitShares {net}", { net: t(network.label) })} · {statusLabel}</span>
             </span>
             <span className="inline-flex flex-wrap items-center gap-2">
               <select
                 value={currentNetwork()}
                 aria-label={t("Network")}
                 onChange={(event) => switchNetwork(event.target.value as NetworkId)}
-                className="h-7 rounded-md border border-line bg-card px-2 text-xs text-ink"
+                className="hidden h-7 rounded-md border border-line bg-card px-2 text-xs text-ink md:block"
               >
                 <option value="mainnet">{t("Mainnet")}</option>
                 <option value="testnet">{t("Testnet")}</option>
@@ -457,21 +509,22 @@ export function Layout({ children }: { children: ReactNode }) {
                 value={theme}
                 aria-label={t("Theme")}
                 onChange={(event) => setTheme(event.target.value as ThemeChoice)}
-                className="h-7 rounded-md border border-line bg-card px-2 text-xs text-ink"
+                className="hidden h-7 rounded-md border border-line bg-card px-2 text-xs text-ink md:block"
               >
                 <option value="light">{t("Light")}</option>
                 <option value="dim">{t("Dim")}</option>
                 <option value="black">{t("Black")}</option>
               </select>
-              <LanguageMenu />
-              <button type="button" className="hover:text-link" onClick={() => { setSettingsOpen(false); setEndpointsOpen(true) }}>
-                {t("API endpoints")}
+              <TimeModeButton />
+              <span className="hidden md:inline-flex"><LanguageMenu /></span>
+              <button type="button" className="hidden hover:text-link md:inline" onClick={() => { setSettingsOpen(false); setEndpointsOpen(true) }}>
+                {t("Nodes")}
               </button>
             </span>
           </div>
         </div>
-        <header className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
-          <div className="shell flex items-center gap-3 py-2">
+        <header ref={headerRef} className="sticky top-0 z-30 border-b border-line bg-card/95 backdrop-blur">
+          <div className="shell flex items-center gap-3 py-1 lg:py-2">
             <NavLink to="/" className="flex shrink-0 items-center gap-2" aria-label={t("BitSharesScan home")}>
               <Logo />
               <span className="flex items-center gap-1.5 text-base font-semibold tracking-tight text-ink">
@@ -483,7 +536,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </NavLink>
             <div className="ms-auto flex items-center gap-0.5">
               <nav className="hidden items-center gap-0.5 lg:flex" aria-label={t("Primary")}>
-                {NAV.map((item) =>
+                {NAV.filter((item) => !item.mobileOnly).map((item) =>
                   item.children ? (
                     <NavDropdown key={item.label} label={item.label} items={item.children} />
                   ) : (
@@ -501,7 +554,7 @@ export function Layout({ children }: { children: ReactNode }) {
               </nav>
               <NavLink
                 to="/watchlist"
-                className="inline-flex rounded-md p-2 text-muted hover:bg-canvas hover:text-ink"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink"
                 aria-label={t("Watchlist")}
                 title={t("Watchlist")}
                 onMouseEnter={() => preloadRoute("/watchlist")}
@@ -512,7 +565,7 @@ export function Layout({ children }: { children: ReactNode }) {
               <div ref={settingsRef} className="relative">
                 <button
                   type="button"
-                  className="inline-flex rounded-md p-2 text-muted hover:bg-canvas hover:text-ink"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-ink"
                   aria-label={t("Settings")}
                   aria-expanded={settingsOpen}
                   aria-haspopup="dialog"
@@ -533,9 +586,14 @@ export function Layout({ children }: { children: ReactNode }) {
               </div>
               <button
                 type="button"
-                className="rounded-md p-2 text-ink hover:bg-canvas lg:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-md text-ink hover:bg-canvas lg:hidden"
                 aria-label={t("Open menu")}
-                onClick={() => setOpen((value) => !value)}
+                aria-expanded={open}
+                onClick={() => {
+                  // The mobile menu opens with the current page's group expanded and the rest folded.
+                  if (!open) setOpenGroups([NAV.find((item) => groupActive(item, location.pathname))?.label ?? ""])
+                  setOpen((value) => !value)
+                }}
               >
                 {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -543,7 +601,7 @@ export function Layout({ children }: { children: ReactNode }) {
           </div>
           {location.pathname !== "/" ? (
             <div className="border-t border-line">
-              <div className="shell flex justify-end py-2">
+              <div className="shell flex justify-end py-1 lg:py-2">
                 <div className="bx-pagesearch w-full">
                   <SearchBar id="page-search" />
                 </div>
@@ -551,34 +609,28 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           ) : null}
           {open ? (
-            <nav className="shell max-h-[calc(100dvh-13rem)] overflow-y-auto border-t border-line py-2 pb-8 lg:hidden" aria-label={t("Mobile")}>
-              {NAV.map((item) => (
-                <div key={item.label} className="py-1">
-                  {item.to ? (
-                    <NavLink
-                      to={item.to}
-                      className={({ isActive }) => cn("block", navClass(isActive))}
-                      onMouseEnter={() => preloadRoute(item.to!)}
-                      onFocus={() => preloadRoute(item.to!)}
-                    >
-                      {t(item.label)}
-                    </NavLink>
-                  ) : (
-                    <div className="px-2.5 pt-2 text-xs font-semibold tracking-wide text-muted">{t(item.label)}</div>
-                  )}
-                  {item.children?.map((child) => (
-                    <NavLink
-                      key={child.to}
-                      to={child.to}
-                      className={({ isActive }) => cn("block ps-4", navClass(isActive))}
-                      onMouseEnter={() => preloadRoute(child.to)}
-                      onFocus={() => preloadRoute(child.to)}
-                    >
-                      {t(child.label)}
-                    </NavLink>
-                  ))}
-                </div>
-              ))}
+            <nav className="shell max-h-[calc(100dvh-8.5rem)] overflow-y-auto overscroll-contain border-t border-line py-2 pb-8 lg:hidden" aria-label={t("Mobile")}>
+              {NAV.map((item) =>
+                item.to ? (
+                  <NavLink
+                    key={item.label}
+                    to={item.to}
+                    className={({ isActive }) => cn("flex min-h-11 items-center", navClass(isActive))}
+                    onMouseEnter={() => preloadRoute(item.to!)}
+                    onFocus={() => preloadRoute(item.to!)}
+                  >
+                    {t(item.label)}
+                  </NavLink>
+                ) : (
+                  <MobileGroup
+                    key={item.label}
+                    item={item}
+                    expanded={openGroups.includes(item.label)}
+                    active={groupActive(item, location.pathname)}
+                    onToggle={() => setOpenGroups((groups) => (groups.includes(item.label) ? groups.filter((x) => x !== item.label) : [...groups, item.label]))}
+                  />
+                ),
+              )}
             </nav>
           ) : null}
         </header>
@@ -602,7 +654,7 @@ export function Layout({ children }: { children: ReactNode }) {
             </div>
           </div>
         ) : null}
-        <main className="shell w-full flex-1 py-3">
+        <main id="main-content" tabIndex={-1} className="shell w-full flex-1 py-3 outline-none">
           {children}
         </main>
         <footer className="site-footer mt-8 text-sm text-[#c5d0dc]">
@@ -684,6 +736,61 @@ export function Layout({ children }: { children: ReactNode }) {
   )
 }
 
+function MobileGroup({ item, expanded, active, onToggle }: { item: NavItem; expanded: boolean; active: boolean; onToggle: () => void }) {
+  const { t } = useI18n()
+  const panelId = `mnav-${item.label.replace(/\W+/g, "-").toLowerCase()}`
+  return (
+    <div className="border-b border-line/60 last:border-b-0">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls={panelId}
+        onClick={onToggle}
+        className={cn("flex min-h-11 w-full items-center justify-between gap-2 rounded-md px-2.5 text-start text-sm font-semibold", active ? "text-link" : "text-ink")}
+      >
+        {t(item.label)}
+        <span className="inline-flex items-center gap-2 text-xs font-normal text-muted">
+          {expanded ? null : <span>{item.children?.length}</span>}
+          <ChevronDown className={cn("h-4 w-4 transition-transform duration-150 motion-reduce:transition-none", expanded && "rotate-180")} aria-hidden />
+        </span>
+      </button>
+      {expanded ? (
+        <div id={panelId} className="pb-1">
+          {item.children?.map((child) => (
+            <NavLink
+              key={child.to}
+              to={child.to}
+              className={({ isActive }) => cn("flex min-h-10 items-center ps-5", navClass(isActive && !child.to.includes("?")))}
+              onMouseEnter={() => preloadRoute(child.to)}
+              onFocus={() => preloadRoute(child.to)}
+            >
+              {t(child.label)}
+            </NavLink>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  )
+}
+
+function TimeModeButton() {
+  const { t } = useI18n()
+  const mode = useTimeMode()
+  const title = `${t("Date Time Format")}: ${mode === "local" ? t("Local") : "UTC"} · ${localTimeZoneName()} ${localOffsetLabel()}`
+  return (
+    <button
+      type="button"
+      className="inline-flex h-7 items-center gap-1 rounded-md border border-line bg-card px-2 text-xs text-ink hover:border-link max-md:h-8"
+      aria-label={title}
+      title={title}
+      onClick={() => setTimeMode(mode === "local" ? "utc" : "local")}
+    >
+      <Clock className="h-3.5 w-3.5 text-muted" aria-hidden />
+      {mode === "local" ? t("Local") : "UTC"}
+    </button>
+  )
+}
+
 function FooterCol({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-2">
@@ -701,14 +808,26 @@ function FooterLink({ to, children }: { to: string; children: ReactNode }) {
   )
 }
 
+const COMMON_LANGS = ["en", "zh", "zh-TW", "ja", "ko", "ru"]
+
 function SettingsMenu({ onEndpoints }: { onEndpoints: () => void }) {
-  const { t, lang, setLang } = useI18n()
+  const { t } = useI18n()
   const [theme, setThemeChoice] = useState<ThemeChoice>(getTheme)
   const timeMode = useTimeMode()
   useEffect(() => subscribeTheme(setThemeChoice), [])
   return (
     <div role="dialog" aria-label={t("Settings")}>
-      <div className="max-h-[70vh] overflow-y-auto rounded-lg border border-line border-t-2 border-t-link bg-card p-3 shadow-lg shadow-black/10">
+      <div className="max-h-[75vh] overflow-y-auto rounded-lg border border-line border-t-2 border-t-link bg-card p-3 shadow-lg shadow-black/10">
+        <Segmented
+          label={t("Date Time Format")}
+          value={timeMode}
+          options={[
+            { value: "utc", label: "UTC" },
+            { value: "local", label: t("Local") },
+          ]}
+          onChange={(value) => setTimeMode(value === "local" ? "local" : "utc")}
+          hint={timeMode === "local" ? `${t("Local")} · ${localTimeZoneName()} · ${localOffsetLabel()}` : t("Times are shown in UTC")}
+        />
         <Segmented
           label={t("Theme")}
           value={theme}
@@ -720,38 +839,67 @@ function SettingsMenu({ onEndpoints }: { onEndpoints: () => void }) {
           onChange={(value) => setTheme(value as ThemeChoice)}
         />
         <Segmented
-          label={t("Date Time Format")}
-          value={timeMode}
+          label={t("Network")}
+          value={currentNetwork()}
           options={[
-            { value: "utc", label: "UTC" },
-            { value: "local", label: t("Local") },
+            { value: "mainnet", label: t("Mainnet") },
+            { value: "testnet", label: t("Testnet") },
           ]}
-          onChange={(value) => setTimeMode(value === "local" ? "local" : "utc")}
-          hint={`${localTimeZoneName()} · ${localOffsetLabel()}`}
+          onChange={(value) => {
+            if (value !== currentNetwork()) switchNetwork(value as NetworkId)
+          }}
         />
-        <div className="mb-2.5">
-          <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">{t("Language")}</div>
-          <div className="grid max-h-[min(20rem,40vh)] grid-cols-2 gap-1 overflow-y-auto pe-0.5" role="listbox" aria-label={t("Language")}>
-            {LANG_OPTIONS.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                role="option"
-                aria-selected={lang === option.id}
-                onClick={() => setLang(option.id)}
-                className={cn(
-                  "rounded-md px-2 py-1.5 text-start text-xs leading-tight",
-                  lang === option.id ? "bg-tint font-medium text-link" : "text-ink hover:bg-canvas",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <button type="button" className="mt-1 w-full whitespace-normal rounded-md px-2 py-1.5 text-start text-xs font-medium leading-snug text-link hover:bg-canvas" onClick={onEndpoints}>
+        <LanguagePicker />
+        <button type="button" className="mt-1 flex min-h-10 w-full items-center whitespace-normal rounded-md px-2 py-1.5 text-start text-xs font-medium leading-snug text-link hover:bg-canvas" onClick={onEndpoints}>
           {t("API endpoints…")}
         </button>
+      </div>
+    </div>
+  )
+}
+
+/** Language list with the common choices pinned on top and a filter box for the rest. */
+function LanguagePicker() {
+  const { t, lang, setLang } = useI18n()
+  const [query, setQuery] = useState("")
+  const needle = query.trim().toLowerCase()
+  const options = LANG_OPTIONS.filter((option) => !needle || option.label.toLowerCase().includes(needle) || option.id.toLowerCase().includes(needle) || option.locale.toLowerCase().includes(needle))
+  const common = needle ? [] : COMMON_LANGS.map((id) => LANG_OPTIONS.find((option) => option.id === id)).filter((option) => option != null)
+  const rest = needle ? options : LANG_OPTIONS.filter((option) => !COMMON_LANGS.includes(option.id))
+  const item = (option: (typeof LANG_OPTIONS)[number]) => (
+    <button
+      key={option.id}
+      type="button"
+      role="option"
+      aria-selected={lang === option.id}
+      onClick={() => setLang(option.id)}
+      className={cn(
+        "min-h-9 rounded-md px-2 py-1.5 text-start text-xs leading-tight",
+        lang === option.id ? "bg-tint font-medium text-link" : "text-ink hover:bg-canvas",
+      )}
+    >
+      {option.label}
+    </button>
+  )
+  return (
+    <div className="mb-2.5">
+      <div className="mb-1 text-[11px] font-medium uppercase tracking-wide text-muted">{t("Language")}</div>
+      <input
+        type="search"
+        value={query}
+        onChange={(event) => setQuery(event.target.value)}
+        placeholder={t("Search languages")}
+        aria-label={t("Search languages")}
+        className="mb-1.5 h-9 w-full rounded-md border border-line bg-card px-2 text-xs text-ink outline-none placeholder:text-muted focus:border-link"
+      />
+      <div role="listbox" aria-label={t("Language")} className="max-h-[min(14rem,32vh)] overflow-y-auto pe-0.5">
+        {common.length ? (
+          <>
+            <div className="grid grid-cols-2 gap-1">{common.map(item)}</div>
+            <div className="my-1.5 border-t border-line px-1 pt-1 text-[11px] text-muted">{t("All languages")}</div>
+          </>
+        ) : null}
+        {rest.length || common.length ? <div className="grid grid-cols-2 gap-1">{rest.map(item)}</div> : <p className="px-2 py-3 text-xs text-muted">{t("No matching languages")}</p>}
       </div>
     </div>
   )
@@ -769,7 +917,7 @@ function Segmented({ label, value, options, onChange, hint }: { label: string; v
             role="radio"
             aria-checked={value === option.value}
             onClick={() => onChange(option.value)}
-            className={cn("flex-1 rounded px-2 py-1 text-xs font-medium", value === option.value ? "bg-link text-white" : "text-ink hover:bg-card")}
+            className={cn("min-h-9 flex-1 rounded px-2 py-1 text-xs font-medium", value === option.value ? "bg-link text-white" : "text-ink hover:bg-card")}
           >
             {option.label}
           </button>

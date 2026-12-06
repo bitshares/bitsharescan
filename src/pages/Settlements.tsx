@@ -6,6 +6,7 @@ import { formatInt, formatRaw } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchSettlementQueue } from "../lib/smartcoinOverview.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function Settlements() {
   const { t } = useI18n()
@@ -31,7 +32,7 @@ export default function Settlements() {
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !rows.length ? <Empty title={t("No open force settlements.")} /> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[960px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -59,7 +60,7 @@ export default function Settlements() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
     </div>

@@ -9,6 +9,7 @@ import { compactNumber, formatInt, formatTime } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const signed = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${compactNumber(Math.abs(value))}`
 const netClass = (value: number) => (value > 0 ? "text-success" : value < 0 ? "text-danger" : "text-muted")
@@ -123,7 +124,7 @@ export default function Flows() {
             </Panel>
             <Panel title={t("Largest exchange transfers")}>
               {big.length ? (
-                <div className="overflow-x-auto">
+                <TableScroll>
                   <table className="w-full min-w-[520px] text-start text-sm">
                     <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                       <tr>
@@ -146,7 +147,7 @@ export default function Flows() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               ) : (
                 <p className="px-4 py-8 text-center text-sm text-muted">{t("No transfers in this window.")}</p>
               )}
@@ -201,7 +202,7 @@ function FlowTable({ rows, view, balances }: { rows: FlowRow[]; view: "venue" | 
   const { t } = useI18n()
   if (!rows.length) return <p className="px-4 py-8 text-center text-sm text-muted">{t("No transfers in this window.")}</p>
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[560px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -235,7 +236,7 @@ function FlowTable({ rows, view, balances }: { rows: FlowRow[]; view: "venue" | 
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 

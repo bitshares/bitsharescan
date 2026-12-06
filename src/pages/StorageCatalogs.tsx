@@ -4,6 +4,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchStorageCatalogOverview } from "../lib/storage.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function StorageCatalogs() {
   const { t } = useI18n()
@@ -29,7 +30,7 @@ export default function StorageCatalogs() {
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !catalogs.length ? <Empty title={t("No storage catalogs in this window.")} body={query.data.note ?? undefined} /> : null}
         {catalogs.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[640px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -50,12 +51,12 @@ export default function StorageCatalogs() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
       <Panel title={t("Recent writes")}>
         {recent.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[860px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -80,7 +81,7 @@ export default function StorageCatalogs() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : query.data ? <Empty title={t("No recent writes.")} /> : null}
       </Panel>
     </div>

@@ -8,6 +8,7 @@ import { opLabel } from "../lib/ops.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 const SERIES = [
@@ -81,7 +82,7 @@ export default function Confidential() {
         {list.error ? <div className="p-4"><ErrorBox message={list.error} onRetry={list.reload} /></div> : null}
         {list.data && !list.data.rows.length ? <p className="px-4 py-8 text-center text-sm text-muted">{t("No confidential operations in this view.")}</p> : null}
         {list.data?.rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[980px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -111,7 +112,7 @@ export default function Confidential() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
         <Pager
           page={page}

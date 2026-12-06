@@ -5,6 +5,7 @@ import { countOpsByType, fetchAllHtlcs, fetchRecentOps } from "../lib/defi.ts"
 import { formatInt, shortHash } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 /** htlc_create, htlc_redeem, htlc_redeemed (virtual), htlc_extend, htlc_refund (virtual). */
 const HTLC_TYPES = [49, 50, 51, 52, 53]
@@ -43,7 +44,7 @@ export default function Htlcs() {
         {live.error ? <div className="p-4"><ErrorBox message={live.error} onRetry={live.reload} /></div> : null}
         {live.data && !rows.length ? <Empty title="No open HTLCs right now." /> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[820px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -77,7 +78,7 @@ export default function Htlcs() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
       <Panel title="Recent HTLC operations">

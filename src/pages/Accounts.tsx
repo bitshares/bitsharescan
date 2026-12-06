@@ -9,6 +9,7 @@ import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const TOP_OPTIONS = [10, 25, 50]
 
@@ -95,7 +96,7 @@ export default function Accounts() {
           </div>
           <Panel className="mt-4" title={t("Top BTS Holders")} extra={<span className="text-xs text-muted">{data.supply ? `${compactNumber(data.supply)} ${coreSymbol()}` : null}</span>}>
             {holders.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[520px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -116,7 +117,7 @@ export default function Accounts() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No matching accounts.")}</p>}
           </Panel>
         </>
@@ -159,7 +160,7 @@ function RankTable({ title, hint, rows, countLabel, empty }: { title: string; hi
   return (
     <Panel title={title} extra={hint ? <span className="text-xs text-muted">{hint}</span> : null}>
       {ordered.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full table-fixed text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -182,7 +183,7 @@ function RankTable({ title, hint, rows, countLabel, empty }: { title: string; hi
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : <p className="px-4 py-8 text-center text-sm text-muted">{empty}</p>}
     </Panel>
   )

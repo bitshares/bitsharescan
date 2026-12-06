@@ -7,6 +7,7 @@ import { formatRaw } from "../lib/format.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 type SortKey = "asset" | "debt" | "collateral" | "ratio" | "mcr" | "distance" | "call"
 type Sort = { key: SortKey; dir: "asc" | "desc" }
@@ -96,7 +97,7 @@ export function SmartAssetRiskTable() {
         </label>
       </div>
       {!rows.length ? <Empty title={t("No margin positions.")} /> : (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[1100px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -131,7 +132,7 @@ export function SmartAssetRiskTable() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </div>
   )

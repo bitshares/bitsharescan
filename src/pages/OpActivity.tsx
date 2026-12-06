@@ -11,6 +11,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
 import { fetchOpActivity, type OpDay } from "../lib/opActivity.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const sum = (days: OpDay[], pick: (day: OpDay) => number) => days.reduce((total, day) => total + pick(day), 0)
 const series = (days: OpDay[], id: string, label: string, pick: (day: OpDay) => number, unit?: string, digits = 0): ChartSeries => ({
@@ -102,7 +103,7 @@ export default function OpActivity() {
             extra={<span className="text-xs text-muted">{[data.tablesRange === "all" ? "" : data.tablesRange.toUpperCase(), tablesNote].filter(Boolean).join(" · ")}</span>}
           >
             {data.publishers.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[820px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -134,7 +135,7 @@ export default function OpActivity() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No activity in this range.")}</p>}
           </Panel>
           <p className="mt-2 text-xs text-muted">
@@ -147,7 +148,7 @@ export default function OpActivity() {
             <CountTable title={t("Top proposal creators")} note={tablesNote} head={t("Proposals")} rows={data.topProposers} />
             <Panel title={t("Most burned assets")} extra={<span className="text-xs text-muted">{tablesNote}</span>}>
               {data.burnedAssets.length ? (
-                <div className="overflow-x-auto">
+                <TableScroll>
                   <table className="w-full min-w-[420px] text-start text-sm">
                     <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                       <tr>
@@ -168,7 +169,7 @@ export default function OpActivity() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </TableScroll>
               ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No activity in this range.")}</p>}
             </Panel>
           </div>
@@ -183,7 +184,7 @@ function CountTable({ title, note, head, rows, amountHead }: { title: string; no
   return (
     <Panel title={title} extra={<span className="text-xs text-muted">{note}</span>}>
       {rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[360px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -204,7 +205,7 @@ function CountTable({ title, note, head, rows, amountHead }: { title: string; no
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No activity in this range.")}</p>}
     </Panel>
   )

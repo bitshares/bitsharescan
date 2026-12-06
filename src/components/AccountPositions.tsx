@@ -22,6 +22,7 @@ import { linkClass } from "../lib/utils.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { vestingClaimable, vestingPolicyLabel, vestingTypeLabel, type VestingObject } from "./VestingDetail.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 type Vesting = VestingObject
 
@@ -259,7 +260,7 @@ function Section({ title, empty, emptyText, children }: { title: string; empty: 
 
 function SimpleTable({ headers, rows }: { headers: string[]; rows: ReactNode[][] }) {
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
+    <TableScroll className="rounded-lg border border-line">
       <table className="w-full min-w-[640px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -278,6 +279,6 @@ function SimpleTable({ headers, rows }: { headers: string[]; rows: ReactNode[][]
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }

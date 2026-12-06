@@ -9,6 +9,7 @@ import { fetchBtsUsd } from "../lib/usd.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 type TopMarket = {
   base: string
@@ -110,8 +111,7 @@ export default function MarketOverview() {
         {data && !data.rows.length ? <p className="px-4 py-8 text-center text-sm text-muted">{t("No markets for {asset} were found among the top 100 by 24h volume.", { asset: symbol })}</p> : null}
         {data?.rows.length ? (
           <>
-            <p className="bx-swipe">{t("Swipe sideways to see all columns →").replace(/\s*→\s*$/, "")} <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
-            <div className="bx-scroll overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[720px] text-start text-sm">
                 <thead className="whitespace-nowrap bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -148,7 +148,7 @@ export default function MarketOverview() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </>
         ) : null}
       </Panel>

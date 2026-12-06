@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol } from "../lib/network.ts"
 import { fetchVoteConcentration } from "../lib/voteConcentration.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function VoteConcentration() {
   const { t } = useI18n()
@@ -32,7 +33,7 @@ export default function VoteConcentration() {
 
       {query.data?.proxies.length ? (
         <Panel title={t("Largest proxies")} className="mb-4">
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[640px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -51,7 +52,7 @@ export default function VoteConcentration() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ) : null}
 
@@ -68,7 +69,7 @@ export default function VoteConcentration() {
             <div>{t("Top voter share")}: <span className="font-mono text-ink">{(target.topShare * 100).toFixed(1)}%</span></div>
             <div>{t("Proxied share")}: <span className="font-mono text-ink">{(target.proxiedShare * 100).toFixed(1)}%</span></div>
           </div>
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -90,7 +91,7 @@ export default function VoteConcentration() {
                 ) : null}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       ))}
     </div>

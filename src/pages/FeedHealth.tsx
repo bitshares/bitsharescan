@@ -10,6 +10,7 @@ import { formatDuration, formatInt, timeAgo } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchFeedHealth, formatDeviation, type FeedHealthRow } from "../lib/smartcoinOverview.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PRIORITY = ["CNY", "RUBLE", "HONEST.USD", "HONEST.BTC", "HONEST.CNY", "HONEST.XAU", "HONEST.XAG"]
 const WINDOWS: FeedWindow[] = ["1d", "7d", "30d", "1y"]
@@ -86,7 +87,7 @@ export default function FeedHealth() {
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !rows.length ? <Empty title={t("No smart assets found.")} /> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[1040px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -132,7 +133,7 @@ export default function FeedHealth() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
     </div>

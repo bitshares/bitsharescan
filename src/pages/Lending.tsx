@@ -9,6 +9,7 @@ import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { fetchLendingExposure } from "../lib/lendingExposure.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 const SOON_MS = 7 * 86400_000
@@ -124,7 +125,7 @@ export default function Lending() {
 function OfferTable({ rows, debtByOffer }: { rows: CreditOffer[]; debtByOffer: Map<string, bigint> }) {
   const { t } = useI18n()
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[960px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -161,7 +162,7 @@ function OfferTable({ rows, debtByOffer }: { rows: CreditOffer[]; debtByOffer: M
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 
@@ -169,7 +170,7 @@ function DealTable({ rows }: { rows: CreditDeal[] }) {
   const { t } = useI18n()
   const now = Date.now()
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[960px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -203,7 +204,7 @@ function DealTable({ rows }: { rows: CreditDeal[] }) {
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 
@@ -219,7 +220,7 @@ function AssetExposureTable() {
       <p className="border-b border-line px-3 py-3 text-xs text-muted">
         {t("Per-asset exposure from the node's by-asset queries. Available is the unborrowed balance in credit offers; borrowed is debt outstanding in this asset; collateral is this asset locked in deals; pool balance is this asset's side of every liquidity pool it is in. Amounts are in each asset's own units.")}
       </p>
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full min-w-[900px] text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -270,7 +271,7 @@ function AssetExposureTable() {
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </>
   )
 }

@@ -10,6 +10,7 @@ import type { HostPlace } from "../lib/geo.ts"
 import { currentNetwork } from "../lib/network.ts"
 import { hostnameOf, listedApiNodes, listedSeedNodes, probeNodes, witnessEndpoint } from "../lib/nodes.ts"
 import type { NodeProbe } from "../lib/nodes.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const COLORS = ["#1d9bf0", "#00ba7c", "#f4212e", "#d97706", "#71767b", "#8b5cf6"]
 
@@ -123,7 +124,7 @@ export default function NodeTracker() {
       </div>
       <Panel title={t("API nodes")} className="mb-4">
         {!probes ? <LoadingBlock /> : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -156,7 +157,7 @@ export default function NodeTracker() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <Panel title={t("Seed nodes")} className="mb-4">
@@ -172,7 +173,7 @@ export default function NodeTracker() {
       </Panel>
       <Panel title={t("Block producers")}>
         {!witnesses ? <LoadingBlock /> : (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -204,7 +205,7 @@ export default function NodeTracker() {
               </tbody>
             </table>
             <p className="px-4 py-3 text-xs text-muted">{t("IPs come from public witness URLs and seed lists, not from the block producer itself, and may be a website or proxy rather than the signing node.")}</p>
-          </div>
+          </TableScroll>
         )}
       </Panel>
       <div id="p2p-network">
@@ -239,7 +240,7 @@ function P2pSection({ snapshot }: { snapshot: P2pSnapshot | null }) {
           <Breakdown rows={versions} />
         </div>
       </div>
-      <div className="overflow-x-auto border-t border-line">
+      <TableScroll className="border-t border-line">
         <table className="w-full min-w-[760px] text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -264,7 +265,7 @@ function P2pSection({ snapshot }: { snapshot: P2pSnapshot | null }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="px-4 py-3 text-xs text-muted">{t("P2P hello messages carry a node key, not a witness account, so these addresses are not matched to block producers. Witness IPs above come only from public URLs and the official seed list.")}</p>
     </Panel>
   )

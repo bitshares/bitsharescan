@@ -14,7 +14,8 @@ import { AccountQr } from "../components/AccountQr.tsx"
 import { AccountTags } from "../components/AccountTags.tsx"
 import { NoteButton, PrivateNote, WatchStar } from "../components/WatchControls.tsx"
 import { AccountLink, CopyButton, Crumbs, Empty, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs.tsx"
+import { Tabs, TabsContent } from "../components/ui/tabs.tsx"
+import { MobileCollapse, StickyTabBar } from "../components/ui/sticky-tabs.tsx"
 import {
   feeAllocationOf,
   fetchAccountOrders,
@@ -38,6 +39,7 @@ import { coreSymbol } from "../lib/network.ts"
 import { fetchBtsUsd } from "../lib/usd.ts"
 import { fetchAccountExtras, type AccountExtras, type ExtraCategory } from "../lib/accountValue.ts"
 import { accountApprovalKeys } from "../lib/proposals.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -167,11 +169,11 @@ export default function AccountPage() {
       {account.loading ? <LoadingBlock lines={5} /> : null}
       {account.error ? <ErrorBox message={account.error} onRetry={account.reload} /> : null}
       {full && fees && expiration ? (
-        <>
-          <header className="mb-4 flex flex-wrap items-center gap-4">
+        <Tabs value={tab} onValueChange={setTab}>
+          <header className="mb-3 flex flex-wrap items-center gap-4">
             <Identicon name={full.account.name} />
             <div className="min-w-0">
-              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5 max-md:gap-3">
                 <h1 className="min-w-0 truncate text-2xl font-semibold leading-none text-ink" title={full.account.name}>{full.account.name}</h1>
                 <CopyButton value={full.account.name} />
                 <AccountQr name={full.account.name} id={full.account.id} />
@@ -187,6 +189,30 @@ export default function AccountPage() {
             </div>
           </header>
           <PrivateNote kind="account" id={full.account.name} />
+          <StickyTabBar
+            label={t("Account sections")}
+            value={tab}
+            onValueChange={setTab}
+            primary={["operations", "orders", "votes", "authorities", "positions", "proposals"]}
+            items={[
+              { value: "operations", label: t("Operations") },
+              { value: "orders", label: t("Limit orders") },
+              { value: "votes", label: t("Votes") },
+              { value: "authorities", label: t("Authorities") },
+              { value: "positions", label: t("Positions") },
+              { value: "proposals", label: t("Proposals") },
+              { value: "updates", label: t("Update history") },
+              { value: "controlled", label: t("Controlled accounts") },
+              { value: "issued", label: t("Issued assets") },
+              { value: "whitelist", label: t("Whitelist") },
+              { value: "storage", label: t("On-chain storage") },
+              { value: "registered", label: t("Registered") },
+              { value: "referred", label: t("Referred") },
+              { value: "proxies", label: t("Vote proxies") },
+              { value: "analytics", label: t("Analytics") },
+            ]}
+          />
+          <MobileCollapse title={t("Account overview")} summary={btsBalance(full)}>
           <div className="mb-4 grid items-start gap-3 lg:grid-cols-3">
             <InfoCard title={t("Overview")}>
               <InfoRow label={t("{sym} balance", { sym: coreSymbol() })}>
@@ -300,29 +326,8 @@ export default function AccountPage() {
               <InfoRow label={t("Membership")}>{member.label}</InfoRow>
             </InfoCard>
           </div>
+          </MobileCollapse>
           <Panel>
-            <Tabs value={tab} onValueChange={setTab}>
-              <TabsList className="flex-wrap gap-1.5 border-b border-line px-3 py-3">
-                {([
-                  ["operations", t("Operations")],
-                  ["orders", t("Limit orders")],
-                  ["votes", t("Votes")],
-                  ["authorities", t("Authorities")],
-                  ["updates", t("Update history")],
-                  ["controlled", t("Controlled accounts")],
-                  ["issued", t("Issued assets")],
-                  ["whitelist", t("Whitelist")],
-                  ["storage", t("On-chain storage")],
-                  ["positions", t("Positions")],
-                  ["proposals", t("Proposals")],
-                  ["registered", t("Registered")],
-                  ["referred", t("Referred")],
-                  ["proxies", t("Vote proxies")],
-                  ["analytics", t("Analytics")],
-                ] as const).map(([value, label]) => (
-                  <TabsTrigger key={value} value={value} className={PILL}>{label}</TabsTrigger>
-                ))}
-              </TabsList>
               <TabsContent value="operations" className="pt-0">
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
                   <p className="text-sm text-muted">
@@ -462,16 +467,12 @@ export default function AccountPage() {
                   <AuthorityCard title={t("Active")} authority={full.account.active} />
                 </div>
               </TabsContent>
-            </Tabs>
           </Panel>
-        </>
+        </Tabs>
       ) : null}
     </div>
   )
 }
-
-const PILL =
-  "rounded-lg border-0 px-3 py-1.5 text-sm font-medium text-muted hover:bg-line/50 hover:text-ink data-[state=active]:bg-link data-[state=active]:text-white data-[state=active]:hover:bg-link"
 
 function InfoCard({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -604,7 +605,7 @@ function OrderTable({ orders }: { orders: LimitOrder[] }) {
   if (!orders.length) return <Empty title="No open limit orders" body="This account has no orders in the book." />
   const shown = orders.slice(0, 200)
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[720px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -644,7 +645,7 @@ function OrderTable({ orders }: { orders: LimitOrder[] }) {
         </tbody>
       </table>
       {orders.length > shown.length ? <p className="px-4 py-3 text-xs text-muted">{t("Showing {shown} of {total} orders.", { shown: shown.length, total: orders.length })}</p> : null}
-    </div>
+    </TableScroll>
   )
 }
 

@@ -4,6 +4,7 @@ import { resolveAssets } from "../lib/directory.ts"
 import { formatInt } from "../lib/format.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 type GridArgs = { grid_n?: unknown; base?: unknown; quote?: unknown; order_amount?: unknown; min_price?: unknown; max_price?: unknown }
 
@@ -82,7 +83,7 @@ export function AccountStorage({ accountId }: { accountId: string }) {
             <span className="break-all font-mono">{group.catalog || "—"}</span>
             <span className="text-xs font-normal text-muted">{t("{n} entries", { n: formatInt(group.rows.length) })}</span>
           </h3>
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[820px] text-start text-sm">
               <thead className="text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -111,7 +112,7 @@ export function AccountStorage({ accountId }: { accountId: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </section>
       ))}
     </div>

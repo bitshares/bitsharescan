@@ -20,6 +20,7 @@ import {
 } from "../lib/openOrders.ts"
 import { networkNotice } from "../lib/charts.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const SHOWN = 25
 const CORE = "1.3.0"
@@ -144,7 +145,7 @@ export default function OpenOrders() {
             title={t("Markets by open orders")}
             extra={<Toggle value={marketSort} onChange={setMarketSort} options={[["orders", t("Orders")], ["value", t("BTS-eq")]]} />}
           >
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -186,7 +187,7 @@ export default function OpenOrders() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           </Panel>
 
           {selectedRow ? (
@@ -305,7 +306,7 @@ function OrdersTable({ rows, showValue, valueLabel }: { rows: OrderRow[]; showVa
   const { t } = useI18n()
   if (!rows.length) return <p className="px-4 py-8 text-center text-sm text-muted">{t("No orders.")}</p>
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[640px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -341,14 +342,14 @@ function OrdersTable({ rows, showValue, valueLabel }: { rows: OrderRow[]; showVa
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 
 function MakerTable({ rows }: { rows: MakerRow[] }) {
   const { t } = useI18n()
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[640px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -375,6 +376,6 @@ function MakerTable({ rows }: { rows: MakerRow[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }

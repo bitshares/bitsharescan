@@ -8,6 +8,7 @@ import { coreSymbol } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function Committee() {
   const { t } = useI18n()
@@ -54,7 +55,7 @@ export default function Committee() {
         <Panel>
           {query.loading ? <LoadingBlock /> : null}
           {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -81,7 +82,7 @@ export default function Committee() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </Panel>
       )}
     </div>

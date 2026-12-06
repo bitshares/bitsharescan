@@ -7,6 +7,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { networkInfo } from "../lib/network.ts"
 import { db } from "../lib/node.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 type Auth = { weight_threshold?: number; key_auths?: Array<[string, number]>; account_auths?: Array<[string, number]> }
 type RawAccount = { id: string; name: string; owner?: Auth; active?: Auth; options?: { memo_key?: string } }
@@ -101,7 +102,7 @@ export default function KeyLookup() {
           {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
           {query.data && !rows.length ? <Empty title="No account uses this key." /> : null}
           {rows.length ? (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[560px] text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -136,7 +137,7 @@ export default function KeyLookup() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : null}
         </Panel>
       ) : null}

@@ -5,6 +5,7 @@ import { opLabel } from "../lib/ops.ts"
 import type { OpView } from "../lib/ops.ts"
 import { asBig } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 function AmountList({ rows, signed = false, empty = "—" }: { rows: Amount[]; signed?: boolean; empty?: string }) {
   if (!rows.length) return <span className="text-muted">{empty}</span>
@@ -35,7 +36,7 @@ export function TxNetFlow({ ops }: { ops: OpView[] }) {
   return (
     <>
       <Panel title="Net fund changes" className="mb-4">
-        <div className="overflow-x-auto" data-tx-net-flow="">
+        <TableScroll data-tx-net-flow="">
           <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -58,7 +59,7 @@ export function TxNetFlow({ ops }: { ops: OpView[] }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="border-t border-line px-4 py-3 text-xs text-muted">
           {t("Summed from this transaction's operations and their results, including virtual fills. Fees are network fees plus market and margin-call fees of fills. Funds moved into or out of an account's own open orders are not counted; their fills are. The public API has no balance history, so balances before and after are not shown.")}
           {result.uncounted.length ? (

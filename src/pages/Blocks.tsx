@@ -7,6 +7,7 @@ import { formatInt } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -92,6 +93,7 @@ export default function Blocks() {
             onChange={(event) => setJump(event.target.value)}
             inputMode="numeric"
             placeholder={t("Block number")}
+            aria-label={t("Block number")}
             className="h-10 w-36 rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-link"
           />
           <button type="submit" className="h-10 rounded-lg bg-link px-3 text-sm font-medium text-white hover:bg-link-dark">
@@ -113,7 +115,7 @@ export default function Blocks() {
             />
           </div>
         ) : null}
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[780px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -146,7 +148,7 @@ export default function Blocks() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <Pager
           page={page}
           hasPrev={page > 1}

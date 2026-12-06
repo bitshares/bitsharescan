@@ -7,6 +7,7 @@ import { fetchBtsUsd } from "../lib/usd.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -80,6 +81,7 @@ export default function Pools() {
             {t("Sort by")}
             <select
               value={sort}
+              aria-label={t("Sort by")}
               onChange={(event) => {
                 const copy = new URLSearchParams(params)
                 copy.set("sort", event.target.value)
@@ -96,8 +98,7 @@ export default function Pools() {
         }
       >
         {query.loading && !data ? <LoadingBlock /> : null}
-        <p className="bx-swipe">{t("Swipe sideways to see all columns →").replace(/\s*→\s*$/, "")} <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
-        <div className="bx-scroll overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[1240px] text-start text-sm">
             <thead className="whitespace-nowrap bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -118,7 +119,7 @@ export default function Pools() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <Pager
           page={page}
           hasPrev={page > 1}

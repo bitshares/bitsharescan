@@ -30,7 +30,7 @@ export function AccountQr({ name, id }: { name: string; id: string }) {
     <div ref={boxRef} className="relative inline-flex">
       <button
         type="button"
-        className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-link"
+        className="bx-tap inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-canvas hover:text-link"
         aria-expanded={open}
         aria-label={t("Show QR code")}
         onClick={() => setOpen((value) => !value)}

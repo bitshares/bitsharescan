@@ -25,7 +25,7 @@ export function WatchStar({ kind, id, label }: { kind: WatchKind; id: string; la
     <button
       type="button"
       className={cn(
-        "inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-canvas",
+        "bx-tap inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-canvas",
         watched ? "text-amber-500" : "text-muted hover:text-amber-500",
       )}
       aria-pressed={watched}
@@ -73,7 +73,7 @@ export function NoteButton({ kind, id }: { kind: WatchKind; id: string }) {
     <button
       type="button"
       className={cn(
-        "inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs hover:bg-canvas",
+        "bx-tap inline-flex h-7 items-center gap-1 rounded-md px-1.5 text-xs hover:bg-canvas",
         has || open ? "text-link" : "text-muted hover:text-link",
       )}
       aria-pressed={open}

@@ -8,6 +8,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol } from "../lib/network.ts"
 import { invertNumber, useMarketInvert } from "../lib/marketInvert.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function Markets() {
   const { t } = useI18n()
@@ -43,8 +44,7 @@ export default function Markets() {
       <Panel>
         {query.loading ? <LoadingBlock /> : null}
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-        <p className="bx-swipe">{t("Swipe sideways to see all columns →").replace(/\s*→\s*$/, "")} <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
-        <div className="bx-scroll overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -91,7 +91,7 @@ export default function Markets() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
     </div>
   )
