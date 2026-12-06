@@ -10,6 +10,7 @@ import { asAmount, type OpView } from "../lib/ops.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 const ASSET_OPS_PAGE = 25
 
@@ -175,7 +176,7 @@ export function SettlementTimeline({ assetId }: { assetId: string }) {
       {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       {query.data && !all.length ? <Empty title="No settlement history" body="No global settlement, collateral bid or bid execution for this asset is in the operation index." /> : null}
       {events.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -206,7 +207,7 @@ export function SettlementTimeline({ assetId }: { assetId: string }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
     </div>
   )

@@ -1,13 +1,13 @@
 import * as TabsPrimitive from "@radix-ui/react-tabs"
-import type { ComponentProps } from "react"
+import type { ComponentProps, Ref } from "react"
 import { cn } from "../../lib/utils.ts"
 
 export function Tabs(props: ComponentProps<typeof TabsPrimitive.Root>) {
   return <TabsPrimitive.Root {...props} />
 }
 
-export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrimitive.List>) {
-  return <TabsPrimitive.List className={cn("flex gap-1 overflow-x-auto border-b border-line", className)} {...props} />
+export function TabsList({ className, ref, ...props }: ComponentProps<typeof TabsPrimitive.List> & { ref?: Ref<HTMLDivElement> }) {
+  return <TabsPrimitive.List ref={ref} className={cn("flex gap-1 overflow-x-auto border-b border-line", className)} {...props} />
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {

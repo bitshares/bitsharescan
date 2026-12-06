@@ -25,6 +25,7 @@ import { fetchBlockOps } from "../lib/history.ts"
 import { cn, linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const BLOCK_TABS = ["overview", "transactions", "virtuals", "participants"] as const
 type BlockTab = (typeof BLOCK_TABS)[number]
@@ -267,7 +268,7 @@ function ParticipantsTable({ rows }: { rows: BlockParticipant[] }) {
         <h2 className="text-sm font-medium text-ink">{title}</h2>
         <p className="text-xs text-muted">{t("Fee-paying accounts of the signed transactions in this block. Virtual operations are not included. An operation paid in another asset counts the standard BTS fee for its type (marked ≈).")}</p>
       </div>
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full min-w-[640px] text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -290,7 +291,7 @@ function ParticipantsTable({ rows }: { rows: BlockParticipant[] }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
     </div>
   )
 }

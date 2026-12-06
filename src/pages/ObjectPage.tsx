@@ -16,6 +16,7 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { orderFlagRows } from "../components/OrderFlags.tsx"
 import { WitnessKeyHistory } from "../components/WitnessHistory.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function ObjectPage() {
   const { id = "" } = useParams()
@@ -362,7 +363,7 @@ function OrderLifecycle({ orderId, live }: { orderId: string; live: Record<strin
       </Panel>
       {ops.length ? (
         <Panel title="Order events" className="mb-4">
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[760px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -385,7 +386,7 @@ function OrderLifecycle({ orderId, live }: { orderId: string; live: Record<strin
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {ops.length >= 300 ? <p className="border-t border-line px-4 py-3 text-xs text-muted">{t("Showing the first {n} events.", { n: 300 })}</p> : null}
         </Panel>
       ) : null}

@@ -15,6 +15,7 @@ import {
   type RankingWindow,
 } from "../lib/rankings.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function Rankings() {
   const { t } = useI18n()
@@ -152,7 +153,7 @@ function RankPanel({
       {query.loading && !data ? <div className="p-4"><LoadingBlock lines={6} /></div> : null}
       {data ? (
         data.rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[420px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -179,7 +180,7 @@ function RankPanel({
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No activity in this window.")}</p>
       ) : null}
     </Panel>

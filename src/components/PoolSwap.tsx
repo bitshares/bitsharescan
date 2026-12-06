@@ -233,6 +233,7 @@ export function PoolSwap({ pool, btsUsd }: { pool: Pool; btsUsd?: number | null 
             <label className="flex h-9 min-w-0 flex-1 items-center gap-1 rounded-lg border border-line bg-card px-3 text-sm">
               <input
                 value={slippageMode === "custom" ? slippage : ""}
+                aria-label={t("Slippage tolerance")}
                 placeholder="0.50"
                 inputMode="decimal"
                 onFocus={() => setSlippageMode("custom")}
@@ -360,6 +361,7 @@ function AmountField({
         <input
           value={value}
           placeholder="0"
+          aria-label={label}
           inputMode="decimal"
           onChange={(event) => onChange(event.target.value.replace(/[^\d.]/g, ""))}
           className="h-full min-w-0 flex-1 bg-transparent px-3 font-mono text-sm text-ink outline-none"

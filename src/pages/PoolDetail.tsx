@@ -12,6 +12,7 @@ import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { PoolSwap } from "../components/PoolSwap.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function PoolDetail() {
   const { id = "" } = useParams()
@@ -69,7 +70,7 @@ export default function PoolDetail() {
           </Panel>
           <Panel title={t("Recent deposits, withdrawals, and swaps")}>
             {data.history.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[720px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -90,7 +91,7 @@ export default function PoolDetail() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No pool history returned for this market.")}</p>}
           </Panel>
         </>
@@ -130,7 +131,7 @@ function PoolActivityPanel({ pool, tvl, btsUsd, activity, loading, error, onRetr
       {loading && !activity ? <LoadingBlock lines={3} /> : null}
       {error ? <div className="p-4"><ErrorBox message={error} onRetry={onRetry} /></div> : null}
       {activity ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[760px] text-start text-sm" data-pool-activity="">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -178,7 +179,7 @@ function PoolActivityPanel({ pool, tvl, btsUsd, activity, loading, error, onRetr
             {tvl == null ? `${t("No yield without a TVL: this pool has no BTS route to price it.")} ` : ""}
             {activity.capped ? t("Stopped after {n} operations; the longest window is incomplete.", { n: formatInt(activity.scanned) }) : t("{n} operations read since {time} UTC.", { n: formatInt(activity.scanned), time: activity.since.replace("T", " ") })}
           </p>
-        </div>
+        </TableScroll>
       ) : null}
       {activity?.daily?.length ? <PoolDailyChart pool={pool} tvl={tvl} activity={activity} /> : null}
     </Panel>

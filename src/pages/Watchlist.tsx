@@ -192,6 +192,7 @@ export default function WatchlistPage() {
           <input
             ref={fileRef}
             type="file"
+            aria-label={t("Import JSON")}
             accept="application/json,.json"
             className="hidden"
             onChange={(event) => {
@@ -267,6 +268,7 @@ export default function WatchlistPage() {
                         value={draft}
                         maxLength={2000}
                         rows={3}
+                        aria-label={t("Private note")}
                         onChange={(event) => setDraft(event.target.value)}
                         className="w-full rounded-lg border border-line bg-page px-3 py-2 text-sm text-ink outline-none focus:border-link"
                       />

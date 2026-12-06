@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { analyzeTransaction, estimateTransferFee, parseTxJson, type TxToolResult } from "../lib/txTools.ts"
 import { cleanError, linkClass } from "../lib/utils.ts"
 import { coreSymbol } from "../lib/network.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 /** One public key can be referenced by thousands of accounts; list a few and link the rest to the key lookup page. */
 const KEY_ACCOUNT_LIMIT = 25
@@ -154,7 +155,7 @@ function ResultView({ result }: { result: TxToolResult }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Panel title={t("Required fees")}>
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[360px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -173,7 +174,7 @@ function ResultView({ result }: { result: TxToolResult }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         <p className="border-t border-line px-4 py-3 text-sm">
           <span className="text-muted">{t("Total")}: </span>
           <span className="font-mono tabular-nums font-medium">{result.feeTotalText}</span>

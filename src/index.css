@@ -384,3 +384,94 @@ code,
 html {
   scroll-padding-bottom: 72px;
 }
+
+/* TableScroll: phones freeze the first column (or the first two when the first is just a rank number) while the rest
+   scrolls under it. Cells that span the whole row (empty and loading rows) are left alone. */
+@media (max-width: 767px) {
+  .bx-sticky:not([data-sticky="0"]) table > :is(thead, tbody, tfoot) > tr > :is(th, td):first-child:not([colspan]) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    background-color: var(--color-card, #fff);
+    box-shadow: 1px 0 0 var(--color-line, #e7eaf3);
+  }
+  .bx-sticky:not([data-sticky="0"]) table > thead > tr > th:first-child:not([colspan]) {
+    background-color: var(--color-canvas, #f8f9fa);
+  }
+  .bx-sticky[data-sticky="2"] table > :is(thead, tbody, tfoot) > tr > :is(th, td):nth-child(2):not([colspan]) {
+    position: sticky;
+    inset-inline-start: var(--bx-col1, 2rem);
+    z-index: 2;
+    background-color: var(--color-card, #fff);
+    box-shadow: 1px 0 0 var(--color-line, #e7eaf3);
+  }
+  .bx-sticky[data-sticky="2"] table > thead > tr > th:nth-child(2):not([colspan]) {
+    background-color: var(--color-canvas, #f8f9fa);
+  }
+  .bx-sticky[data-sticky="2"] table > :is(thead, tbody, tfoot) > tr > :is(th, td):first-child:not([colspan]) {
+    box-shadow: none;
+  }
+}
+.bx-sticky:focus-visible {
+  outline: 2px solid var(--color-link, #0784c3);
+  outline-offset: -2px;
+}
+
+/* Single-row tab scrollers: no visible scrollbar (the row still scrolls by touch, wheel and keyboard). */
+.bx-noscrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.bx-noscrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Small icon buttons (copy, QR, star, note) keep their look but get a 40px hit area on phones and touch screens.
+   The negative margin hands the extra size back so rows do not grow. */
+@media (max-width: 767px), (pointer: coarse) {
+  .bx-tap {
+    min-width: 40px;
+    min-height: 40px;
+    margin: -8px;
+  }
+  .bx-tap.px-1\.5 {
+    margin-inline: -4px;
+  }
+  .bx-pagesearch button[type="submit"] {
+    top: 0;
+    inset-inline-end: 0;
+    height: 100%;
+    min-width: 44px;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+
+/* Keyboard users: the first Tab stop jumps over the header straight to the page content. */
+.bx-skip {
+  position: absolute;
+  inset-inline-start: 8px;
+  top: -64px;
+  z-index: 100;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--color-link, #0784c3);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.bx-skip:focus {
+  top: 8px;
+}
+
+/* Hosts paint a fixed "Published with…" badge over the bottom-right corner. Keep content and the last table rows
+   clear of it so nothing important sits underneath at the end of a page. */
+@media (max-width: 767px) {
+  main {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  }
+  .bx-tablewrap {
+    scroll-margin-bottom: 96px;
+  }
+}

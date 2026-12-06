@@ -7,6 +7,7 @@ import { formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { opLabel } from "../lib/ops.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 function RoleBadge({ role }: { role: MemberRole }) {
   const { t } = useI18n()
@@ -23,7 +24,7 @@ function AccountTable({ rows, showCreates = true }: { rows: AccountVoteRow[]; sh
   const { t } = useI18n()
   if (!rows.length) return <p className="px-4 py-6 text-sm text-muted">{t("No proposal activity in this window.")}</p>
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[960px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -55,7 +56,7 @@ function AccountTable({ rows, showCreates = true }: { rows: AccountVoteRow[]; sh
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 
@@ -95,7 +96,7 @@ export function CommitteeVotes() {
             <h3 className="px-4 text-sm font-semibold">{t("Committee proposals")}</h3>
             <p className="px-4 pb-3 text-xs text-muted">{t("Proposals that list committee-account (1.2.0) as a required active approval.")}</p>
             {data.committeeProposals.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[920px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -128,7 +129,7 @@ export function CommitteeVotes() {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 pb-4 text-sm text-muted">{t("No committee proposals in this window.")}</p>}
           </section>
 

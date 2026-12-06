@@ -7,6 +7,7 @@ import { compactNumber, formatRaw, toFloat } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -67,7 +68,7 @@ export default function Locking() {
       {query.error ? <ErrorBox message={query.error} onRetry={query.reload} /> : null}
       <Panel title="Totals by lock type" className="mb-4" bodyClassName="">
         <p className="px-4 pt-3 text-xs text-muted">{t("Voting power is the ticket value field. Many lock_forever tickets currently store 0, so that total undercounts them.")}</p>
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -93,7 +94,7 @@ export default function Locking() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       </Panel>
       <Panel title={t("Top lockers")} className="mb-4">
         {query.loading && !data ? <LoadingBlock /> : null}
@@ -120,7 +121,7 @@ export default function Locking() {
 function TicketTable({ rows }: { rows: Ticket[] }) {
   const { t } = useI18n()
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[760px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -149,7 +150,7 @@ function TicketTable({ rows }: { rows: Ticket[] }) {
           })}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 

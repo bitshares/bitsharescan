@@ -12,6 +12,7 @@ import { db } from "../lib/node.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -81,7 +82,7 @@ export default function Assets() {
             {searching ? <AssetSearchResults filters={filters} /> : <>
             {query.loading && !query.data ? <LoadingBlock /> : null}
             {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[720px] text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -111,7 +112,7 @@ export default function Assets() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <Pager
               page={page}
               hasPrev={page > 1}

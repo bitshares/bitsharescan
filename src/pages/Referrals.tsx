@@ -10,6 +10,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
 import { fetchReferralsOverview, type ReferralRow } from "../lib/referrals.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const TOP_OPTIONS = [25, 50, 100]
 type Board = "referrers" | "registrars" | "lifetimeReferrers"
@@ -95,7 +96,7 @@ export default function Referrals() {
           </div>
           <Panel className="mt-3" title={t(board === "registrars" ? "Top registrars" : board === "lifetimeReferrers" ? "Top lifetime referrers" : "Top referrers")}>
             {rows.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[640px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -112,7 +113,7 @@ export default function Referrals() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No matching referrers.")}</p>}
           </Panel>
           <Panel

@@ -5,6 +5,7 @@ import { countOpsByType, fetchAllWithdrawPermissions, fetchRecentOps } from "../
 import { formatDuration, formatInt } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { networkHasEs } from "../lib/network.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 /** withdraw_permission_create, _update, _claim, _delete. */
 const WP_TYPES = [25, 26, 27, 28]
@@ -42,7 +43,7 @@ export default function WithdrawPermissions() {
         {live.error ? <div className="p-4"><ErrorBox message={live.error} onRetry={live.reload} /></div> : null}
         {live.data && !rows.length ? <Empty title="No live withdraw permissions right now." /> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[900px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -71,7 +72,7 @@ export default function WithdrawPermissions() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
       <Panel title="Recent withdraw permission operations">

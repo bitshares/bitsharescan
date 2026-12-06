@@ -8,6 +8,7 @@ import { formatFixed, toFloat } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { db } from "../lib/node.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 /** One side of the displayed order book: price in `right` per `left`, amount in `left`. */
 export type DepthRow = { price: number; amount: number }
@@ -91,7 +92,7 @@ export function PoolVsBook({
   return (
     <Panel title="Order book vs liquidity pools">
       <DepthChart bids={bids} asks={asks} pools={pools} mid={mid} right={right} left={left} priceDp={priceDp} />
-      <div className="overflow-x-auto border-t border-line">
+      <TableScroll className="border-t border-line">
         <table className="w-full min-w-[720px] text-start text-sm" data-pool-vs-book="">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -141,7 +142,7 @@ export function PoolVsBook({
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <p className="border-t border-line px-4 py-2 text-xs text-muted">
         {t("Pool prices include the pool taker fee; market fees and transaction fees are not included. Curves show how much {asset} each pool fills before its effective price reaches that level, next to the cumulative order book.", { asset: left })}
       </p>

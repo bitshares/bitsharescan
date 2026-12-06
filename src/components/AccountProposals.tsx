@@ -13,6 +13,7 @@ import {
   type ProposalRow,
 } from "../lib/proposals.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 const ACCOUNT_PROPOSAL_PAGE_SIZE = 25
 
@@ -167,11 +168,7 @@ export function AccountProposals({
       ) : null}
       {shown.length && !query.loading ? (
         <>
-          <p className="bx-swipe px-4 pt-3 text-xs text-muted">
-            {t("Swipe sideways to see all columns →").replace(/\s*→\s*$/, "")}{" "}
-            <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span>
-          </p>
-          <div className="bx-scroll overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[720px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -215,7 +212,7 @@ export function AccountProposals({
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         </>
       ) : null}
       {rows.length > ACCOUNT_PROPOSAL_PAGE_SIZE ? (

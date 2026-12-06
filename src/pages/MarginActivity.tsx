@@ -10,6 +10,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { fetchMarginActivity } from "../lib/marginActivity.ts"
 import { networkHasEs } from "../lib/network.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 export default function MarginActivity() {
   const { t } = useI18n()
@@ -108,7 +109,7 @@ export default function MarginActivity() {
           </Panel>
           <Panel className="mt-4" title={t("Activity by smart asset")}>
             {data.assets.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[720px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -137,12 +138,12 @@ export default function MarginActivity() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No margin activity in this range.")}</p>}
           </Panel>
           <Panel className="mt-4" title={t("Top margin movers")} extra={<span className="text-xs text-muted">{selectedSymbol}</span>}>
             {data.movers.length ? (
-              <div className="overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[720px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -169,7 +170,7 @@ export default function MarginActivity() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             ) : <p className="px-4 py-8 text-center text-sm text-muted">{t("No margin activity in this range.")}</p>}
           </Panel>
           <p className="mt-4 text-sm text-muted">

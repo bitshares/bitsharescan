@@ -19,6 +19,9 @@ import { AssetChangeHistory } from "../components/ChangeHistory.tsx"
 import { AssetOps, SettlementTimeline } from "../components/AssetHistory.tsx"
 import { AssetActivity } from "../components/AssetActivity.tsx"
 import { HolderConcentration } from "../components/HolderConcentration.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
+import { Tabs } from "../components/ui/tabs.tsx"
+import { MobileCollapse, StickyTabBar } from "../components/ui/sticky-tabs.tsx"
 
 const PAGE_SIZE = 25
 const BSRM = ["Global settlement", "No settlement", "Individual settlement to fund", "Individual settlement to order"]
@@ -75,8 +78,8 @@ export default function AssetDetail() {
       {bundle.loading ? <LoadingBlock lines={6} /> : null}
       {bundle.error ? <ErrorBox message={bundle.error} onRetry={bundle.reload} /> : null}
       {asset && data ? (
-        <>
-          <header className="mb-4">
+        <Tabs value={tab} onValueChange={setTab}>
+          <header className="mb-3">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold">{asset.symbol}</h1>
               <CopyButton value={asset.symbol} />
@@ -91,28 +94,30 @@ export default function AssetDetail() {
             <p className="mt-1 inline-flex items-center gap-1 font-mono text-xs text-muted">{asset.id}<CopyButton value={asset.id} /></p>
           </header>
           <PrivateNote kind="asset" id={asset.symbol} />
+          <StickyTabBar
+            label={t("Asset sections")}
+            value={tab}
+            onValueChange={setTab}
+            primary={tabs.filter((item) => ["transfers", "activity", "holders", "feeds", "markets", "pools"].includes(item))}
+            items={tabs.map((item) => ({ value: item, label: t(tabLabel(item)) }))}
+          />
           <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label={t("Price")} value={Number.isFinite(priceUsd) && priceUsd > 0 ? `$${formatDecimal(priceUsd)}` : "—"} hint={data.settledPrice ? t("Global settlement price") : data.usdSource || t("No market with volume")} title={data.usdSource} />
             <Stat label={t("Market cap")} value={cap == null ? "—" : compactUsd(cap)} hint={supplyFloat == null ? "" : t("{n} {sym} supply", { n: compactNumber(supplyFloat), sym: asset.symbol })} />
             <Stat label={t("Holders")} value={holders.data ? formatRaw(holders.data.total, 0) : "—"} hint={holders.data?.relation === "gte" ? t("At least this many") : t("Non-zero balances")} />
             <Stat label={t("Current supply")} value={formatRaw(data.dynamic.current_supply ?? 0, asset.precision)} hint={t("{n} decimal places", { n: asset.precision })} />
           </div>
-          <div className="mb-4 grid gap-4 lg:grid-cols-2">
-            <Panel title={t("Overview")}>
-              <KeyValue rows={overviewRows(data)} />
-            </Panel>
-            <Panel title={t("Markets")}>
-              <MarketList data={data} />
-            </Panel>
-          </div>
-          <Panel>
-            <div className="flex gap-1 overflow-x-auto border-b border-line px-2">
-              {tabs.map((item) => (
-                <button key={item} type="button" onClick={() => setTab(item)} className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium ${tab === item ? "border-link text-link" : "border-transparent text-muted"}`}>
-                  {t(tabLabel(item))}
-                </button>
-              ))}
+          <MobileCollapse title={t("Overview")} summary={t("Markets")}>
+            <div className="mb-4 grid gap-4 lg:grid-cols-2">
+              <Panel title={t("Overview")}>
+                <KeyValue rows={overviewRows(data)} />
+              </Panel>
+              <Panel title={t("Markets")}>
+                <MarketList data={data} />
+              </Panel>
             </div>
+          </MobileCollapse>
+          <Panel>
             {tab === "transfers" ? <AssetOps key={asset.id} assetId={asset.id} /> : null}
             {tab === "activity" ? <AssetActivity key={asset.id} assetId={asset.id} /> : null}
             {tab === "holders" ? <Holders assetId={asset.id} symbol={asset.symbol} assetPrecision={asset.precision} supply={data.dynamic.current_supply ?? 0} page={page} holders={holders} onPage={(next) => {
@@ -129,7 +134,7 @@ export default function AssetDetail() {
             {tab === "changes" ? <AssetChangeHistory assetId={asset.id} smart={smart} /> : null}
             {tab === "info" ? <Info data={data} /> : null}
           </Panel>
-        </>
+        </Tabs>
       ) : null}
     </div>
   )
@@ -216,7 +221,7 @@ function Holders({ assetId, symbol, assetPrecision, supply, page, holders, onPag
       <HolderConcentration assetId={assetId} symbol={symbol} precision={assetPrecision} supply={supply} />
       {holders.loading && !holders.data ? <LoadingBlock /> : null}
       {holders.error ? <div className="p-4"><ErrorBox message={holders.error} onRetry={holders.reload} /></div> : null}
-      <div className="overflow-x-auto">
+      <TableScroll>
         <table className="w-full text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -237,7 +242,7 @@ function Holders({ assetId, symbol, assetPrecision, supply, page, holders, onPag
             ))}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <Pager page={page} hasPrev={page > 1} hasNext={Boolean(holders.data && page * PAGE_SIZE < holders.data.total)} onPage={onPage} />
     </>
   )
@@ -270,7 +275,7 @@ function Feeds({ data }: { data: AssetPageData }) {
         { label: "Short backing asset", value: backing ? <AssetLink id={backing} /> : "—" },
         { label: "Published", value: bit.current_feed_publication_time ? <FormatTime time={bit.current_feed_publication_time} /> : "—" },
       ]} />
-      <div className="overflow-x-auto border-t border-line">
+      <TableScroll className="border-t border-line">
         <table className="w-full min-w-[720px] text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -300,7 +305,7 @@ function Feeds({ data }: { data: AssetPageData }) {
           </tbody>
         </table>
         {!bit.feeds?.length ? <p className="px-4 py-6 text-sm text-muted">{t("No feeds published.")}</p> : null}
-      </div>
+      </TableScroll>
       {backing ? <FeedHistory assetId={data.asset.id} backingId={backing} globallySettled={globallySettled(bit)} /> : null}
     </div>
   )
@@ -342,7 +347,7 @@ function FeedHistory({ assetId, backingId, globallySettled }: { assetId: string;
           setPage(1)
         }}
       />
-      <div className="overflow-x-auto border-t border-line">
+      <TableScroll className="border-t border-line">
         <table className="w-full min-w-[720px] text-start text-sm">
           <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
             <tr>
@@ -377,7 +382,7 @@ function FeedHistory({ assetId, backingId, globallySettled }: { assetId: string;
         {ops.loading && !ops.data ? <div className="p-4"><LoadingBlock lines={3} /></div> : null}
         {ops.error ? <div className="p-4"><ErrorBox message={ops.error} onRetry={ops.reload} /></div> : null}
         {ops.data && !ops.data.rows.length ? <p className="px-4 py-6 text-sm text-muted">{t("No feeds published in this window.")}</p> : null}
-      </div>
+      </TableScroll>
       <Pager
         page={page}
         hasPrev={page > 1}
@@ -402,7 +407,7 @@ function Positions({ data }: { data: AssetPageData }) {
     setSort((current) => current.key === key ? { key, dir: current.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "debt" || key === "collateral" ? "desc" : "asc" })
   }
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[760px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -425,7 +430,7 @@ function Positions({ data }: { data: AssetPageData }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 

@@ -8,6 +8,7 @@ import { resolveAccounts, flagNames } from "../lib/directory.ts"
 import { compactNumber, formatInt, formatTrimmed, timeAgo } from "../lib/format.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { cn, linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 
@@ -148,7 +149,7 @@ export function AssetSearchResults({ filters }: { filters: AssetFilters }) {
       ) : null}
       {data && !data.rows.length ? <Empty title={t("No assets match these filters.")} /> : null}
       {data?.rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[900px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -188,7 +189,7 @@ export function AssetSearchResults({ filters }: { filters: AssetFilters }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
       {data ? (
         <Pager

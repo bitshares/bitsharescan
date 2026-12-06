@@ -10,6 +10,7 @@ import { ChainParameterHistory } from "../components/ChangeHistory.tsx"
 import { chainPropertyRows, useChainProperties } from "../components/ChainIdentity.tsx"
 import { UnclaimedBalances } from "../components/UnclaimedBalances.tsx"
 import { currentNetwork } from "../lib/network.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const CORE_KEYS = new Set(["witness_pay_per_block", "worker_budget_per_day", "cashback_vesting_threshold", "fee_liquidation_threshold"])
 const TIME_KEYS = new Set([
@@ -88,7 +89,7 @@ export default function Network() {
             </Panel>
           ) : null}
           <Panel title={t("Fee schedule · scale {scale}", { scale: String(fees?.scale ?? "—") })}>
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[760px] text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -120,7 +121,7 @@ export default function Network() {
                   })}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
             <p className="border-t border-line px-4 py-3 text-xs text-muted">
               {t("Lifetime member fees are the residual after cashback of {pct}. Asset creation (op 10) also keeps 50% in the new asset's fee pool.", { pct: percentFromScale(Number(params.network_percent_of_fee ?? 0)) })}
             </p>

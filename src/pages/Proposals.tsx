@@ -8,6 +8,7 @@ import { networkHasEs } from "../lib/network.ts"
 import { fetchProposals, PROPOSAL_PAGE_SIZE, type ProposalTab } from "../lib/proposals.ts"
 import { linkClass } from "../lib/utils.ts"
 import { AccountList, ApprovalProgress, ProposalStatus, ProposalTypes } from "./proposalWidgets.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const COLUMNS = ["ID", "Proposer", "Operations", "Required approvals", "Approval progress", "Created", "Expires", "Status"]
 
@@ -81,8 +82,7 @@ export default function Proposals() {
           ) : null}
           {rows.length && !query.loading ? (
             <>
-              <p className="bx-swipe">{t("Swipe sideways to see all columns →").replace(/\s*→\s*$/, "")} <span className="inline-block rtl:rotate-180" aria-hidden="true">→</span></p>
-              <div className="bx-scroll overflow-x-auto">
+              <TableScroll>
                 <table className="w-full min-w-[720px] text-start text-sm">
                   <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                     <tr>
@@ -133,7 +133,7 @@ export default function Proposals() {
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </TableScroll>
             </>
           ) : null}
           {query.data && query.data.total > PROPOSAL_PAGE_SIZE ? (

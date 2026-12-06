@@ -8,6 +8,7 @@ import { fetchBtsUsd } from "../lib/usd.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 type Tab = "active" | "proposed" | "expired"
 
@@ -57,7 +58,7 @@ export default function Workers() {
         {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
         {query.data && !rows.length ? <p className="px-4 py-8 text-center text-sm text-muted">{t("No workers in this tab.")}</p> : null}
         {rows.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[1100px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -77,7 +78,7 @@ export default function Workers() {
                 {rows.map((row) => <WorkerLine key={row.id} row={row} btsUsd={btsUsd} core={core} />)}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
     </div>

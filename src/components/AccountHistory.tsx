@@ -9,6 +9,7 @@ import { formatInt, formatRaw, shortHash } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 /** GRAPHENE_PROXY_TO_SELF_ACCOUNT */
 const PROXY_TO_SELF = "1.2.5"
@@ -140,7 +141,7 @@ export function ControlledAccounts({ accountId }: { accountId: string }) {
       {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       {query.data && !rows.length ? <Empty title="No controlled accounts" body="No other account lists this account in its owner or active authority." /> : null}
       {rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[640px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -161,7 +162,7 @@ export function ControlledAccounts({ accountId }: { accountId: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
     </div>
   )
@@ -182,7 +183,7 @@ export function IssuedAssets({ accountId }: { accountId: string }) {
       {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       {query.data && !rows.length ? <Empty title="No issued assets" body="This account is not the issuer of any asset." /> : null}
       {rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[640px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -205,7 +206,7 @@ export function IssuedAssets({ accountId }: { accountId: string }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
     </div>
   )

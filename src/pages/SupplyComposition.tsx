@@ -8,6 +8,7 @@ import { useI18n } from "../lib/i18n.tsx"
 import { coreSymbol, networkHasEs } from "../lib/network.ts"
 import { fetchSupplyBreakdown, type SupplyBreakdown, type SupplyKey } from "../lib/supplyBreakdown.ts"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 type Group = { id: string; label: string; color: string; keys: SupplyKey[] }
 
@@ -141,7 +142,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
             ))}
           </ul>
         </div>
-        <div className="mt-3 overflow-x-auto">
+        <TableScroll className="mt-3">
           <table className="w-full min-w-[640px] text-start text-sm">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -189,7 +190,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
               </tr>
             </tbody>
           </table>
-        </div>
+        </TableScroll>
         {negative ? <p className="border-t border-line px-4 py-2.5 text-xs text-danger">{t("The parts add up to more than the current supply, so the unclassified remainder is negative: sources are read at slightly different times.")}</p> : null}
         <p className="border-t border-line px-4 py-2.5 text-xs text-muted">
           {t("Shares use the current supply as denominator. The holder concentration on the BTS Holders tab uses indexed liquid balances instead, which cover only {n} of the supply.", { n: pct(byKey.get("liquid")?.amount ?? 0, data.supply) })}
@@ -199,7 +200,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
       <div className="mt-4 grid gap-4 xl:grid-cols-2">
         <Panel title={t("Smartcoin collateral by asset")}>
           {topCollateral.length ? (
-            <div className="overflow-x-auto">
+            <TableScroll>
               <table className="w-full min-w-[520px] text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -226,7 +227,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
                   </tr>
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : (
             <p className="px-4 py-8 text-center text-sm text-muted">{t("No collateral found.")}</p>
           )}
@@ -241,7 +242,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
             <Stat label={t("Tickets")} value={formatInt(data.tickets.count)} hint={t("{n} BTS locked", { n: compactNumber(byKey.get("tickets")?.amount ?? 0) })} />
             <Stat label={t("Share of supply")} value={pct(byKey.get("tickets")?.amount ?? 0, data.supply)} />
           </div>
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -260,9 +261,9 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
           {data.tickets.years.length ? (
-            <div className="overflow-x-auto border-t border-line">
+            <TableScroll className="border-t border-line">
               <table className="w-full text-start text-sm">
                 <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                   <tr>
@@ -281,7 +282,7 @@ function Body({ data, core }: { data: SupplyBreakdown; core: string }) {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableScroll>
           ) : null}
           <p className="border-t border-line px-4 py-2.5 text-xs text-muted">{ticketNote(data, t)}</p>
         </Panel>

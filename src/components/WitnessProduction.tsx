@@ -5,6 +5,7 @@ import { formatInt } from "../lib/format.ts"
 import { useQuery } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { linkClass } from "../lib/utils.ts"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 const LOOKBACK = 1050
 
@@ -27,7 +28,7 @@ export function WitnessProduction() {
       {query.error ? <div className="p-4"><ErrorBox message={query.error} onRetry={query.reload} /></div> : null}
       {data && !data.rows.length ? <Empty title="No headers returned." /> : null}
       {data?.rows.length ? (
-        <div className="overflow-x-auto">
+        <TableScroll>
           <table className="w-full min-w-[520px] text-start text-sm" data-witness-production="">
             <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
               <tr>
@@ -53,7 +54,7 @@ export function WitnessProduction() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       ) : null}
     </Panel>
   )

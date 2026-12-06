@@ -15,6 +15,7 @@ import { networkHasEs } from "../lib/network.ts"
 import { cn, linkClass, routeForObject } from "../lib/utils.ts"
 import { AccountTags } from "./AccountTags.tsx"
 import { HoverLabel, TimeAgo, TimeHead, useTimeMode } from "./Now.tsx"
+import { TableScroll } from "./ui/table-scroll.tsx"
 
 export function CopyButton({ value, label }: { value: string; label?: string }) {
   const { t } = useI18n()
@@ -22,7 +23,7 @@ export function CopyButton({ value, label }: { value: string; label?: string }) 
   return (
     <button
       type="button"
-      className="inline-flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-canvas hover:text-link"
+      className="bx-tap inline-flex h-6 w-6 items-center justify-center rounded text-muted hover:bg-canvas hover:text-link"
       aria-label={label ?? t("Copy {value}", { value })}
       onClick={(event) => {
         event.preventDefault()
@@ -370,7 +371,7 @@ export function OpTable({ rows }: { rows: OpView[] }) {
     return <Empty title="No operations" body="Nothing matched this view yet." />
   }
   return (
-    <div className="overflow-x-auto">
+    <TableScroll>
       <table className="w-full min-w-[820px] text-start text-sm">
         <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
           <tr>
@@ -419,7 +420,7 @@ export function OpTable({ rows }: { rows: OpView[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableScroll>
   )
 }
 

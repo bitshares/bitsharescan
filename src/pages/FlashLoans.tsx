@@ -6,6 +6,7 @@ import { feeRatePercent, formatRaw } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
 import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
+import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const SAMET_TYPES = [64, 65, 66, 67, 68]
 
@@ -97,7 +98,7 @@ export default function FlashLoans() {
           <p className="px-4 py-8 text-center text-sm text-muted">{selectedLabel ? t("No funds for this asset.") : t("No funds.")}</p>
         ) : null}
         {visibleFunds.length ? (
-          <div className="overflow-x-auto">
+          <TableScroll>
             <table className="w-full min-w-[640px] text-start text-sm">
               <thead className="bg-canvas text-[11px] uppercase tracking-wide text-muted">
                 <tr>
@@ -121,7 +122,7 @@ export default function FlashLoans() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableScroll>
         ) : null}
       </Panel>
       <Panel title={t("Recent create, borrow, and repay operations")}>
