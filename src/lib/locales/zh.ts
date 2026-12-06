@@ -1278,7 +1278,7 @@ export const zh: Record<string, string> = {
   "For sale": "待售数量",
   "Total burned": "累计销毁",
   "Daily close · 30 days": "每日收盘 · 30 天",
-  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "每笔操作的 BTS 网络手续费只计一次，且只在索引账户是付费者时计入。不含订单成交市场费等虚拟操作。",
+  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. The All range is monthly.": "每笔操作的 BTS 网络手续费只计一次，且只在索引账户是付费者时计入。不含订单成交市场费等虚拟操作。全部范围按月。",
   "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.": "核心资产网络手续费按操作只计一次（不含虚拟操作），且只在索引账户是付费者时计入。",
   "{current} of {total}": "{current} / {total}",
   "Smart asset risk": "锚定资产风险",

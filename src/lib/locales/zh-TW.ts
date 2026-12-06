@@ -1278,7 +1278,7 @@ export const zhTW: Record<string, string> = {
   "For sale": "待售數量",
   "Total burned": "累計銷毀",
   "Daily close · 30 days": "每日收盤 · 30 天",
-  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "每筆操作的 BTS 網路手續費只計一次，且只在索引帳戶是付費者時計入。不含訂單成交市場費等虛擬操作。",
+  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. The All range is monthly.": "每筆操作的 BTS 網路手續費只計一次，且只在索引帳戶是付費者時計入。不含訂單成交市場費等虛擬操作。全部範圍按月。",
   "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.": "核心資產網路手續費按操作只計一次（不含虛擬操作），且只在索引帳戶是付費者時計入。",
   "{current} of {total}": "{current} / {total}",
   "Smart asset risk": "錨定資產風險",

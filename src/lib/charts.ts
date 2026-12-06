@@ -49,7 +49,7 @@ export const CHARTS: ChartDef[] = [
   { id: "ops-per-block", category: "Blockchain Data", title: "Average operations per block", description: "Unique operations divided by distinct blocks that day.", unit: "operations", digits: 2 },
   { id: "active-accounts", category: "Network", title: "Daily active accounts", description: "Accounts that appear in at least one operation that day.", unit: "accounts", digits: 0 },
   { id: "new-accounts", category: "Network", title: "Daily new accounts", description: "Account create operations per day.", unit: "accounts", digits: 0 },
-  { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.", unit: "BTS", digits: 2 },
+  { id: "daily-fees", category: "Network", title: "Daily BTS fees", description: "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. The All range is monthly.", unit: "BTS", digits: 2 },
   { id: "bts-supply", category: "Network", title: "BTS supply and reserve", description: "Current BTS supply and the reserve pool (maximum supply minus current supply), from the chain's hourly budget records (2.13.x). Each day shows the last record of that day, UTC.", unit: "BTS", digits: 0 },
   { id: "bts-budget", category: "Network", title: "Daily budget and supply change", description: "Daily sums of the chain's hourly budget records (2.13.x): witness budget, worker budget, fees returned to the reserve, and the net supply change (witness and worker budgets minus returned fees, unused witness budget, and leftover worker funds).", unit: "BTS", digits: 2 },
   { id: "daily-margin-call-fees", category: "Network", title: "Daily margin-call fees / margin-call count", description: "BTS fees charged on margin-call fills (BSIP-74, call orders 1.8.x, collateral in BTS), summed once per fill when the indexed account is the fee payer. The second series is the daily number of distinct margin-call fills, including fills whose fee is not in BTS. Force settlements (1.4.x) are excluded.", unit: "BTS", digits: 2 },
@@ -172,9 +172,9 @@ function rangeWindow(range: RangeId) {
 }
 
 function cacheKey(id: string, range: RangeId) {
-  // v6: All ranges use real daily buckets. The UTC date is part of the key so a tab
-  // left open overnight does not keep serving yesterday's window.
-  return `bitscan.chart.v6.${currentNetwork()}.${id}.${range}.${utcDay()}`
+  // v7: All fee charts include years before is_virtual was indexed (2023-09).
+  // The UTC date is part of the key so a tab left open overnight does not keep serving yesterday's window.
+  return `bitscan.chart.v7.${currentNetwork()}.${id}.${range}.${utcDay()}`
 }
 
 function readCache(id: string, range: RangeId) {
@@ -242,35 +242,95 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: num
   return out
 }
 
-async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, interval: "day" | "month" = "day") {
+function monthEnd(start: Date, lastFull: Date) {
+  const lastMonth = start.getUTCFullYear() === lastFull.getUTCFullYear() && start.getUTCMonth() === lastFull.getUTCMonth()
+  return lastMonth ? lastFull : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0, 23, 59, 59))
+}
+
+async function histogramOne(index: string, start: Date, end: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
+  let lastError: unknown
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const buckets = await oneHistogram(index, start, end, interval, filters, aggs)
+      return buckets.filter((bucket) => bucket.key_as_string)
+    } catch (error) {
+      const message = error instanceof Error ? error.message : ""
+      if (/index_not_found|no such index/i.test(message)) return [] as DayBucket[]
+      lastError = error
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error("The full history query failed. Try again.")
+}
+
+async function histogramMonths(starts: Date[], lastFull: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
+  const parts = await mapPool(starts, 3, (start) => histogramOne(monthIndex(start), start, monthEnd(start, lastFull), interval, filters, aggs))
+  return parts.flat()
+}
+
+/** High-volume years time out as one request. Try three-month chunks; fall back to single months. */
+async function histogramYearInChunks(year: number, lastFull: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
+  const quarters: Array<{ start: Date; end: Date; index: string; months: Date[] }> = []
+  for (let quarter = 0; quarter < 4; quarter += 1) {
+    const start = new Date(Date.UTC(year, quarter * 3, 1))
+    if (start > lastFull) break
+    const months: Date[] = []
+    const names: string[] = []
+    for (let month = 0; month < 3; month += 1) {
+      const monthStart = new Date(Date.UTC(year, quarter * 3 + month, 1))
+      if (monthStart > lastFull) break
+      months.push(monthStart)
+      names.push(monthIndex(monthStart))
+    }
+    if (!months.length) continue
+    quarters.push({ start, end: monthEnd(months[months.length - 1]!, lastFull), index: names.join(","), months })
+  }
+  const parts = await mapPool(quarters, 2, async (quarter) => {
+    try {
+      return await histogramOne(quarter.index, quarter.start, quarter.end, interval, filters, aggs)
+    } catch {
+      return histogramMonths(quarter.months, lastFull, interval, filters, aggs)
+    }
+  })
+  return parts.flat()
+}
+
+async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, interval: "day" | "month" = "day", monthChunkYears?: Set<number>) {
   const window = rangeWindow(range)
   if (range !== "all") return oneHistogram(window.index, window.start, window.end, interval, filters, aggs)
   const firstYear = currentNetwork() === "testnet" ? 2016 : 2015
   const years: number[] = []
   for (let year = firstYear; year <= window.end.getUTCFullYear(); year += 1) years.push(year)
-  // Year-sized daily histograms keep each request small. A few years run at a time so the
-  // full-history range stays around a few seconds instead of a long serial walk.
-  const perYear = await mapPool(years, 3, async (year) => {
+  const heavy = monthChunkYears ?? new Set<number>()
+  const results = new Map<number, DayBucket[]>()
+
+  async function loadYear(year: number) {
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59))
-    let buckets: DayBucket[] | null = null
-    let lastError: unknown
-    for (let attempt = 0; attempt < 2 && !buckets; attempt += 1) {
-      try {
-        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, interval, filters, aggs)
-      } catch (error) {
-        const message = error instanceof Error ? error.message : ""
-        if (/index_not_found|no such index/i.test(message)) {
-          buckets = []
-          break
-        }
-        lastError = error
-      }
+    const clipped = end > window.end ? window.end : end
+    if (heavy.has(year)) return histogramYearInChunks(year, window.end, interval, filters, aggs)
+    try {
+      return await histogramOne(yearOpIndexes(year), start, clipped, interval, filters, aggs)
+    } catch {
+      return histogramYearInChunks(year, window.end, interval, filters, aggs)
     }
-    if (!buckets) throw new Error(lastError instanceof Error ? "The full history query failed. Try again." : "The full history query failed. Try again.")
-    return buckets.filter((bucket) => bucket.key_as_string)
+  }
+
+  // Light years finish quickly as a single request. Do them first, then walk
+  // high-volume years one at a time so the fee-payer script does not overwhelm the gateway.
+  const light = years.filter((year) => !heavy.has(year))
+  const chunked = years.filter((year) => heavy.has(year))
+  const lightParts = await mapPool(light, 3, async (year) => {
+    const buckets = await loadYear(year)
+    results.set(year, buckets)
+    return buckets
   })
-  return perYear.flat()
+  void lightParts
+  await mapPool(chunked, 1, async (year) => {
+    const buckets = await loadYear(year)
+    results.set(year, buckets)
+    return buckets
+  })
+  return years.flatMap((year) => results.get(year) ?? [])
 }
 
 function pointsFrom(buckets: DayBucket[], pick: (bucket: DayBucket) => number): Point[] {
@@ -764,12 +824,15 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
   }
   if (id === "bts-supply" || id === "bts-budget") return loadBudget(id, range)
   if (id === "daily-fees") {
+    const interval = range === "all" ? "month" : "day"
     const buckets = await histogram(
       range,
-      [REAL, PAYER, { term: { "operation_history.op_object.fee.asset_id": "1.3.0" } }],
+      range === "all" ? FEE_PAYER_FILTERS_ALL : FEE_PAYER_FILTERS,
       { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
+      interval,
+      range === "all" ? heavyFeeYears() : undefined,
     )
-    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
+    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5), undefined, interval)
   }
   if (id === "daily-margin-call-fees") {
     const [buckets, debt] = await Promise.all([
@@ -828,7 +891,7 @@ async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
   const interval = feeSeriesInterval(range)
   const buckets = await histogram(
     range,
-    FEE_PAYER_FILTERS,
+    range === "all" ? FEE_PAYER_FILTERS_ALL : FEE_PAYER_FILTERS,
     {
       types: {
         terms: { field: "operation_type", size: 40, order: { fee: "desc" } },
@@ -836,6 +899,7 @@ async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
       },
     },
     interval,
+    range === "all" ? heavyFeeYears() : undefined,
   )
   const totals = new Map<string, number>()
   for (const bucket of buckets) {

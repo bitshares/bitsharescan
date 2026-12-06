@@ -1233,7 +1233,7 @@ export const ja: Record<string, string> = {
   "For sale": "販売数量",
   "Total burned": "累計バーン",
   "Daily close · 30 days": "日次終値 · 30 日",
-  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded.": "索引上のアカウントが手数料支払者である場合に限り、オペレーションごとに 1 回だけ合計した BTS ネットワーク手数料です。約定時のマーケット手数料などの仮想オペレーションは除外します。",
+  "BTS network fees summed once per operation, only when the indexed account is the fee payer. Virtual operations such as fill market fees are excluded. The All range is monthly.": "索引上のアカウントが手数料支払者である場合に限り、オペレーションごとに 1 回だけ合計した BTS ネットワーク手数料です。約定時のマーケット手数料などの仮想オペレーションは除外します。「すべて」は月次です。",
   "Core-asset network fees summed once per operation (virtual operations excluded), only when the indexed account is the fee payer.": "コア資産のネットワーク手数料をオペレーションごとに 1 回だけ合計し（仮想オペレーションは除外）、索引アカウントが支払者の場合に限ります。",
   "{current} of {total}": "{current} / {total}",
   "Active authority": "アクティブ権限",
