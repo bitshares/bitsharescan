@@ -2,7 +2,7 @@ import { CopyLinkButton } from "../components/PageTools.tsx"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Link, useParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock } from "../components/widgets.tsx"
-import { RANGES, chartById, loadChart, type LineSeries, type Point, type RangeId, type RankRow } from "../lib/charts.ts"
+import { RANGES, chartById, loadChart, type ChartNotice, type LineSeries, type Point, type RangeId, type RankRow } from "../lib/charts.ts"
 import { compactNumber, formatDecimal, formatInt, formatTime } from "../lib/format.ts"
 import { useFormatTime, useTimeMode } from "../components/Now.tsx"
 import { timeZoneSuffix } from "../lib/timePref.ts"
@@ -43,6 +43,7 @@ export default function ChartDetail() {
   const [attempt, setAttempt] = useState(0)
   const [quote, setQuote] = useState<BtsUsd | null>(null)
   const [updatedAt, setUpdatedAt] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ChartNotice | null>(null)
 
   useEffect(() => {
     if (!isPrice) {
@@ -62,7 +63,13 @@ export default function ChartDetail() {
     if (!chart) return
     let stop = false
     setError(null)
+    // Clear everything from the previous range so stale bars or lines never sit under the new range button while it loads.
     setPoints(null)
+    setRows(null)
+    setRowsTitle(null)
+    setGrid(null)
+    setSeries(null)
+    setNotice(null)
     setZoom(null)
     setUpdatedAt(null)
     loadChart(chart.id, range).then(
@@ -77,6 +84,7 @@ export default function ChartDetail() {
         setMonthlyUnique(data.monthlyUnique)
         setShown(data.series?.map((row) => row.id) ?? [])
         setUpdatedAt(data.updatedAt ?? null)
+        setNotice(data.notice ?? null)
       },
       (err: unknown) => {
         if (!stop) setError(err instanceof Error ? err.message : "Failed")
@@ -153,6 +161,7 @@ export default function ChartDetail() {
             <CopyLinkButton iconOnly />
           </div>
           <p className="mt-1 max-w-3xl text-sm text-muted">{t(chart.description)}</p>
+          {notice ? <p className="mt-1 max-w-3xl text-sm text-muted">{t(notice.text, notice.vars)}</p> : null}
           {monthlyUnique ? <p className="mt-1 text-sm text-muted">{t("All range shows monthly unique accounts, not a daily average.")}</p> : null}
           {isPrice ? (
             <div className="mt-3">

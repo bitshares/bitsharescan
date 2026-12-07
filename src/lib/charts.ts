@@ -12,6 +12,8 @@ export type RangeId = "1m" | "6m" | "1y" | "all"
 export type Point = { date: string; value: number }
 export type LineSeries = { id: string; label: string; points: Point[]; unit?: string; digits?: number; axis?: "left" | "right" }
 export type RankRow = { key: string; label: string; value: number }
+export type ChartNotice = { text: string; vars?: Record<string, string | number> }
+
 export type ChartData = {
   points: Point[]
   series?: LineSeries[]
@@ -22,6 +24,8 @@ export type ChartData = {
   grid?: number[][]
   updatedAt?: string
   stack?: boolean
+  /** A short note shown under the chart title (for example that part of the history is precomputed). */
+  notice?: ChartNotice
 }
 
 export type ChartCategory = "Blockchain Data" | "Market Data" | "Network" | "DeFi"
@@ -172,9 +176,9 @@ function rangeWindow(range: RangeId) {
 }
 
 function cacheKey(id: string, range: RangeId) {
-  // v7: All fee charts include years before is_virtual was indexed (2023-09).
+  // v8: the All range of the fee charts is built from the precomputed fee history plus a live tail.
   // The UTC date is part of the key so a tab left open overnight does not keep serving yesterday's window.
-  return `bitscan.chart.v7.${currentNetwork()}.${id}.${range}.${utcDay()}`
+  return `bitscan.chart.v8.${currentNetwork()}.${id}.${range}.${utcDay()}`
 }
 
 function readCache(id: string, range: RangeId) {
@@ -242,95 +246,35 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T, index: num
   return out
 }
 
-function monthEnd(start: Date, lastFull: Date) {
-  const lastMonth = start.getUTCFullYear() === lastFull.getUTCFullYear() && start.getUTCMonth() === lastFull.getUTCMonth()
-  return lastMonth ? lastFull : new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0, 23, 59, 59))
-}
-
-async function histogramOne(index: string, start: Date, end: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
-  let lastError: unknown
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const buckets = await oneHistogram(index, start, end, interval, filters, aggs)
-      return buckets.filter((bucket) => bucket.key_as_string)
-    } catch (error) {
-      const message = error instanceof Error ? error.message : ""
-      if (/index_not_found|no such index/i.test(message)) return [] as DayBucket[]
-      lastError = error
-    }
-  }
-  throw lastError instanceof Error ? lastError : new Error("The full history query failed. Try again.")
-}
-
-async function histogramMonths(starts: Date[], lastFull: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
-  const parts = await mapPool(starts, 3, (start) => histogramOne(monthIndex(start), start, monthEnd(start, lastFull), interval, filters, aggs))
-  return parts.flat()
-}
-
-/** High-volume years time out as one request. Try three-month chunks; fall back to single months. */
-async function histogramYearInChunks(year: number, lastFull: Date, interval: "day" | "month", filters: unknown[], aggs: Record<string, unknown>) {
-  const quarters: Array<{ start: Date; end: Date; index: string; months: Date[] }> = []
-  for (let quarter = 0; quarter < 4; quarter += 1) {
-    const start = new Date(Date.UTC(year, quarter * 3, 1))
-    if (start > lastFull) break
-    const months: Date[] = []
-    const names: string[] = []
-    for (let month = 0; month < 3; month += 1) {
-      const monthStart = new Date(Date.UTC(year, quarter * 3 + month, 1))
-      if (monthStart > lastFull) break
-      months.push(monthStart)
-      names.push(monthIndex(monthStart))
-    }
-    if (!months.length) continue
-    quarters.push({ start, end: monthEnd(months[months.length - 1]!, lastFull), index: names.join(","), months })
-  }
-  const parts = await mapPool(quarters, 2, async (quarter) => {
-    try {
-      return await histogramOne(quarter.index, quarter.start, quarter.end, interval, filters, aggs)
-    } catch {
-      return histogramMonths(quarter.months, lastFull, interval, filters, aggs)
-    }
-  })
-  return parts.flat()
-}
-
-async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, interval: "day" | "month" = "day", monthChunkYears?: Set<number>) {
+async function histogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>, interval: "day" | "month" = "day") {
   const window = rangeWindow(range)
   if (range !== "all") return oneHistogram(window.index, window.start, window.end, interval, filters, aggs)
   const firstYear = currentNetwork() === "testnet" ? 2016 : 2015
   const years: number[] = []
   for (let year = firstYear; year <= window.end.getUTCFullYear(); year += 1) years.push(year)
-  const heavy = monthChunkYears ?? new Set<number>()
-  const results = new Map<number, DayBucket[]>()
-
-  async function loadYear(year: number) {
+  // Year-sized daily histograms keep each request small. A few years run at a time so the
+  // full-history range stays around a few seconds instead of a long serial walk.
+  const perYear = await mapPool(years, 3, async (year) => {
     const start = new Date(Date.UTC(year, 0, 1))
     const end = new Date(Date.UTC(year, 11, 31, 23, 59, 59))
-    const clipped = end > window.end ? window.end : end
-    if (heavy.has(year)) return histogramYearInChunks(year, window.end, interval, filters, aggs)
-    try {
-      return await histogramOne(yearOpIndexes(year), start, clipped, interval, filters, aggs)
-    } catch {
-      return histogramYearInChunks(year, window.end, interval, filters, aggs)
+    let buckets: DayBucket[] | null = null
+    let lastError: unknown
+    for (let attempt = 0; attempt < 2 && !buckets; attempt += 1) {
+      try {
+        buckets = await oneHistogram(yearOpIndexes(year), start, end > window.end ? window.end : end, interval, filters, aggs)
+      } catch (error) {
+        const message = error instanceof Error ? error.message : ""
+        if (/index_not_found|no such index/i.test(message)) {
+          buckets = []
+          break
+        }
+        lastError = error
+      }
     }
-  }
-
-  // Light years finish quickly as a single request. Do them first, then walk
-  // high-volume years one at a time so the fee-payer script does not overwhelm the gateway.
-  const light = years.filter((year) => !heavy.has(year))
-  const chunked = years.filter((year) => heavy.has(year))
-  const lightParts = await mapPool(light, 3, async (year) => {
-    const buckets = await loadYear(year)
-    results.set(year, buckets)
-    return buckets
+    if (!buckets) throw new Error(lastError instanceof Error ? "The full history query failed. Try again." : "The full history query failed. Try again.")
+    return buckets.filter((bucket) => bucket.key_as_string)
   })
-  void lightParts
-  await mapPool(chunked, 1, async (year) => {
-    const buckets = await loadYear(year)
-    results.set(year, buckets)
-    return buckets
-  })
-  return years.flatMap((year) => results.get(year) ?? [])
+  return perYear.flat()
 }
 
 function pointsFrom(buckets: DayBucket[], pick: (bucket: DayBucket) => number): Point[] {
@@ -470,17 +414,6 @@ function feeTypeRows(buckets: TermsBucket[], top = 8): RankRow[] {
     .slice(0, top)
 }
 
-function mergeFeeBuckets(parts: TermsBucket[][]): TermsBucket[] {
-  const totals = new Map<string, number>()
-  for (const buckets of parts) {
-    for (const bucket of buckets) {
-      const key = String(bucket.key)
-      totals.set(key, (totals.get(key) ?? 0) + (bucket.fee?.value ?? 0))
-    }
-  }
-  return [...totals.entries()].map(([key, value]) => ({ key, fee: { value } }))
-}
-
 async function feeTypeTermBuckets(index: string, start: Date, end: Date, filters: unknown[]): Promise<TermsBucket[]> {
   const body = {
     size: 0,
@@ -514,58 +447,6 @@ async function feeTypeTermBuckets(index: string, start: Date, end: Date, filters
   throw lastError instanceof Error ? lastError : new Error("The full history query failed. Try again.")
 }
 
-/** High-volume years time out as a single terms+script agg on the public gateway. */
-function heavyFeeYears() {
-  return currentNetwork() === "testnet" ? new Set<number>() : new Set([2017, 2018, 2019, 2020, 2021, 2022, 2023])
-}
-
-async function yearFeeTypeTerms(year: number, lastFull: Date): Promise<TermsBucket[]> {
-  const start = new Date(Date.UTC(year, 0, 1))
-  const end = year === lastFull.getUTCFullYear() ? lastFull : new Date(Date.UTC(year, 11, 31, 23, 59, 59))
-  const byMonth = async () => {
-    const months: Date[] = []
-    for (let month = 0; month < 12; month += 1) {
-      const monthStart = new Date(Date.UTC(year, month, 1))
-      if (monthStart > lastFull) break
-      months.push(monthStart)
-    }
-    const parts = await mapPool(months, 3, async (monthStart) => {
-      const lastMonth = monthStart.getUTCFullYear() === lastFull.getUTCFullYear() && monthStart.getUTCMonth() === lastFull.getUTCMonth()
-      const monthEnd = lastMonth ? lastFull : new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0, 23, 59, 59))
-      try {
-        return await feeTypeTermBuckets(monthIndex(monthStart), monthStart, monthEnd, FEE_PAYER_FILTERS_ALL)
-      } catch (error) {
-        const message = error instanceof Error ? error.message : ""
-        if (/index_not_found|no such index/i.test(message)) return [] as TermsBucket[]
-        throw error
-      }
-    })
-    return mergeFeeBuckets(parts)
-  }
-  if (heavyFeeYears().has(year)) return byMonth()
-  try {
-    return await feeTypeTermBuckets(yearOpIndexes(year), start, end, FEE_PAYER_FILTERS_ALL)
-  } catch (error) {
-    const message = error instanceof Error ? error.message : ""
-    if (/index_not_found|no such index/i.test(message)) return []
-    return byMonth()
-  }
-}
-
-/** Full-history fees by type cannot be queried in one ES request (the gateway times out
- *  on bitshares-*). Years are aggregated separately and merged; heavy years are split
- *  by month. Older indexes omit is_virtual, so virtual ops are excluded by type. */
-async function loadFeesByTypeFullHistory(): Promise<ChartData> {
-  const empty = { points: [] as Point[], bucket: "day" as const, monthlyUnique: false }
-  const { lastFull } = lastFullUtcDay()
-  const startYear = currentNetwork() === "testnet" ? 2016 : 2015
-  const endYear = lastFull.getUTCFullYear()
-  const years = Array.from({ length: endYear - startYear + 1 }, (_, index) => startYear + index)
-  // Two years at a time: monthly queries inside a heavy year already run 3 wide.
-  const parts = await mapPool(years, 2, (year) => yearFeeTypeTerms(year, lastFull))
-  return { ...empty, rows: feeTypeRows(mergeFeeBuckets(parts)) }
-}
-
 /** Full-history top accounts cannot be queried in one ES request (the gateway times out
  *  on bitshares-*). Years are aggregated separately and merged; document counts are
  *  summed because one operation lives in a single year index. */
@@ -586,6 +467,113 @@ async function loadTopAccountsFullHistory(): Promise<ChartData> {
   const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
   await resolveAccounts(top.map(([id]) => id))
   return { ...empty, rows: top.map(([key, value]) => ({ key, label: accountLabel(key), value })) }
+}
+
+type FeeHistoryFile = {
+  generated_at?: string
+  cutoff: string
+  months: string[]
+  fees: Record<string, number[]>
+}
+
+/** One month of core-asset fees by operation type, in BTS. */
+type FeeMonth = { month: string; types: Record<string, number>; partialThrough?: string }
+
+let feeHistoryJob: Promise<FeeHistoryFile> | null = null
+
+/** Monthly fees by type, precomputed offline by scripts/build-fee-history.mjs through the last full month of the build. */
+function loadFeeHistoryFile() {
+  if (!feeHistoryJob) {
+    feeHistoryJob = fetch(`${import.meta.env.BASE_URL}data/fee-history/fees-monthly.json`)
+      .then((response) => {
+        if (!response.ok) throw new Error(`Fee history HTTP ${response.status}`)
+        return response.json() as Promise<FeeHistoryFile>
+      })
+      .then((body) => {
+        if (!Array.isArray(body.months) || !body.fees || !body.months.length) throw new Error("Fee history file is empty")
+        return body
+      })
+    feeHistoryJob.catch(() => {
+      feeHistoryJob = null
+    })
+  }
+  return feeHistoryJob
+}
+
+function withTimeout<T>(job: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms)
+    job.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error: unknown) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
+
+/** Live fees for every month after the history cutoff, up to the last full UTC day. */
+async function loadFeeTail(cutoff: string): Promise<FeeMonth[]> {
+  const { lastFull } = lastFullUtcDay()
+  const [year, month] = cutoff.split("-").map(Number)
+  const starts: Date[] = []
+  for (let cursor = new Date(Date.UTC(year!, month!, 1)); cursor <= lastFull; cursor = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 1))) starts.push(cursor)
+  const parts = await mapPool(starts, 2, async (start) => {
+    const full = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 0, 23, 59, 59))
+    const end = full > lastFull ? lastFull : full
+    const buckets = await feeTypeTermBuckets(monthIndex(start), start, end, FEE_PAYER_FILTERS_ALL)
+    const types: Record<string, number> = {}
+    for (const bucket of buckets) types[String(bucket.key)] = (bucket.fee?.value ?? 0) / 1e5
+    return { month: start.toISOString().slice(0, 7), types, partialThrough: full > lastFull ? lastFull.toISOString().slice(0, 10) : undefined } satisfies FeeMonth
+  })
+  return parts
+}
+
+/**
+ * Full fee history by month: the precomputed file plus a live tail for the months after its cutoff.
+ * If the live part fails or is slow, the history is still returned with a note.
+ */
+async function loadFeeMonths(): Promise<{ months: FeeMonth[]; notice: ChartNotice }> {
+  const history = await loadFeeHistoryFile()
+  const months: FeeMonth[] = history.months.map((month, index) => {
+    const types: Record<string, number> = {}
+    for (const [type, values] of Object.entries(history.fees)) {
+      const value = values[index] ?? 0
+      if (value) types[type] = value
+    }
+    return { month, types }
+  })
+  let notice: ChartNotice = { text: "All history is precomputed through {month}. Later days load live.", vars: { month: history.cutoff } }
+  try {
+    const tail = await withTimeout(loadFeeTail(history.cutoff), 30_000)
+    months.push(...tail)
+    const partial = tail.find((row) => row.partialThrough)
+    if (partial) notice = { text: "All history is precomputed through {month}. {live} covers only up to {date}.", vars: { month: history.cutoff, live: partial.month, date: partial.partialThrough ?? "" } }
+  } catch {
+    notice = { text: "The latest months after {month} could not be loaded. Showing the precomputed history only.", vars: { month: history.cutoff } }
+  }
+  return { months, notice }
+}
+
+async function loadDailyFeesAll(): Promise<ChartData> {
+  const { months, notice } = await loadFeeMonths()
+  const points = months.map((row) => ({ date: `${row.month}-01`, value: Object.values(row.types).reduce((sum, value) => sum + value, 0) }))
+  return { ...finish("all", points, undefined, "month"), notice }
+}
+
+async function loadFeesByTypeAll(): Promise<ChartData> {
+  const { months, notice } = await loadFeeMonths()
+  const totals = new Map<string, number>()
+  for (const row of months) for (const [type, value] of Object.entries(row.types)) totals.set(type, (totals.get(type) ?? 0) + value)
+  const rows = [...totals.entries()]
+    .map(([key, value]) => ({ key, label: typeLabel(Number(key)), value }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 8)
+  return { points: [], bucket: "day", monthlyUnique: false, rows, notice }
 }
 
 async function loadRank(id: string, range: RangeId): Promise<ChartData> {
@@ -635,7 +623,7 @@ async function loadRank(id: string, range: RangeId): Promise<ChartData> {
     return { ...empty, rows: buckets.map((bucket) => ({ key: String(bucket.key), label: accountLabel(String(bucket.key)), value: bucket.ops?.value ?? bucket.doc_count ?? 0 })) }
   }
   if (id === "fees-by-type") {
-    if (range === "all") return loadFeesByTypeFullHistory()
+    if (range === "all") return loadFeesByTypeAll()
     const data = await termAgg(range, FEE_PAYER_FILTERS, {
       rows: { terms: { field: "operation_type", size: 8, order: { fee: "desc" } }, aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } } },
     })
@@ -824,15 +812,13 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
   }
   if (id === "bts-supply" || id === "bts-budget") return loadBudget(id, range)
   if (id === "daily-fees") {
-    const interval = range === "all" ? "month" : "day"
+    if (range === "all") return loadDailyFeesAll()
     const buckets = await histogram(
       range,
-      range === "all" ? FEE_PAYER_FILTERS_ALL : FEE_PAYER_FILTERS,
+      FEE_PAYER_FILTERS,
       { metric: { sum: { field: "operation_history.op_object.fee.amount" } } },
-      interval,
-      range === "all" ? heavyFeeYears() : undefined,
     )
-    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5), undefined, interval)
+    return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   if (id === "daily-margin-call-fees") {
     const [buckets, debt] = await Promise.all([
@@ -889,18 +875,28 @@ function feeSeriesInterval(range: RangeId): "day" | "month" {
 
 async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
   const interval = feeSeriesInterval(range)
-  const buckets = await histogram(
-    range,
-    range === "all" ? FEE_PAYER_FILTERS_ALL : FEE_PAYER_FILTERS,
-    {
-      types: {
-        terms: { field: "operation_type", size: 40, order: { fee: "desc" } },
-        aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } },
+  let notice: ChartNotice | undefined
+  let buckets: DayBucket[]
+  if (range === "all") {
+    const all = await loadFeeMonths()
+    notice = all.notice
+    buckets = all.months.map((month) => ({
+      key_as_string: `${month.month}-01`,
+      types: { buckets: Object.entries(month.types).map(([key, value]) => ({ key, fee: { value: value * 1e5 } })) },
+    }))
+  } else {
+    buckets = await histogram(
+      range,
+      FEE_PAYER_FILTERS,
+      {
+        types: {
+          terms: { field: "operation_type", size: 40, order: { fee: "desc" } },
+          aggs: { fee: { sum: { field: "operation_history.op_object.fee.amount" } } },
+        },
       },
-    },
-    interval,
-    range === "all" ? heavyFeeYears() : undefined,
-  )
+      interval,
+    )
+  }
   const totals = new Map<string, number>()
   for (const bucket of buckets) {
     for (const row of bucket.types?.buckets ?? []) {
@@ -943,7 +939,7 @@ async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
     date: point.date,
     value: series.reduce((sum, row) => sum + (row.points[index]?.value ?? 0), 0),
   }))
-  return { ...finish(range, points, series, interval), stack: true }
+  return { ...finish(range, points, series, interval), stack: true, notice }
 }
 
 export async function loadChart(id: string, range: RangeId) {
