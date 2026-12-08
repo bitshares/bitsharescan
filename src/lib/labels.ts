@@ -16,7 +16,7 @@ import { currentNetwork, type NetworkId } from "./network.ts"
  * and tagged "Witness" / "Committee".
  */
 
-export type TagKind = "system" | "witness" | "committee" | "exchange" | "gateway"
+export type TagKind = "system" | "witness" | "committee" | "exchange" | "gateway" | "faucet"
 
 export type AccountTag = {
   kind: TagKind
@@ -30,6 +30,8 @@ type StaticEntry = { name: string; id: string; tags: AccountTag[] }
 
 const SYSTEM: AccountTag = { kind: "system", label: "System" }
 const exchange = (venue: string): AccountTag => ({ kind: "exchange", label: "Exchange", detail: venue })
+/** Account-registration faucet (registrar that pays new accounts' registration fees). */
+const faucet = (name: string): AccountTag => ({ kind: "faucet", label: "Faucet", detail: name })
 
 const STATIC_ENTRIES: StaticEntry[] = [
   { name: "committee-account", id: "1.2.0", tags: [SYSTEM] },
@@ -42,6 +44,7 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "gate-bts-off001", id: "1.2.891553", tags: [exchange("Gate")] },
   { name: "bit2020bts", id: "1.2.1698075", tags: [exchange("ZB")] },
   { name: "zbsend001", id: "1.2.814225", tags: [exchange("ZB")] },
+  { name: "zbbts001", id: "1.2.814231", tags: [exchange("ZB")] },
   { name: "aex-bts-withdrawal-wallet", id: "1.2.454190", tags: [exchange("AEX")] },
   { name: "aex-bts-deposit-wallet", id: "1.2.453016", tags: [exchange("AEX")] },
   { name: "polo-wallet-03", id: "1.2.1830666", tags: [exchange("Poloniex")] },
@@ -64,6 +67,20 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "huobi-bts-withdrawal", id: "1.2.813681", tags: [exchange("Huobi")] },
   { name: "indodax-cold", id: "1.2.1704337", tags: [exchange("Indodax")] },
   { name: "bitcoinindonesia", id: "1.2.35250", tags: [exchange("Indodax")] },
+  // Account-registration faucets (registrars), as named by the user on 2026-12-08. These are not exchanges, so
+  // exchangeAccounts() (exchange flows board) leaves them out.
+  { name: "cryptobridge", id: "1.2.374566", tags: [faucet("CryptoBridge")] },
+  { name: "openledger", id: "1.2.96393", tags: [faucet("OpenLedger")] },
+  { name: "icowallet.reg", id: "1.2.385725", tags: [faucet("ICOWallet")] },
+  { name: "onboarding.bitshares.foundation", id: "1.2.450921", tags: [faucet("BitShares Foundation")] },
+  { name: "citadel", id: "1.2.694571", tags: [faucet("Citadel")] },
+  { name: "bts-unicorn", id: "1.2.1113662", tags: [faucet("BTS Unicorn")] },
+  { name: "deex-faucet", id: "1.2.643864", tags: [faucet("DEEX")] },
+  { name: "gdex-faucet", id: "1.2.466046", tags: [faucet("GDEX")] },
+  { name: "algo-reg", id: "1.2.1066089", tags: [faucet("Algo")] },
+  { name: "register.hellobts", id: "1.2.380507", tags: [faucet("HelloBTS")] },
+  { name: "superledger.reg", id: "1.2.520432", tags: [faucet("Superledger")] },
+  { name: "bts.api", id: "1.2.17266", tags: [faucet("BTS API")] },
 ]
 
 const staticByKey = new Map<string, AccountTag[]>()
@@ -82,8 +99,14 @@ export function exchangeAccounts(): Array<{ name: string; id: string; venue: str
   return out
 }
 
+/** Display detail of a curated entry: the exchange venue, else the faucet name. */
+function curatedDetail(entry: StaticEntry): string | undefined {
+  const tag = entry.tags.find((item) => item.kind === "exchange") ?? entry.tags.find((item) => item.kind === "faucet")
+  return tag?.detail
+}
+
 /**
- * Curated accounts whose name, id or exchange name starts with `prefix`, so "gate" and "mexc" find the exchange wallets
+ * Curated accounts whose name, id, exchange name or faucet name starts with `prefix`, so "gate" and "mexc" find the exchange wallets
  * even when the account name does not spell the venue.
  */
 export function knownAccountsMatching(prefix: string): Array<{ name: string; id: string; venue?: string }> {
@@ -91,9 +114,9 @@ export function knownAccountsMatching(prefix: string): Array<{ name: string; id:
   if (!q) return []
   return STATIC_ENTRIES.filter((entry) => {
     if (entry.name.startsWith(q) || entry.id === q || entry.id.startsWith(q)) return true
-    const venue = entry.tags.find((tag) => tag.kind === "exchange")?.detail?.toLowerCase()
+    const venue = curatedDetail(entry)?.toLowerCase()
     return Boolean(venue && q.length >= 2 && venue.startsWith(q))
-  }).map((entry) => ({ name: entry.name, id: entry.id, venue: entry.tags.find((tag) => tag.kind === "exchange")?.detail }))
+  }).map((entry) => ({ name: entry.name, id: entry.id, venue: curatedDetail(entry) }))
 }
 
 /** True when `name` (an account name or 1.2.x id) is in the curated list: exchange wallets and system accounts. */
@@ -221,4 +244,5 @@ export const TAG_CLASS: Record<TagKind, string> = {
   committee: "bg-emerald-50 text-emerald-800 dim:bg-emerald-950/50 dim:text-emerald-300 black:bg-emerald-950/40 black:text-emerald-300",
   exchange: "bg-amber-50 text-amber-900 dim:bg-amber-950/50 dim:text-amber-200 black:bg-amber-950/40 black:text-amber-200",
   gateway: "bg-amber-50 text-amber-900 dim:bg-amber-950/50 dim:text-amber-200 black:bg-amber-950/40 black:text-amber-200",
+  faucet: "bg-sky-50 text-sky-800 dim:bg-sky-950/50 dim:text-sky-200 black:bg-sky-950/40 black:text-sky-200",
 }

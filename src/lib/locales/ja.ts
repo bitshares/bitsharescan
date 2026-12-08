@@ -1212,6 +1212,7 @@ export const ja: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "この文字列で始まる最近のトランザクションはありません。40 文字の完全なトランザクション ID を貼り付けてください。",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "16 進文字を 8 文字以上入力するか、40 文字の完全なトランザクション ID を貼り付けてください。",
   "Exchange": "取引所",
+  "Faucet": "Faucet",
 
   // Translation audit additions
   "{n} asset": "資産 {n} 種",

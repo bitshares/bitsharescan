@@ -1212,6 +1212,7 @@ export const ko: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "이 값으로 시작하는 최근 트랜잭션이 없습니다. 40자 전체 트랜잭션 ID를 붙여넣으세요.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "16진수 문자를 8자 이상 입력하거나 40자 전체 트랜잭션 ID를 붙여넣으세요.",
   "Exchange": "거래소",
+  "Faucet": "Faucet",
 
   // Translation audit additions
   "{n} asset": "자산 {n}종",

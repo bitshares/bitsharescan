@@ -1212,6 +1212,7 @@ export const ru: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "Среди последних транзакций нет начинающейся с этого. Вставьте полный 40-символьный ID транзакции.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Введите не менее 8 шестнадцатеричных символов или вставьте полный 40-символьный ID транзакции.",
   "Exchange": "Биржа",
+  "Faucet": "Faucet",
 
   // Translation audit additions
   "{n} asset": "Активов: {n}",

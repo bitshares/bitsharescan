@@ -1257,6 +1257,7 @@ export const zhTW: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "最近的交易中沒有以此開頭的。請貼上完整的 40 位交易 ID。",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "請輸入至少 8 位十六進位字元，或貼上完整的 40 位交易 ID。",
   "Exchange": "交易所",
+  "Faucet": "水龍頭",
 
   // Translation audit additions
   "{n} asset": "{n} 種資產",

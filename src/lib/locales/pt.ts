@@ -1213,6 +1213,7 @@ export const pt: Record<string, string> = {
   "No recent transaction starts with this. Paste the full 40-character transaction ID.": "No recent transaction starts with this. Paste the full 40-character transaction ID.",
   "Type at least 8 hex characters, or paste the full 40-character transaction ID.": "Type at least 8 hex characters, or paste the full 40-character transaction ID.",
   "Exchange": "Exchange",
+  "Faucet": "Faucet",
   "Smart asset risk": "Risco de ativos inteligentes",
   "Smart asset": "Ativo inteligente",
   "Distance to margin-call line": "Distância até a linha de margin call",
