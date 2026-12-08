@@ -41,7 +41,9 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "gate-io-bts66", id: "1.2.881242", tags: [exchange("Gate")] },
   { name: "gate-bts-off001", id: "1.2.891553", tags: [exchange("Gate")] },
   { name: "bit2020bts", id: "1.2.1698075", tags: [exchange("ZB")] },
+  { name: "zbsend001", id: "1.2.814225", tags: [exchange("ZB")] },
   { name: "aex-bts-withdrawal-wallet", id: "1.2.454190", tags: [exchange("AEX")] },
+  { name: "aex-bts-deposit-wallet", id: "1.2.453016", tags: [exchange("AEX")] },
   { name: "polo-wallet-03", id: "1.2.1830666", tags: [exchange("Poloniex")] },
   // Evidence (checked 2026-12-06 against ES + node): same registrar (onboarding.bitshares.foundation) and referrer
   // (bitshares-services) as polo-wallet-03, account id 1.2.1834073 created three weeks later (2024-07-05); it only ever
@@ -51,6 +53,7 @@ const STATIC_ENTRIES: StaticEntry[] = [
   { name: "mxccom", id: "1.2.1720172", tags: [exchange("MEXC")] },
   { name: "binance-bts-1", id: "1.2.463816", tags: [exchange("Binance")] },
   { name: "binance-bitshares-tss1", id: "1.2.1819140", tags: [exchange("Binance")] },
+  { name: "binance-bitshares-gvbdb84k6h", id: "1.2.463833", tags: [exchange("Binance")] },
   { name: "bittrex-deposit", id: "1.2.22583", tags: [exchange("Bittrex")] },
   { name: "hitbtc-exchange", id: "1.2.891852", tags: [exchange("HitBTC")] },
   { name: "coinex-deposit", id: "1.2.1788982", tags: [exchange("CoinEx")] },
