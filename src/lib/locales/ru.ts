@@ -1184,7 +1184,7 @@ export const ru: Record<string, string> = {
   "No suggestions": "Нет подсказок",
   "Show QR code": "Показать QR-код",
   "Account QR code": "QR-код аккаунта",
-  "Scan to get this account name and ID. The code is made in your browser.": "Отсканируйте, чтобы получить имя и ID этого аккаунта. Код создаётся в вашем браузере.",
+  "Scan to get this account name. The code is made in your browser.": "Отсканируйте, чтобы получить имя этого аккаунта. Код создаётся в вашем браузере.",
   "Close": "Закрыть",
   "System": "Система",
   "Watchlist": "Список наблюдения",

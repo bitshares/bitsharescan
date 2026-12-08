@@ -1184,7 +1184,7 @@ export const ja: Record<string, string> = {
   "No suggestions": "候補なし",
   "Show QR code": "QR コードを表示",
   "Account QR code": "アカウントの QR コード",
-  "Scan to get this account name and ID. The code is made in your browser.": "スキャンすると、このアカウント名と ID を取得できます。コードはお使いのブラウザー内で生成されます。",
+  "Scan to get this account name. The code is made in your browser.": "スキャンすると、このアカウント名を取得できます。コードはお使いのブラウザー内で生成されます。",
   "Close": "閉じる",
   "System": "システム",
   "Watchlist": "ウォッチリスト",

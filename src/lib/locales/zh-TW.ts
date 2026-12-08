@@ -1229,7 +1229,7 @@ export const zhTW: Record<string, string> = {
   "No suggestions": "沒有建議",
   "Show QR code": "顯示 QR 碼",
   "Account QR code": "帳戶 QR 碼",
-  "Scan to get this account name and ID. The code is made in your browser.": "掃描即可取得此帳戶名稱和 ID。QR 碼在你的瀏覽器中產生。",
+  "Scan to get this account name. The code is made in your browser.": "掃描即可取得此帳戶名稱。QR 碼在你的瀏覽器中產生。",
   "Close": "關閉",
   "System": "系統",
   "Watchlist": "觀察清單",

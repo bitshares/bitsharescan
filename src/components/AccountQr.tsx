@@ -7,7 +7,8 @@ export function AccountQr({ name, id }: { name: string; id: string }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   const boxRef = useRef<HTMLDivElement>(null)
-  const payload = `${name}\n${id}`
+  // Plain account name only, so a wallet can scan it and fill in the transfer recipient.
+  const payload = name
   const svg = useMemo(() => renderSVG(payload, { whiteColor: "#ffffff", blackColor: "#000000", pixelSize: 8 }), [payload])
 
   useEffect(() => {
@@ -54,7 +55,7 @@ export function AccountQr({ name, id }: { name: string; id: string }) {
           </div>
           <p className="mt-2 break-all text-sm font-medium text-ink">{name}</p>
           <p className="font-mono text-xs text-muted">{id}</p>
-          <p className="mt-2 text-[11px] leading-snug text-muted">{t("Scan to get this account name and ID. The code is made in your browser.")}</p>
+          <p className="mt-2 text-[11px] leading-snug text-muted">{t("Scan to get this account name. The code is made in your browser.")}</p>
         </div>
       ) : null}
     </div>

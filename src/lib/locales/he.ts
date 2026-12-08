@@ -1185,7 +1185,7 @@ export const he: Record<string, string> = {
   "No suggestions": "No suggestions",
   "Show QR code": "Show QR code",
   "Account QR code": "Account QR code",
-  "Scan to get this account name and ID. The code is made in your browser.": "Scan to get this account name and ID. The code is made in your browser.",
+  "Scan to get this account name. The code is made in your browser.": "Scan to get this account name. The code is made in your browser.",
   "Close": "Close",
   "System": "System",
   "Watchlist": "Watchlist",

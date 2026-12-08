@@ -1184,7 +1184,7 @@ export const ko: Record<string, string> = {
   "No suggestions": "후보 없음",
   "Show QR code": "QR 코드 표시",
   "Account QR code": "계정 QR 코드",
-  "Scan to get this account name and ID. The code is made in your browser.": "스캔하면 이 계정 이름과 ID를 확인할 수 있습니다. 코드는 브라우저에서 생성됩니다.",
+  "Scan to get this account name. The code is made in your browser.": "스캔하면 이 계정 이름을 확인할 수 있습니다. 코드는 브라우저에서 생성됩니다.",
   "Close": "닫기",
   "System": "시스템",
   "Watchlist": "관심 목록",

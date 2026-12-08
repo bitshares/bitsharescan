@@ -1229,7 +1229,7 @@ export const zh: Record<string, string> = {
   "No suggestions": "没有建议",
   "Show QR code": "显示二维码",
   "Account QR code": "账户二维码",
-  "Scan to get this account name and ID. The code is made in your browser.": "扫描即可得到该账户名和 ID。二维码在你的浏览器里生成。",
+  "Scan to get this account name. The code is made in your browser.": "扫描即可得到该账户名。二维码在你的浏览器里生成。",
   "Close": "关闭",
   "System": "系统",
   "Watchlist": "观察列表",
