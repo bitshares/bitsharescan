@@ -1,7 +1,7 @@
 import { peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { translate } from "./i18n.tsx"
 import type { Amount } from "./directory.ts"
-import { allOpIndexes, esSearch, esTotal, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
+import { allOpIndexes, esSearch, esSearchDeep, esTotal, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
 import { currentNetwork, networkHasEs } from "./network.ts"
 import { asBig, parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
@@ -413,6 +413,85 @@ export async function fetchRecentOps(types: number[], limit = 12, filter?: Recen
   const rows = dedupeOps((data.hits?.hits ?? []).map((hit, index) => toOpView(hit._source ?? {}, index)))
   await hydrateOps(rows)
   return rows
+}
+
+export const SAMET_OP_TYPES = [64, 65, 66, 67, 68]
+
+export type SametOpsPage = {
+  rows: OpView[]
+  /** Distinct operations matching the asset and type filters, over the full indexed history. */
+  total: number
+  /** Distinct operations per operation type for the asset filter alone. */
+  byType: Record<number, number>
+}
+
+/**
+ * SameT fund ids that ever held this asset: the funds that still exist plus every fund created for it.
+ * Update and delete operations only store fund_id, so the filter needs the ids to find them.
+ */
+export async function fetchSametFundIdsForAsset(assetId: string, liveFundIds: string[] = []): Promise<string[]> {
+  const ids = new Set(liveFundIds)
+  try {
+    const data = await esSearch<{ operation_history?: { operation_result_object?: { data_string?: string } } }>(allOpIndexes(), {
+      size: 1000,
+      track_total_hits: false,
+      query: { bool: { filter: [{ term: { operation_type: 64 } }, { term: { "operation_history.op_object.asset_type.keyword": assetId } }] } },
+      _source: ["operation_history.operation_result_object"],
+    })
+    for (const hit of data.hits?.hits ?? []) {
+      const id = hit._source?.operation_history?.operation_result_object?.data_string
+      if (id && /^1\.20\.\d+$/.test(id)) ids.add(id)
+    }
+  } catch {
+    /* keep the live funds */
+  }
+  return [...ids]
+}
+
+/**
+ * One page of SameT (flash loan fund) operations over the whole operation index, newest first.
+ * Types: 64 create fund, 65 update fund, 66 delete fund, 67 borrow, 68 repay.
+ */
+export async function fetchSametOpsPage(
+  page: number,
+  pageSize: number,
+  options: { types?: number[]; assetId?: string; fundIds?: string[] } = {},
+): Promise<SametOpsPage> {
+  const types = options.types?.length ? options.types : SAMET_OP_TYPES
+  const clauses: Record<string, unknown>[] = []
+  if (options.assetId) {
+    const id = options.assetId
+    clauses.push(
+      { term: { "operation_history.op_object.asset_type.keyword": id } },
+      { term: { "operation_history.op_object.borrow_amount.asset_id.keyword": id } },
+      { term: { "operation_history.op_object.repay_amount.asset_id.keyword": id } },
+    )
+    if (options.fundIds?.length) clauses.push({ terms: { "operation_history.op_object.fund_id.keyword": options.fundIds } })
+  }
+  const base = { terms: { operation_type: SAMET_OP_TYPES } }
+  const scope = clauses.length ? { bool: { filter: [base, { bool: { should: clauses, minimum_should_match: 1 } }] } } : base
+  // The type filter is a post_filter so the aggregation below still counts every type for the asset filter.
+  const subset = types.length !== SAMET_OP_TYPES.length
+  const body = {
+    size: pageSize,
+    track_total_hits: false,
+    sort: [{ "block_data.block_time": "desc" }, { operation_id_num: "desc" }],
+    query: scope,
+    ...(subset ? { post_filter: { terms: { operation_type: types } } } : {}),
+    collapse: { field: "operation_id_num" },
+    _source: ["block_data", "operation_type", "operation_id_num", "operation_history", "account_history"],
+    aggs: {
+      kinds: { terms: { field: "operation_type", size: 10 }, aggs: { ops: { cardinality: { field: "operation_id_num", precision_threshold: 40000 } } } },
+    },
+  }
+  const data = await esSearchDeep<Parameters<typeof toOpView>[0]>(allOpIndexes(), body, (Math.max(1, page) - 1) * pageSize)
+  const aggs = data.aggregations as { kinds?: { buckets?: Array<{ key: number; ops?: { value?: number } }> } } | undefined
+  const byType: Record<number, number> = {}
+  for (const bucket of aggs?.kinds?.buckets ?? []) byType[Number(bucket.key)] = bucket.ops?.value ?? 0
+  const rows = dedupeOps((data.hits?.hits ?? []).map((hit, index) => toOpView(hit._source ?? {}, index)))
+  await hydrateOps(rows)
+  const total = types.reduce((sum, type) => sum + (byType[type] ?? 0), 0)
+  return { rows, total, byType }
 }
 
 export async function countPoolSwaps(poolId: string): Promise<number | null> {

@@ -21,6 +21,8 @@ export type ChartData = {
   monthlyUnique: boolean
   rows?: RankRow[]
   rowsTitle?: string
+  /** True when the breakdown rows cover the selected range itself, including All (otherwise All shows the past year). */
+  rowsAllTime?: boolean
   grid?: number[][]
   updatedAt?: string
   stack?: boolean
@@ -61,6 +63,8 @@ export const CHARTS: ChartDef[] = [
   { id: "transfer-volume", category: "Market Data", title: "Daily BTS transfer volume", description: "Sum of transfer amounts denominated in BTS, counted once per operation.", unit: "BTS", digits: 0 },
   { id: "fills", category: "Market Data", title: "Daily DEX fills", description: "Unique fill-order operations per day.", unit: "fills", digits: 0 },
   { id: "bts-price", category: "Market Data", title: "BTS price", description: "Daily BTS price in USD from a CoinMarketCap snapshot, covering the full daily record since July 2014. The current price is also from CoinMarketCap, as of the snapshot update. CoinGecko or the on-chain DEX is used only if the snapshot is unavailable.", unit: "USD", digits: 5 },
+  { id: "flash-loans", category: "DeFi", title: "Daily flash loans / BTS borrowed", description: "Flash loans per day: SameT borrow operations (op 67), each repaid with a SameT repay operation (op 68) in the same transaction. Counted once per operation, for the borrower. The second series is the BTS borrowed; other assets appear in the breakdown below. All covers the full history in the operation index.", unit: "amount", digits: 0 },
+  { id: "flash-loan-fees", category: "DeFi", title: "Daily flash loan fees", description: "Fees that flash loan borrowers paid to SameT funds: the fund fee on each repay operation (op 68), in BTS, counted once per operation. Network fees and the borrower's trading profit are not included. All covers the full history in the operation index.", unit: "amount", digits: 2 },
   { id: "pool-exchanges", category: "DeFi", title: "Daily pool exchanges", description: "Unique liquidity-pool exchange operations per day.", unit: "exchanges", digits: 0 },
   { id: "credit-deals", category: "DeFi", title: "Daily credit offers accepted", description: "Unique credit-offer accept operations per day. That is when a new credit deal opens.", unit: "deals", digits: 0 },
   { id: "op-type-share", category: "Blockchain Data", title: "Operation type share", description: "Share of unique operations by type. All uses the past year.", unit: "operations", digits: 0, view: "share" },
@@ -126,6 +130,7 @@ type DayBucket = {
   accts?: { value?: number }
   metric?: { value?: number }
   bts_fee?: { metric?: { value?: number } }
+  bts?: { metric?: { value?: number } }
   kinds?: { buckets?: Record<string, { ops?: { value?: number } }> }
   types?: { buckets?: Array<{ key?: string | number; fee?: { value?: number } }> }
 }
@@ -864,6 +869,8 @@ async function loadRaw(id: string, range: RangeId): Promise<ChartData> {
     return finish(range, pointsFrom(buckets, (bucket) => (bucket.metric?.value ?? 0) / 1e5))
   }
   if (id === "fees-by-type-series") return loadFeesByTypeSeries(range)
+  if (id === "flash-loans") return loadFlashLoans(range)
+  if (id === "flash-loan-fees") return loadFlashLoanFees(range)
   throw new Error("Unknown chart")
 }
 
@@ -940,6 +947,79 @@ async function loadFeesByTypeSeries(range: RangeId): Promise<ChartData> {
     value: series.reduce((sum, row) => sum + (row.points[index]?.value ?? 0), 0),
   }))
   return { ...finish(range, points, series, interval), stack: true, notice }
+}
+
+// SameT funds first appear in the index in January 2022; the borrow and repay operations come later.
+const FLASH_FIRST = new Date("2022-01-01T00:00:00Z")
+const SAMET_BORROW = 67
+const SAMET_REPAY = 68
+const CORE_ID = "1.3.0"
+
+/** Daily buckets for the SameT charts. The index holds few such operations, so one request covers even the All range. */
+function flashHistogram(range: RangeId, filters: unknown[], aggs: Record<string, unknown>) {
+  const window = rangeWindow(range)
+  return oneHistogram(window.index, range === "all" ? FLASH_FIRST : window.start, window.end, "day", filters, aggs)
+}
+
+/** A long All range switches from daily to monthly sums so the chart stays readable. */
+function rollupMonthly(data: ChartData): ChartData {
+  const monthly = (points: Point[]) => {
+    const sums = new Map<string, number>()
+    for (const point of points) sums.set(point.date.slice(0, 7), (sums.get(point.date.slice(0, 7)) ?? 0) + point.value)
+    return [...sums.entries()].map(([month, value]) => ({ date: month + "-01", value }))
+  }
+  return { ...data, points: monthly(data.points), series: data.series?.map((row) => ({ ...row, points: monthly(row.points) })), bucket: "month" }
+}
+
+async function flashAssetRows(range: RangeId, filters: unknown[], field: string, amountField: string): Promise<RankRow[]> {
+  const data = await termAgg(range, filters, {
+    rows: { terms: { field, size: 12, order: { amt: "desc" } }, aggs: { amt: { sum: { field: amountField } } } },
+  }, true)
+  const buckets = data.rows?.buckets ?? []
+  await resolveAssets(buckets.map((bucket) => String(bucket.key)))
+  return buckets.map((bucket) => {
+    const assetId = String(bucket.key)
+    return { key: assetId, label: assetSymbol(assetId), value: (bucket.amt?.value ?? 0) / 10 ** (peekAsset(assetId)?.precision ?? 5) }
+  })
+}
+
+async function loadFlashLoans(range: RangeId): Promise<ChartData> {
+  const filters = [PAYER, { term: { operation_type: SAMET_BORROW } }]
+  const [buckets, rows] = await Promise.all([
+    flashHistogram(range, filters, {
+      ops: { cardinality: { field: "operation_id_num", ...card } },
+      bts: {
+        filter: { term: { "operation_history.op_object.borrow_amount.asset_id.keyword": CORE_ID } },
+        aggs: { metric: { sum: { field: "operation_history.op_object.borrow_amount.amount" } } },
+      },
+    }),
+    flashAssetRows(range, filters, "operation_history.op_object.borrow_amount.asset_id.keyword", "operation_history.op_object.borrow_amount.amount"),
+  ])
+  const count = pointsFrom(buckets, (bucket) => bucket.ops?.value ?? 0)
+  const borrowed = pointsFrom(buckets, (bucket) => (bucket.bts?.metric?.value ?? 0) / 1e5)
+  const series: LineSeries[] = [
+    { id: "count", label: "Flash loans", points: count, unit: "loans", digits: 0, axis: "left" },
+    { id: "borrowed", label: "BTS borrowed", points: borrowed, unit: "BTS", digits: 0, axis: "right" },
+  ]
+  const data = { ...finish(range, count, series), rows, rowsTitle: "Flash loan volume by asset", rowsAllTime: true }
+  return range === "all" && data.points.length > 730 ? rollupMonthly(data) : data
+}
+
+async function loadFlashLoanFees(range: RangeId): Promise<ChartData> {
+  const filters = [PAYER, { term: { operation_type: SAMET_REPAY } }]
+  const [buckets, rows] = await Promise.all([
+    flashHistogram(range, filters, {
+      bts: {
+        filter: { term: { "operation_history.op_object.fund_fee.asset_id.keyword": CORE_ID } },
+        aggs: { metric: { sum: { field: "operation_history.op_object.fund_fee.amount" } } },
+      },
+    }),
+    flashAssetRows(range, filters, "operation_history.op_object.fund_fee.asset_id.keyword", "operation_history.op_object.fund_fee.amount"),
+  ])
+  const fees = pointsFrom(buckets, (bucket) => (bucket.bts?.metric?.value ?? 0) / 1e5)
+  const series: LineSeries[] = [{ id: "fees", label: "Flash loan fees (BTS)", points: fees, unit: "BTS", digits: 2 }]
+  const data = { ...finish(range, fees, series), rows, rowsTitle: "Flash loan fees by asset", rowsAllTime: true }
+  return range === "all" && data.points.length > 730 ? rollupMonthly(data) : data
 }
 
 export async function loadChart(id: string, range: RangeId) {

@@ -1,7 +1,7 @@
 import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
-import { AccountLink, Crumbs, ErrorBox, LoadingBlock, OpTable, Panel } from "../components/widgets.tsx"
-import { fetchAllFunds, fetchRecentOps } from "../lib/defi.ts"
+import { AccountLink, Crumbs, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
+import { fetchAllFunds, fetchSametFundIdsForAsset, fetchSametOpsPage, SAMET_OP_TYPES } from "../lib/defi.ts"
 import { peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
 import { feeRatePercent, formatRaw } from "../lib/format.ts"
 import { linkClass } from "../lib/utils.ts"
@@ -9,13 +9,23 @@ import { useQuery, useTitle } from "../hooks/useQuery.ts"
 import { useI18n } from "../lib/i18n.tsx"
 import { TableScroll } from "../components/ui/table-scroll.tsx"
 
-const SAMET_TYPES = [64, 65, 66, 67, 68]
+const PAGE_SIZE = 25
+
+// Operation types behind the type filter: borrow 67 and repay 68 make up a flash loan; 64-66 manage the funds.
+const TYPE_FILTERS: Array<{ id: string; label: string; types: number[] }> = [
+  { id: "", label: "All operations", types: SAMET_OP_TYPES },
+  { id: "borrow", label: "Borrows", types: [67] },
+  { id: "repay", label: "Repayments", types: [68] },
+  { id: "funds", label: "Fund changes", types: [64, 65, 66] },
+]
 
 export default function FlashLoans() {
   const { t } = useI18n()
   useTitle("Flash loans")
   const [params, setParams] = useSearchParams()
   const assetParam = (params.get("asset") ?? "").trim()
+  const typeFilter = TYPE_FILTERS.find((item) => item.id === (params.get("type") ?? "")) ?? TYPE_FILTERS[0]!
+  const page = Math.max(1, Number(params.get("page") || "1") || 1)
   const fundsQuery = useQuery(async () => {
     const funds = await fetchAllFunds()
     await Promise.all([
@@ -32,23 +42,26 @@ export default function FlashLoans() {
     ? (fundsQuery.data?.funds ?? []).filter((fund) => fund.asset_type === selected.id)
     : (fundsQuery.data?.funds ?? [])
   const fundIds = visibleFunds.map((fund) => fund.id)
+  const fundsReady = Boolean(fundsQuery.data)
   const opsQuery = useQuery(async () => {
-    if (!assetParam) return fetchRecentOps(SAMET_TYPES, 12).catch(() => [])
+    if (!assetParam) return fetchSametOpsPage(page, PAGE_SIZE, { types: typeFilter.types })
     await resolveAssets([assetParam])
     const matched = matchAsset(assetParam, assets) ?? matchAsset(assetParam, [])
-    if (!matched) return []
-    const ids = (fundsQuery.data?.funds ?? [])
-      .filter((fund) => fund.asset_type === matched.id)
-      .map((fund) => fund.id)
-    return fetchRecentOps(SAMET_TYPES, 12, { assetId: matched.id, fundIds: ids }).catch(() => [])
-  }, [assetParam, selected?.id ?? "", fundIds.join(",")])
+    if (!matched) return { rows: [], total: 0, byType: {} }
+    const live = (fundsQuery.data?.funds ?? []).filter((fund) => fund.asset_type === matched.id).map((fund) => fund.id)
+    const fundIds = await fetchSametFundIdsForAsset(matched.id, live)
+    return fetchSametOpsPage(page, PAGE_SIZE, { types: typeFilter.types, assetId: matched.id, fundIds })
+  }, [assetParam, selected?.id ?? "", fundIds.join(","), fundsReady, typeFilter.id, page])
 
-  function setAsset(value: string) {
+  function setParam(key: string, value: string) {
     const copy = new URLSearchParams(params)
-    if (value) copy.set("asset", value)
-    else copy.delete("asset")
+    if (value) copy.set(key, value)
+    else copy.delete(key)
+    // A new filter starts again from the newest operations.
+    if (key !== "page") copy.delete("page")
     setParams(copy)
   }
+  const setAsset = (value: string) => setParam("asset", value)
 
   const selectedLabel = selected?.symbol ?? (assetParam || null)
   const fundsError = fundsQuery.error
@@ -92,7 +105,7 @@ export default function FlashLoans() {
           hint={selected && fundsQuery.data ? t("{n} of {total} funds", { n: visibleFunds.length, total: fundsQuery.data.funds.length }) : t("Live samet_fund objects")}
         />
         <Mini label={t("Assets")} value={fundsQuery.data ? String(selected ? 1 : assets.length) : "—"} hint={t("Distinct lendable assets")} />
-        <Mini label={t("Recent borrows")} value={opsQuery.data ? String(opsQuery.data.filter((row) => row.type === 67).length) : "—"} hint={t("In the indexed sample")} />
+        <Mini label={t("Flash loans")} value={opsQuery.data ? String(opsQuery.data.byType[67] ?? 0) : "—"} hint={t("All time, from the operation index")} />
       </div>
       {fundsError ? <ErrorBox message={fundsError} onRetry={fundsQuery.reload} /> : null}
       {opsError ? <ErrorBox message={opsError} onRetry={opsQuery.reload} /> : null}
@@ -129,17 +142,40 @@ export default function FlashLoans() {
           </TableScroll>
         ) : null}
       </Panel>
-      <Panel title={t("Recent create, borrow, and repay operations")}>
+      <Panel title={t("All create, borrow, and repay operations")}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-sm">
+          <label className="flex items-center gap-2">
+            <span className="text-muted">{t("Operation type")}</span>
+            <select
+              value={typeFilter.id}
+              aria-label={t("Operation type")}
+              onChange={(event) => setParam("type", event.target.value)}
+              className="h-9 rounded-lg border border-line bg-card px-2 text-sm text-ink"
+            >
+              {TYPE_FILTERS.map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}
+            </select>
+          </label>
+          {opsQuery.data ? <span className="text-muted">{t("{n} operations", { n: opsQuery.data.total })}</span> : null}
+        </div>
         {opsQuery.loading && !opsQuery.data ? <LoadingBlock /> : null}
-        {opsQuery.data && !opsQuery.data.length ? (
+        {opsQuery.data && !opsQuery.data.rows.length ? (
           <p className="px-4 py-8 text-center text-sm text-muted">
             {selectedLabel
               ? t("No SameT operations were found for this asset.")
               : t("No SameT operations were found in the operation index. The fund balances above are still live chain state.")}
           </p>
         ) : (
-          <OpTable rows={opsQuery.data ?? []} />
+          <OpTable rows={opsQuery.data?.rows ?? []} />
         )}
+        {opsQuery.data && opsQuery.data.total > PAGE_SIZE ? (
+          <Pager
+            page={page}
+            hasPrev={page > 1}
+            hasNext={page * PAGE_SIZE < opsQuery.data.total}
+            totalLabel={t("{n} operations", { n: opsQuery.data.total })}
+            onPage={(next) => setParam("page", next > 1 ? String(next) : "")}
+          />
+        ) : null}
       </Panel>
     </div>
   )

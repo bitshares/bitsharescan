@@ -32,6 +32,7 @@ export default function ChartDetail() {
   const [points, setPoints] = useState<Point[] | null>(null)
   const [rows, setRows] = useState<RankRow[] | null>(null)
   const [rowsTitle, setRowsTitle] = useState<string | null>(null)
+  const [rowsAllTime, setRowsAllTime] = useState(false)
   const [grid, setGrid] = useState<number[][] | null>(null)
   const [series, setSeries] = useState<LineSeries[] | null>(null)
   const [shown, setShown] = useState<string[]>([])
@@ -78,6 +79,7 @@ export default function ChartDetail() {
         setPoints(data.points)
         setRows(data.rows ?? null)
         setRowsTitle(data.rowsTitle ?? null)
+        setRowsAllTime(Boolean(data.rowsAllTime))
         setGrid(data.grid ?? null)
         setSeries(data.series ?? null)
         setBucket(data.bucket)
@@ -209,7 +211,7 @@ export default function ChartDetail() {
       {view === "line" && rows?.length ? (
         <div className="mt-6">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{t(rowsTitle || "Breakdown")}</h2>
-          {range === "all" ? <p className="mb-3 text-sm text-muted">{t("All uses the past year.")}</p> : null}
+          {range === "all" && !rowsAllTime ? <p className="mb-3 text-sm text-muted">{t("All uses the past year.")}</p> : null}
           <RankView chartId={chart.id} view="rank" rows={rows} digits={chart.digits} unit={chart.unit === "core" ? coreSymbol() : chart.unit} />
         </div>
       ) : null}
@@ -289,7 +291,7 @@ function RankView({ chartId, view, rows, grid, digits, unit }: { chartId: string
 
 function rowLink(chartId: string, row: RankRow, t: (text: string) => string) {
   if (chartId === "top-accounts" || chartId === "registrars") return <AccountLink id={row.label} />
-  if (chartId === "top-assets" || chartId === "daily-margin-call-fees") return <Link to={`/asset/${row.label}`} className="text-link">{row.label}</Link>
+  if (chartId === "top-assets" || chartId === "daily-margin-call-fees" || chartId === "flash-loans" || chartId === "flash-loan-fees") return <Link to={`/asset/${row.label}`} className="text-link">{row.label}</Link>
   return t(row.label)
 }
 
