@@ -1910,4 +1910,5 @@ export const ar: Record<string, string> = {
   "Flash loan fees (BTS)": "رسوم القروض الفورية (BTS)",
   "Flash loan volume by asset": "حجم القروض الفورية حسب الأصل",
   "Flash loan fees by asset": "رسوم القروض الفورية حسب الأصل",
+  "All activity": "كل النشاط",
 }

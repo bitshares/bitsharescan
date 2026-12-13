@@ -2,7 +2,7 @@ import { CopyLinkButton } from "../components/PageTools.tsx"
 import { Link, useSearchParams } from "react-router-dom"
 import { AccountLink, Crumbs, ErrorBox, LoadingBlock, OpTable, Pager, Panel } from "../components/widgets.tsx"
 import { TimeAgo } from "../components/Now.tsx"
-import { fetchAllDeals, fetchAllOffers, fetchRecentOps } from "../lib/defi.ts"
+import { fetchAllDeals, fetchAllOffers, fetchLendingOpsPage, LENDING_OP_TYPES } from "../lib/defi.ts"
 import type { CreditDeal, CreditOffer } from "../lib/defi.ts"
 import { peekAsset, resolveAccounts, resolveAssets } from "../lib/directory.ts"
 import { asBig, feeRatePercent, formatDecimal, formatDuration, formatInt, formatRaw, toFloat } from "../lib/format.ts"
@@ -14,6 +14,18 @@ import { TableScroll } from "../components/ui/table-scroll.tsx"
 
 const PAGE_SIZE = 50
 const SOON_MS = 7 * 86400_000
+const ACTIVITY_PAGE_SIZE = 25
+
+// Operation types behind the activity type filter: 69-71 manage credit offers, 72-74 are deals.
+const ACTIVITY_TYPE_FILTERS: Array<{ id: string; label: string; types: number[] }> = [
+  { id: "", label: "All operations", types: LENDING_OP_TYPES },
+  { id: "create", label: "Credit Offer Create", types: [69] },
+  { id: "update", label: "Credit Offer Update", types: [71] },
+  { id: "delete", label: "Credit Offer Delete", types: [70] },
+  { id: "accept", label: "Credit Offer Accept", types: [72] },
+  { id: "repay", label: "Credit Deal Repay", types: [73] },
+  { id: "expired", label: "Credit Deal Expired", types: [74] },
+]
 
 export default function Lending() {
   const { t } = useI18n()
@@ -23,10 +35,9 @@ export default function Lending() {
   const tab = tabParam === "deals" ? "deals" : tabParam === "activity" ? "activity" : tabParam === "assets" ? "assets" : "offers"
   const page = Math.max(1, Number(params.get("page") || "1") || 1)
   const query = useQuery(async () => {
-    const [offers, deals, recent] = await Promise.all([
+    const [offers, deals] = await Promise.all([
       fetchAllOffers(),
       fetchAllDeals(),
-      fetchRecentOps([69, 70, 71, 72, 73, 74], 10).catch(() => []),
     ])
     const debtByOffer = new Map<string, bigint>()
     for (const deal of deals) {
@@ -60,14 +71,29 @@ export default function Lending() {
       soon,
       overdue,
       autoRepay,
-      recent,
     }
   }, [page])
+
+  const typeFilter = ACTIVITY_TYPE_FILTERS.find((item) => item.id === (params.get("type") ?? "")) ?? ACTIVITY_TYPE_FILTERS[0]!
+  const activityQuery = useQuery(
+    () => (tab === "activity" ? fetchLendingOpsPage(page, ACTIVITY_PAGE_SIZE, { types: typeFilter.types }) : Promise.resolve(null)),
+    [tab, page, typeFilter.id],
+  )
 
   function setTab(next: string) {
     const copy = new URLSearchParams(params)
     copy.set("tab", next)
     copy.set("page", "1")
+    setParams(copy)
+  }
+
+  function setActivityParam(key: string, value: string) {
+    const copy = new URLSearchParams(params)
+    copy.set("tab", "activity")
+    if (value) copy.set(key, value)
+    else copy.delete(key)
+    // A new filter starts again from the newest operations.
+    if (key !== "page") copy.delete("page")
     setParams(copy)
   }
 
@@ -95,7 +121,7 @@ export default function Lending() {
             ["offers", t("Offers")],
             ["deals", t("Deals")],
             ["assets", t("By asset")],
-            ["activity", t("Recent activity")],
+            ["activity", t("All activity")],
           ].map(([value, label]) => (
             <button key={value} type="button" onClick={() => setTab(value)} className={`border-b-2 px-3 py-2.5 text-sm font-medium ${tab === value ? "border-link text-link" : "border-transparent text-muted"}`}>
               {label}
@@ -106,7 +132,36 @@ export default function Lending() {
         {tab === "assets" ? <AssetExposureTable /> : null}
         {tab === "offers" && query.data ? <OfferTable rows={query.data.offers} debtByOffer={query.data.debtByOffer} /> : null}
         {tab === "deals" && query.data ? <DealTable rows={query.data.deals} /> : null}
-        {tab === "activity" ? <OpTable rows={query.data?.recent ?? []} /> : null}
+        {tab === "activity" ? (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 text-sm">
+              <label className="flex items-center gap-2">
+                <span className="text-muted">{t("Operation type")}</span>
+                <select
+                  value={typeFilter.id}
+                  aria-label={t("Operation type")}
+                  onChange={(event) => setActivityParam("type", event.target.value)}
+                  className="h-9 max-w-full rounded-lg border border-line bg-card px-2 text-sm text-ink"
+                >
+                  {ACTIVITY_TYPE_FILTERS.map((item) => <option key={item.id} value={item.id}>{t(item.label)}</option>)}
+                </select>
+              </label>
+              {activityQuery.data ? <span className="text-muted">{t("{n} operations", { n: activityQuery.data.total })}</span> : null}
+            </div>
+            {activityQuery.error ? <div className="p-4"><ErrorBox message={activityQuery.error} onRetry={activityQuery.reload} /></div> : null}
+            {activityQuery.loading && !activityQuery.data ? <LoadingBlock /> : null}
+            {activityQuery.data ? <OpTable rows={activityQuery.data.rows} /> : null}
+          </>
+        ) : null}
+        {tab === "activity" && activityQuery.data && activityQuery.data.total > ACTIVITY_PAGE_SIZE ? (
+          <Pager
+            page={page}
+            hasPrev={page > 1}
+            hasNext={page * ACTIVITY_PAGE_SIZE < activityQuery.data.total}
+            totalLabel={t("{n} operations", { n: activityQuery.data.total })}
+            onPage={(next) => setActivityParam("page", next > 1 ? String(next) : "")}
+          />
+        ) : null}
         {tab === "offers" || tab === "deals" ? (
           <Pager
             page={page}

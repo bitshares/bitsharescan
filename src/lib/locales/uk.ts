@@ -1910,4 +1910,5 @@ export const uk: Record<string, string> = {
   "Flash loan fees (BTS)": "Комісії флеш-кредитів (BTS)",
   "Flash loan volume by asset": "Обсяг флеш-кредитів за активами",
   "Flash loan fees by asset": "Комісії флеш-кредитів за активами",
+  "All activity": "Уся активність",
 }

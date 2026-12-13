@@ -1910,4 +1910,5 @@ export const ms: Record<string, string> = {
   "Flash loan fees (BTS)": "Yuran pinjaman kilat (BTS)",
   "Flash loan volume by asset": "Volum pinjaman kilat mengikut aset",
   "Flash loan fees by asset": "Yuran pinjaman kilat mengikut aset",
+  "All activity": "Semua aktiviti",
 }

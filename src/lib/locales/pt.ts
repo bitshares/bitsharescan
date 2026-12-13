@@ -1910,4 +1910,5 @@ export const pt: Record<string, string> = {
   "Flash loan fees (BTS)": "Taxas de empréstimos relâmpago (BTS)",
   "Flash loan volume by asset": "Volume de empréstimos relâmpago por ativo",
   "Flash loan fees by asset": "Taxas de empréstimos relâmpago por ativo",
+  "All activity": "Toda a atividade",
 }

@@ -1910,4 +1910,5 @@ export const ur: Record<string, string> = {
   "Flash loan fees (BTS)": "فلیش قرض فیس (BTS)",
   "Flash loan volume by asset": "اثاثے کے مطابق فلیش قرض کا حجم",
   "Flash loan fees by asset": "اثاثے کے مطابق فلیش قرض فیس",
+  "All activity": "تمام سرگرمی",
 }

@@ -1910,4 +1910,5 @@ export const tr: Record<string, string> = {
   "Flash loan fees (BTS)": "Anlık kredi ücretleri (BTS)",
   "Flash loan volume by asset": "Varlığa göre anlık kredi hacmi",
   "Flash loan fees by asset": "Varlığa göre anlık kredi ücretleri",
+  "All activity": "Tüm etkinlik",
 }

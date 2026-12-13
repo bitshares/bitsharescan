@@ -1910,4 +1910,5 @@ export const fa: Record<string, string> = {
   "Flash loan fees (BTS)": "کارمزد وام‌های آنی (BTS)",
   "Flash loan volume by asset": "حجم وام‌های آنی بر اساس دارایی",
   "Flash loan fees by asset": "کارمزد وام‌های آنی بر اساس دارایی",
+  "All activity": "همه فعالیت‌ها",
 }

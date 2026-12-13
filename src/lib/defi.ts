@@ -1,7 +1,7 @@
 import { peekAsset, resolveAccounts, resolveAssets } from "./directory.ts"
 import { translate } from "./i18n.tsx"
 import type { Amount } from "./directory.ts"
-import { allOpIndexes, esSearch, esSearchDeep, esTotal, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
+import { allOpIndexes, esSearch, esSearchDeep, esTotal, MAX_RESULT_WINDOW, monthIndexes, type EsHit, type EsResponse } from "./es.ts"
 import { currentNetwork, networkHasEs } from "./network.ts"
 import { asBig, parseChainTime, toFloat } from "./format.ts"
 import { dedupeOps, hydrateOps, toOpView } from "./ops.ts"
@@ -491,6 +491,130 @@ export async function fetchSametOpsPage(
   const rows = dedupeOps((data.hits?.hits ?? []).map((hit, index) => toOpView(hit._source ?? {}, index)))
   await hydrateOps(rows)
   const total = types.reduce((sum, type) => sum + (byType[type] ?? 0), 0)
+  return { rows, total, byType }
+}
+
+export const LENDING_OP_TYPES = [69, 70, 71, 72, 73, 74]
+
+export type LendingOpsPage = {
+  rows: OpView[]
+  /** Distinct operations matching the type filter, over the full indexed history. */
+  total: number
+  /** Distinct operations per operation type, over the full indexed history. */
+  byType: Record<number, number>
+}
+
+const LENDING_COUNT_TTL_MS = 60_000
+let lendingCountCache: { at: number; network: string; promise: Promise<Record<number, number>> } | null = null
+
+/**
+ * Exact number of distinct operations per lending operation type.
+ * Cardinality aggregations are approximate for the larger types, so this walks composite
+ * buckets of (operation_type, operation_id_num); each bucket is one distinct operation.
+ */
+function countLendingOpsByType(): Promise<Record<number, number>> {
+  const network = currentNetwork()
+  if (lendingCountCache && lendingCountCache.network === network && Date.now() - lendingCountCache.at < LENDING_COUNT_TTL_MS) {
+    return lendingCountCache.promise
+  }
+  const promise = (async () => {
+    const byType: Record<number, number> = {}
+    for (const type of LENDING_OP_TYPES) byType[type] = 0
+    let after: Record<string, unknown> | undefined
+    for (;;) {
+      const data = await esSearch<unknown>(allOpIndexes(), {
+        size: 0,
+        track_total_hits: false,
+        query: { terms: { operation_type: LENDING_OP_TYPES } },
+        aggs: {
+          pairs: {
+            composite: {
+              size: 10000,
+              sources: [{ t: { terms: { field: "operation_type" } } }, { id: { terms: { field: "operation_id_num" } } }],
+              ...(after ? { after } : {}),
+            },
+          },
+        },
+      })
+      const pairs = (data.aggregations as { pairs?: { buckets?: Array<{ key: { t: number; id: number } }>; after_key?: Record<string, unknown> } } | undefined)?.pairs
+      const buckets = pairs?.buckets ?? []
+      for (const bucket of buckets) {
+        const type = Number(bucket.key.t)
+        byType[type] = (byType[type] ?? 0) + 1
+      }
+      if (buckets.length < 10000 || !pairs?.after_key) break
+      after = pairs.after_key
+    }
+    return byType
+  })()
+  lendingCountCache = { at: Date.now(), network, promise }
+  promise.catch(() => {
+    if (lendingCountCache?.promise === promise) lendingCountCache = null
+  })
+  return promise
+}
+
+/**
+ * One page of collapsed operations sorted by operation_id_num descending, past the 10,000 window if needed.
+ * esSearchDeep cannot be used here: Elasticsearch rejects collapse together with search_after unless the
+ * search is sorted on the collapse field alone. Operation ids grow with time, so this order is newest first.
+ */
+async function searchCollapsedByIdDeep<T>(
+  body: Record<string, unknown> & { size: number; query: unknown },
+  offset: number,
+): Promise<EsResponse<T>> {
+  const sorted = { ...body, sort: [{ operation_id_num: "desc" }], collapse: { field: "operation_id_num" } }
+  if (offset + body.size <= MAX_RESULT_WINDOW) return esSearch<T>(allOpIndexes(), { ...sorted, from: offset })
+  let after: unknown[] | null = null
+  let remaining = offset
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, MAX_RESULT_WINDOW)
+    const keys: EsResponse<never> = await esSearch<never>(
+      allOpIndexes(),
+      {
+        size: chunk,
+        sort: sorted.sort,
+        collapse: sorted.collapse,
+        query: body.query,
+        _source: false,
+        track_total_hits: false,
+        ...(after ? { search_after: after } : {}),
+      },
+      "&filter_path=hits.hits.sort",
+    )
+    const hits: EsHit<never>[] = keys.hits?.hits ?? []
+    if (!hits.length) break
+    after = hits[hits.length - 1].sort ?? null
+    remaining -= hits.length
+    if (hits.length < chunk || !after) break
+  }
+  if (remaining > 0) return { hits: { hits: [] } }
+  return esSearch<T>(allOpIndexes(), { ...sorted, search_after: after })
+}
+
+/**
+ * One page of credit offer / credit deal operations over the whole operation index, newest first.
+ * Types: 69 create offer, 70 delete offer, 71 update offer, 72 accept offer, 73 repay deal, 74 deal expired.
+ */
+export async function fetchLendingOpsPage(page: number, pageSize: number, options: { types?: number[] } = {}): Promise<LendingOpsPage> {
+  const types = options.types?.length ? options.types.filter((type) => LENDING_OP_TYPES.includes(type)) : LENDING_OP_TYPES
+  const selected = types.length ? types : LENDING_OP_TYPES
+  const offset = (Math.max(1, page) - 1) * pageSize
+  const [byType, data] = await Promise.all([
+    countLendingOpsByType(),
+    searchCollapsedByIdDeep<Parameters<typeof toOpView>[0]>(
+      {
+        size: pageSize,
+        track_total_hits: false,
+        query: { terms: { operation_type: selected } },
+        _source: ["block_data", "operation_type", "operation_id_num", "operation_history", "account_history"],
+      },
+      offset,
+    ),
+  ])
+  const rows = dedupeOps((data.hits?.hits ?? []).map((hit, index) => toOpView(hit._source ?? {}, index)))
+  await hydrateOps(rows)
+  const total = selected.reduce((sum, type) => sum + (byType[type] ?? 0), 0)
   return { rows, total, byType }
 }
 

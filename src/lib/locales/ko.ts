@@ -2283,4 +2283,5 @@ export const ko: Record<string, string> = {
   "Flash loan fees (BTS)": "플래시 론 수수료 (BTS)",
   "Flash loan volume by asset": "자산별 플래시 론 차입량",
   "Flash loan fees by asset": "자산별 플래시 론 수수료",
+  "All activity": "전체 활동",
 }

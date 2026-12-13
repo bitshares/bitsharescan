@@ -2283,4 +2283,5 @@ export const ja: Record<string, string> = {
   "Flash loan fees (BTS)": "フラッシュローン手数料（BTS）",
   "Flash loan volume by asset": "資産別フラッシュローン借入量",
   "Flash loan fees by asset": "資産別フラッシュローン手数料",
+  "All activity": "すべてのアクティビティ",
 }

@@ -1910,4 +1910,5 @@ export const hi: Record<string, string> = {
   "Flash loan fees (BTS)": "फ्लैश ऋण शुल्क (BTS)",
   "Flash loan volume by asset": "एसेट के अनुसार फ्लैश ऋण मात्रा",
   "Flash loan fees by asset": "एसेट के अनुसार फ्लैश ऋण शुल्क",
+  "All activity": "सारी गतिविधि",
 }

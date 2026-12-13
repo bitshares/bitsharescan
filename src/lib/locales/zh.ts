@@ -2284,4 +2284,5 @@ export const zh: Record<string, string> = {
   "Flash loan fees (BTS)": "闪电贷手续费（BTS）",
   "Flash loan volume by asset": "各资产闪电贷借出量",
   "Flash loan fees by asset": "各资产闪电贷手续费",
+  "All activity": "全部活动",
 }

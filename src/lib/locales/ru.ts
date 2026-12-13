@@ -2283,4 +2283,5 @@ export const ru: Record<string, string> = {
   "Flash loan fees (BTS)": "Комиссии флеш-кредитов (BTS)",
   "Flash loan volume by asset": "Объём флеш-кредитов по активам",
   "Flash loan fees by asset": "Комиссии флеш-кредитов по активам",
+  "All activity": "Вся активность",
 }

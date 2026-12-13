@@ -1910,4 +1910,5 @@ export const vi: Record<string, string> = {
   "Flash loan fees (BTS)": "Phí vay flash (BTS)",
   "Flash loan volume by asset": "Khối lượng vay flash theo tài sản",
   "Flash loan fees by asset": "Phí vay flash theo tài sản",
+  "All activity": "Toàn bộ hoạt động",
 }
