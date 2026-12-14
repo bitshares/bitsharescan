@@ -42,6 +42,7 @@ const NAV: NavItem[] = [
   {
     label: "Data",
     children: [
+      { label: "Chain activity history", to: "/chain-activity" },
       { label: "Rankings", to: "/rankings" },
       { label: "Exchange flows", to: "/flows" },
       { label: "BTS supply composition", to: "/supply" },
