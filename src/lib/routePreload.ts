@@ -53,6 +53,7 @@ const load = {
   Smartcoins: () => import("../pages/Smartcoins.tsx"),
   OpenInterest: () => import("../pages/OpenInterest.tsx"),
   MarginActivity: () => import("../pages/MarginActivity.tsx"),
+  CollateralRisk: () => import("../pages/CollateralRisk.tsx"),
   OpenOrders: () => import("../pages/OpenOrders.tsx"),
   Rankings: () => import("../pages/Rankings.tsx"),
   Flows: () => import("../pages/Flows.tsx"),
@@ -114,6 +115,7 @@ export const FeedHealth = lazyPage(load.FeedHealth)
 export const Smartcoins = lazyPage(load.Smartcoins)
 export const OpenInterest = lazyPage(load.OpenInterest)
 export const MarginActivity = lazyPage(load.MarginActivity)
+export const CollateralRisk = lazyPage(load.CollateralRisk)
 export const OpenOrders = lazyPage(load.OpenOrders)
 export const Rankings = lazyPage(load.Rankings)
 export const Flows = lazyPage(load.Flows)
@@ -161,6 +163,7 @@ const STATIC_ROUTES: Record<string, Loader> = {
   "/smartcoins": load.Smartcoins,
   "/open-interest": load.OpenInterest,
   "/margin-activity": load.MarginActivity,
+  "/collateral-risk": load.CollateralRisk,
   "/orders": load.OpenOrders,
   "/rankings": load.Rankings,
   "/flows": load.Flows,

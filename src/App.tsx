@@ -91,6 +91,7 @@ function AppShell() {
             <Route path="smartcoins" element={<pages.Smartcoins />} />
             <Route path="open-interest" element={<pages.OpenInterest />} />
             <Route path="margin-activity" element={<pages.MarginActivity />} />
+            <Route path="collateral-risk" element={<pages.CollateralRisk />} />
             <Route path="orders" element={<pages.OpenOrders />} />
             <Route path="rankings" element={<pages.Rankings />} />
             <Route path="flows" element={<pages.Flows />} />
