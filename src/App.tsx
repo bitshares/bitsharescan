@@ -95,6 +95,7 @@ function AppShell() {
             <Route path="rankings" element={<pages.Rankings />} />
             <Route path="flows" element={<pages.Flows />} />
             <Route path="supply" element={<pages.SupplyComposition />} />
+            <Route path="chain-activity" element={<pages.ChainActivity />} />
             <Route path="op-activity" element={<pages.OpActivity />} />
             <Route path="issuer-income" element={<pages.IssuerIncome />} />
             <Route path="votes" element={<pages.VoteConcentration />} />

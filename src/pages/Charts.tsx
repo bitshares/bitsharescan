@@ -55,6 +55,10 @@ export default function Charts() {
       <section className="mt-6">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted">{t("Live data")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
+          <Link to="/chain-activity" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
+            <div className="text-sm font-medium text-ink">{t("Chain activity history")}</div>
+            <p className="mt-1 text-sm text-muted">{t("Daily operations, transactions, active accounts and new accounts on BitShares mainnet since genesis (2015-10-13), counted per UTC day.")}</p>
+          </Link>
           <Link to="/large-transfers" className="block rounded-xl border border-line bg-card p-4 hover:border-link">
             <div className="text-sm font-medium text-ink">{t("24h Large Transfers")}</div>
             <p className="mt-1 text-sm text-muted">{t("The largest transfer operations in the last 24 hours, with amounts, USD estimates, and account links.")}</p>
