@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T00:19:40Z",
+  "generated_at": "2026-12-14T00:23:29Z",
   "chain_id": "39f5e2ede1f8bc1a3a54a7914414e3779e33193f1f5693510e73cb7a87617447",
   "seeds": [
     "bts-testnet-seed1.abit-more.com:1779",
@@ -20,7 +20,7 @@
       "platform": "linux",
       "bitness": "64",
       "head_block": null,
-      "last_seen": "2026-12-07T00:19:40Z",
+      "last_seen": "2026-12-14T00:23:29Z",
       "first_via": "seed:bts-testnet-seed1.abit-more.com:1779",
       "error": "",
       "country": "Canada",
@@ -29,8 +29,8 @@
       "asn": "AS16509 Amazon.com, Inc."
     },
     {
-      "ip": "51.38.56.13",
-      "port": 39727,
+      "ip": "54.37.157.123",
+      "port": 40574,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -46,8 +46,8 @@
       "asn": "AS16276 OVH SAS"
     },
     {
-      "ip": "54.37.157.123",
-      "port": 51914,
+      "ip": "51.38.56.13",
+      "port": 1778,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -67,11 +67,11 @@
       "port": 1779,
       "reachable": true,
       "user_agent": "BitShares Reference Implementation",
-      "fc_git_revision": "3ea07ea3e201bcfbf6665c300a50e0f9e2a8b2d3",
+      "fc_git_revision": "a5654540f221168d63742ac65142800fc7e08e69",
       "platform": "linux",
       "bitness": "64",
       "head_block": null,
-      "last_seen": "2026-12-07T00:19:40Z",
+      "last_seen": "2026-12-14T00:23:29Z",
       "first_via": "previous",
       "error": "",
       "country": "Japan",
@@ -81,7 +81,7 @@
     },
     {
       "ip": "51.38.56.13",
-      "port": 4216,
+      "port": 1300,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -115,7 +115,7 @@
     },
     {
       "ip": "54.37.157.123",
-      "port": 44733,
+      "port": 41115,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -148,25 +148,8 @@
       "asn": "AS37963 Hangzhou Alibaba Advertising Co.,Ltd."
     },
     {
-      "ip": "180.175.161.64",
-      "port": 1776,
-      "reachable": false,
-      "user_agent": "",
-      "fc_git_revision": "",
-      "platform": "",
-      "bitness": "",
-      "head_block": null,
-      "last_seen": null,
-      "first_via": "15.156.130.30",
-      "error": "TimeoutError: timed out",
-      "country": "China",
-      "country_code": "CN",
-      "city": "Shanghai",
-      "asn": "AS4812 China Telecom (Group)"
-    },
-    {
-      "ip": "44.200.83.13",
-      "port": 5776,
+      "ip": "100.55.172.191",
+      "port": 56780,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
@@ -200,7 +183,24 @@
     },
     {
       "ip": "44.200.83.13",
-      "port": 44550,
+      "port": 5776,
+      "reachable": false,
+      "user_agent": "",
+      "fc_git_revision": "",
+      "platform": "",
+      "bitness": "",
+      "head_block": null,
+      "last_seen": null,
+      "first_via": "15.156.130.30",
+      "error": "TimeoutError: timed out",
+      "country": "United States",
+      "country_code": "US",
+      "city": "Ashburn",
+      "asn": "AS14618 Amazon.com, Inc."
+    },
+    {
+      "ip": "100.55.172.191",
+      "port": 46486,
       "reachable": false,
       "user_agent": "",
       "fc_git_revision": "",
